@@ -13,25 +13,25 @@ struct ContentView: View {
     @AppStorage(PathTitle.showPathKey) private var showsFilePath = true
     @AppStorage(PathTitle.showStatusBarKey) private var showsStatusBar = true
 
-    /// Markdown files get both panes; other text files (code, config, plain text) only the source pane.
+    /// Markdown and HTML files get both panes; other text files (code, config, plain text) only the source pane.
     private var format: DocumentFormat { DocumentFormat(url: fileURL) }
 
     var body: some View {
         VStack(spacing: 0) {
             if find.isVisible {
-                FindBar(find: find, showsTargetPicker: format.isMarkdown && layout.isMarkdownPaneVisible)
+                FindBar(find: find, sourceName: format.name, showsTargetPicker: format.hasRenderedPane && layout.isMarkdownPaneVisible)
                 Divider()
             }
 
-            if format.isMarkdown {
-                markdownPanes
+            if format.hasRenderedPane {
+                splitPanes
             } else {
                 VStack(spacing: 0) {
                     SourceHeader(text: document.text, format: format, layout: layout, folding: folding)
                     Divider()
                     SourceEditorView(
                         text: $document.text, findController: find, scrollSync: scrollSync, zoom: zoom,
-                        syntaxLanguage: format.syntaxLanguage, isMarkdown: false, folding: folding
+                        syntaxLanguage: format.syntaxLanguage, hasPaperBackground: false, folding: folding
                     )
                 }
                 .frame(minWidth: 280, maxWidth: .infinity, maxHeight: .infinity)
@@ -56,15 +56,15 @@ struct ContentView: View {
                 .help(showsFilePath ? "Hide the file's folder path in the title and tabs" : "Show the file's folder path in the title and tabs")
                 DarkModeMenu()
                 ZoomButtons(zoom: zoom)
-                if format.isMarkdown {
-                    ScrollLinkButton(scrollSync: scrollSync)
+                if format.hasRenderedPane {
+                    ScrollLinkButton(scrollSync: scrollSync, sourceName: format.name)
                 }
                 Button("Find", systemImage: "magnifyingglass") { find.toggle() }
                     .help("Show or hide Find (⌘F)")
             }
         }
         .onAppear {
-            if format.isMarkdown { layout.applyInitialSplit() }
+            if format.hasRenderedPane { layout.applyInitialSplit() }
             // Each tab remembers the text it opened with, for Revert to Last Opened.
             let text = $document.text
             revert.documentDidOpen(with: text.wrappedValue)
@@ -72,9 +72,10 @@ struct ContentView: View {
             revert.replaceText = { text.wrappedValue = $0 }
         }
         .onChange(of: format, initial: true) { _, format in
-            layout.canHideMarkdownPane = format.isMarkdown
+            layout.canHideMarkdownPane = format.hasRenderedPane
+            layout.sourceName = format.name
             // With only the source pane, that's where searches run.
-            if !format.isMarkdown { find.target = .markdown }
+            if !format.hasRenderedPane { find.target = .markdown }
         }
         .onChange(of: layout.isMarkdownPaneVisible) { _, visible in
             if visible {
@@ -114,28 +115,31 @@ struct ContentView: View {
         })
     }
 
-    /// The Markdown source and the editable rendered document, side by side.
-    private var markdownPanes: some View {
+    /// The Markdown or HTML source and the editable rendered document, side by side.
+    private var splitPanes: some View {
         HSplitView {
             if layout.isMarkdownPaneVisible {
                 VStack(spacing: 0) {
                     SourceHeader(text: document.text, format: format, layout: layout)
                     Divider()
-                    SourceEditorView(text: $document.text, findController: find, scrollSync: scrollSync, zoom: zoom)
+                    SourceEditorView(
+                        text: $document.text, findController: find, scrollSync: scrollSync, zoom: zoom,
+                        syntaxLanguage: format.syntaxLanguage, hasPaperBackground: true
+                    )
                 }
                 .frame(minWidth: 280, maxWidth: .infinity, maxHeight: .infinity)
             }
 
             VStack(spacing: 0) {
-                FormattingToolbar(controller: controller, layout: layout)
+                FormattingToolbar(controller: controller, layout: layout, isHTML: format.isHTML)
                 Divider()
                 if controller.isImageAccessNeeded {
-                    ImageAccessBar(controller: controller, documentURL: fileURL)
+                    ImageAccessBar(controller: controller, documentURL: fileURL, isHTML: format.isHTML)
                     Divider()
                 }
                 RenderedEditorView(
                     markdown: $document.text, controller: controller, findController: find, scrollSync: scrollSync, zoom: zoom,
-                    documentURL: fileURL
+                    documentURL: fileURL, content: format.isHTML ? .html(runsScripts: controller.runsScripts) : .markdown
                 )
             }
             .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity)
@@ -164,6 +168,10 @@ private struct ZoomButtons: View {
 /// Toggles linked scrolling, plus a menu choosing which pane the other aligns to when linking is turned on.
 private struct ScrollLinkButton: View {
     @Bindable var scrollSync: ScrollSync
+    /// "Markdown" or "HTML", naming the source pane.
+    let sourceName: String
+
+    private func title(_ pane: ScrollSync.Pane) -> String { pane == .markdown ? sourceName : pane.title }
 
     var body: some View {
         ControlGroup {
@@ -173,18 +181,18 @@ private struct ScrollLinkButton: View {
             .toggleStyle(.button)
             .help(scrollSync.isLinked
                   ? "Scrolling is linked (⌥⌘L). Click to scroll the panes independently."
-                  : "Scrolling is independent (⌥⌘L). Click to link and align to the \(scrollSync.anchor.title) pane.")
+                  : "Scrolling is independent (⌥⌘L). Click to link and align to the \(title(scrollSync.anchor)) pane.")
 
             Menu {
                 Picker("When Linking, Align To", selection: $scrollSync.anchor) {
                     ForEach(ScrollSync.Pane.allCases) { pane in
-                        Text("\(pane.title) Pane").tag(pane)
+                        Text("\(title(pane)) Pane").tag(pane)
                     }
                 }
                 .pickerStyle(.inline)
                 Divider()
-                Button("Align Rendered to Markdown Now") { scrollSync.align(to: .markdown) }
-                Button("Align Markdown to Rendered Now") { scrollSync.align(to: .rendered) }
+                Button("Align Rendered to \(sourceName) Now") { scrollSync.align(to: .markdown) }
+                Button("Align \(sourceName) to Rendered Now") { scrollSync.align(to: .rendered) }
             } label: {
                 Label("Scrolling Options", systemImage: "chevron.down")
             }
@@ -196,7 +204,7 @@ private struct ScrollLinkButton: View {
     }
 }
 
-/// Hides or shows the Markdown pane. It sits at the start of the Markdown pane's header, and moves to the start
+/// Hides or shows the Markdown (or HTML) pane. It sits at the start of that pane's header, and moves to the start
 /// of the formatting toolbar while the pane is hidden.
 struct MarkdownPaneButton: View {
     let layout: PaneLayout
@@ -205,7 +213,7 @@ struct MarkdownPaneButton: View {
         let visible = layout.isMarkdownPaneVisible
         // A panel with an arrow pointing the way it will go: collapse left, or expand back out.
         Button(
-            visible ? "Hide Markdown Pane" : "Show Markdown Pane",
+            visible ? "Hide \(layout.sourceName) Pane" : "Show \(layout.sourceName) Pane",
             systemImage: visible ? "rectangle.lefthalf.inset.filled.arrow.left" : "rectangle.righthalf.inset.filled.arrow.right"
         ) {
             layout.toggleMarkdownPane()
@@ -214,7 +222,7 @@ struct MarkdownPaneButton: View {
         .buttonStyle(.borderless)
         // Accent-coloured only while the pane is hidden and can be brought back.
         .foregroundStyle(visible ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
-        .help(visible ? "Hide the Markdown pane (⌃⌘M)" : "Show the Markdown pane (⌃⌘M)")
+        .help(visible ? "Hide the \(layout.sourceName) pane (⌃⌘M)" : "Show the \(layout.sourceName) pane (⌃⌘M)")
     }
 }
 
@@ -228,7 +236,7 @@ private struct SourceHeader: View {
 
     var body: some View {
         HStack {
-            if format.isMarkdown {
+            if format.hasRenderedPane {
                 MarkdownPaneButton(layout: layout)
             }
             Label(format.name, systemImage: "number")
@@ -257,7 +265,7 @@ private struct SourceHeader: View {
             .monospacedDigit()
             .foregroundStyle(.secondary)
         }
-        .padding(.leading, format.isMarkdown ? 10 : 12)
+        .padding(.leading, format.hasRenderedPane ? 10 : 12)
         .padding(.trailing, 12)
         .frame(height: 36)
         .background(.bar)

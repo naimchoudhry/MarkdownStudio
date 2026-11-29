@@ -139,8 +139,14 @@ final class EditorController {
     var isImageAccessNeeded = false
     /// The user chose Not Now, so the bar stays hidden for this window.
     @ObservationIgnored var isImageAccessDeclined = false
+    /// HTML documents only: runs the page's own scripts, showing it as a browser would. The page can't be edited
+    /// in the rendered pane meanwhile, since its scripts may change it.
+    var runsScripts = false
 
     @ObservationIgnored weak var webView: WKWebView?
+    /// Where the rendered pane's editing script runs: the page itself for Markdown, or a separate world for HTML,
+    /// apart from the page's own scripts.
+    @ObservationIgnored var contentWorld = WKContentWorld.page
 
     /// Images whose folder couldn't be read; offers access unless the user has said Not Now.
     func imagesWereBlocked() {
@@ -150,7 +156,7 @@ final class EditorController {
 
     /// Loads the page's images again, after access to their folder has been allowed.
     func reloadImages() {
-        webView?.evaluateJavaScript("reloadImages()")
+        webView?.evaluateJavaScript("reloadImages()", in: nil, in: contentWorld)
     }
 
     func perform(_ command: EditorCommand) {
@@ -161,7 +167,7 @@ final class EditorController {
             _ = try? await webView.callAsyncJavaScript(
                 "editorCommand(name, value)",
                 arguments: ["name": name, "value": value],
-                contentWorld: .page
+                contentWorld: contentWorld
             )
         }
     }

@@ -3,7 +3,9 @@ import SwiftUI
 /// Find & replace bar shown across the top of a document window.
 struct FindBar: View {
     @Bindable var find: FindController
-    /// Whether to offer searching the Markdown or the rendered pane: only when both are showing.
+    /// What the source pane holds, such as "Markdown" or "HTML".
+    var sourceName = "Markdown"
+    /// Whether to offer searching the source or the rendered pane: only when both are showing.
     var showsTargetPicker = true
     @FocusState private var focusedField: Field?
 
@@ -39,13 +41,13 @@ struct FindBar: View {
                     if showsTargetPicker {
                         Picker("Search In", selection: $find.target) {
                             ForEach(FindController.Target.allCases) { target in
-                                Text(target.title).tag(target)
+                                Text(target == .markdown ? sourceName : target.title).tag(target)
                             }
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
                         .fixedSize()
-                        .help("Search the Markdown source or the rendered text")
+                        .help("Search the \(sourceName) source or the rendered text")
                     }
 
                     Spacer(minLength: 0)

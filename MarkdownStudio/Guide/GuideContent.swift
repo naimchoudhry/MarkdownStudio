@@ -26,7 +26,7 @@ enum GuideContent {
 
     static let chapters: [GuideChapter] = [
         GuideChapter(id: "app", title: "Using Markdown Studio", sections: [
-            welcome, documents, panes, textFiles, toolbar, outline, findReplace, scrolling, copyPaste, shortcuts, tips,
+            welcome, documents, panes, textFiles, htmlPages, toolbar, outline, findReplace, scrolling, copyPaste, shortcuts, tips,
         ]),
         GuideChapter(id: "markdown", title: "Markdown Syntax", sections: [
             syntax, headings, paragraphs, emphasis, lists, links, images, code, quotes, tables, rules, html, escaping,
@@ -67,7 +67,7 @@ enum GuideContent {
 
     ## Opening files
 
-    - **File ▸ Open…** (⌘O) opens Markdown files (`.md`, `.markdown`, `.mdown`, `.mkd`), and any other text file: plain text, source code, JSON, config files and so on (see **Text & Code Files**).
+    - **File ▸ Open…** (⌘O) opens Markdown files (`.md`, `.markdown`, `.mdown`, `.mkd`), HTML pages (see **HTML Pages**), and any other text file: plain text, source code, JSON, config files and so on (see **Text & Code Files**).
     - Drag a file onto the Markdown Studio icon in the Dock or Finder.
     - In Finder, Control-click a file and choose **Open With ▸ Markdown Studio**.
     - **File ▸ Open Recent** lists documents you've used recently.
@@ -181,7 +181,7 @@ enum GuideContent {
 
     Markdown Studio also works as a quick editor for plain text, source code and config files — the kind of file you might otherwise edit in Terminal with `nano` or `vim`.
 
-    When you open a file that isn't Markdown, the window shows a single plain-text pane, on a plain white background. There's no rendered pane, formatting toolbar or linked scrolling. The pane's header names the file's format, such as **Swift**, **JSON** or **Python**, and counts its lines.
+    When you open a file that isn't Markdown or HTML (see **HTML Pages**), the window shows a single plain-text pane, on a plain white background. There's no rendered pane, formatting toolbar or linked scrolling. The pane's header names the file's format, such as **Swift**, **JSON** or **Python**, and counts its lines.
 
     ## Colouring
 
@@ -194,7 +194,7 @@ enum GuideContent {
     | JavaScript / TypeScript | `.js`, `.mjs`, `.jsx`, `.ts`, `.tsx` |
     | JSON | `.json` |
     | Shell Script | `.sh`, `.bash`, `.zsh`, and files such as `.zshrc`, `.bashrc` and `.profile` |
-    | HTML / XML / Property List | `.html`, `.xml`, `.svg`, `.plist` |
+    | XML / Property List | `.xml`, `.xhtml`, `.svg`, `.plist` |
     | CSS | `.css`, `.scss`, `.less` |
     | C, C++, Objective-C | `.c`, `.h`, `.cpp`, `.hpp`, `.m`, `.mm` |
     | Java, Kotlin, C#, Go, Rust, Ruby | `.java`, `.kt`, `.cs`, `.go`, `.rs`, `.rb` |
@@ -221,6 +221,32 @@ enum GuideContent {
     open -a MarkdownStudio Package.swift
     ```
     """##)
+
+    static let htmlPages = GuideSection(id: "html-pages", title: "HTML Pages", symbol: "chevron.left.forwardslash.chevron.right", markdown: #"""
+    # HTML Pages
+
+    HTML files (`.html`, `.htm`) open with two panes, like Markdown: the **HTML** source on the left, coloured in Xcode's colours on the same paper-textured gray as Markdown, and the page on the right, as a browser shows it, with the page's own styles.
+
+    ## Editing
+
+    Edit either side. Type in the HTML pane and the page updates as you go. Or edit the page itself: type, delete, press Return for a new paragraph, and use the formatting toolbar for titles, bold, italic, strikethrough, code, lists, block quotes, links and horizontal rules.
+
+    Edits on the page change only the part of the source you edited. Everything else in the file, such as its indentation, comments, entities like `&copy;` and the way attributes are written, stays exactly as you wrote it. A new paragraph goes on its own line, indented like the one before it.
+
+    Text pasted onto the page is pasted as plain text, so it doesn't bring styling from other apps into your HTML. ⌘-click a link to open it.
+
+    ## Scripts
+
+    While you edit, the page's scripts are off: nothing runs, and the page is just its HTML and CSS. To see the page as it runs, click **Run Scripts** at the right of the formatting toolbar. Editing on the page pauses while scripts run, since they may change it; you can still edit the HTML pane, and the page reloads when you pause typing. Click the button again to stop them and edit the page.
+
+    ## Stylesheets and images
+
+    Stylesheets, images and other files next to the page (relative paths such as `css/site.css`) load once you've allowed access to their folder, the same way as images in Markdown: click **Allow Access…** in the bar above the page. Files on the web load as they would in a browser.
+
+    ## Everything else
+
+    Linked scrolling, Find & Replace (in either pane), zoom and hiding the HTML pane (⌃⌘M) work as they do for Markdown. The outline view and checklists are Markdown only. The file is saved as HTML, with the same name.
+    """#)
 
     static let toolbar = GuideSection(id: "toolbar", title: "Formatting Toolbar", symbol: "textformat", markdown: #"""
     # Formatting Toolbar

@@ -4,6 +4,8 @@ import SwiftUI
 struct FormattingToolbar: View {
     @Bindable var controller: EditorController
     let layout: PaneLayout
+    /// HTML pages get the formatting that maps onto plain HTML tags, and a switch to run the page's scripts.
+    var isHTML = false
     @State private var linkURL = ""
 
     private var state: EditorState { controller.state }
@@ -18,7 +20,11 @@ struct FormattingToolbar: View {
             // View controls, kept at the right edge.
             HStack(spacing: 4) {
                 separator
-                outlineMenu
+                if isHTML {
+                    scriptsToggle
+                } else {
+                    outlineMenu
+                }
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
@@ -35,6 +41,15 @@ struct FormattingToolbar: View {
                 separator
             }
 
+            formattingControls
+                .disabled(isHTML && controller.runsScripts)
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+    }
+
+    private var formattingControls: some View {
+        HStack(spacing: 4) {
             Picker("Text Style", selection: textStyle) {
                 ForEach(TextStyle.allCases) { style in
                     Text(style.title).tag(style)
@@ -59,12 +74,21 @@ struct FormattingToolbar: View {
 
             separator
 
-            bulletMenu
+            if isHTML {
+                // HTML lists have no bullet characters to choose between, and no checklists.
+                toggle("Bulleted List", systemImage: "list.bullet", shortcut: "⇧⌘7", isOn: state.list == "bullet") {
+                    controller.toggleBulletList()
+                }
+            } else {
+                bulletMenu
+            }
             toggle("Numbered List", systemImage: "list.number", shortcut: "⇧⌘9", isOn: state.list == "ordered") {
                 controller.toggleNumberedList()
             }
-            toggle("Checklist", systemImage: "checklist", shortcut: "⇧⌘L", isOn: state.task) {
-                controller.perform(.checklist)
+            if !isHTML {
+                toggle("Checklist", systemImage: "checklist", shortcut: "⇧⌘L", isOn: state.task) {
+                    controller.perform(.checklist)
+                }
             }
 
             separator
@@ -82,6 +106,17 @@ struct FormattingToolbar: View {
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
+    }
+
+    /// Runs the page's own scripts. Editing in this pane is paused meanwhile, since scripts may change the page.
+    private var scriptsToggle: some View {
+        Toggle(isOn: $controller.runsScripts) {
+            Label("Run Scripts", systemImage: "play.rectangle")
+        }
+        .toggleStyle(.button)
+        .help(controller.runsScripts
+              ? "The page's scripts are running, and it can't be edited here. Click to stop them and edit the page."
+              : "Run the page's scripts, as a browser would. Editing here is paused while they run.")
     }
 
     private var textStyle: Binding<TextStyle> {

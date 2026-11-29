@@ -1,6 +1,6 @@
 import Foundation
 
-/// What kind of file a document is, worked out from its name. Markdown files get the two-pane editor;
+/// What kind of file a document is, worked out from its name. Markdown and HTML files get the two-pane editor;
 /// everything else (plain text, source code, config files) gets a single plain-text pane, with syntax
 /// colouring when the language is known. The file's contents and type are never changed.
 struct DocumentFormat: Equatable {
@@ -9,6 +9,10 @@ struct DocumentFormat: Equatable {
     /// The `syntax.js` language used for colouring, or nil for none.
     let syntaxLanguage: String?
     let isMarkdown: Bool
+    let isHTML: Bool
+
+    /// Markdown and HTML show their source next to the editable, rendered document.
+    var hasRenderedPane: Bool { isMarkdown || isHTML }
 
     static let markdown = DocumentFormat(name: "Markdown", syntaxLanguage: nil, isMarkdown: true)
     static let plainText = DocumentFormat(name: "Plain Text", syntaxLanguage: nil, isMarkdown: false)
@@ -26,10 +30,11 @@ struct DocumentFormat: Equatable {
         }
     }
 
-    private init(name: String, syntaxLanguage: String?, isMarkdown: Bool = false) {
+    private init(name: String, syntaxLanguage: String?, isMarkdown: Bool = false, isHTML: Bool = false) {
         self.name = name
         self.syntaxLanguage = syntaxLanguage
         self.isMarkdown = isMarkdown
+        self.isHTML = isHTML
     }
 
     private static func code(_ name: String, _ language: String?) -> DocumentFormat {
@@ -53,7 +58,8 @@ struct DocumentFormat: Equatable {
         add("json jsonc json5 geojson", code("JSON", "json"))
         add("sh bash zsh command", code("Shell Script", "shell"))
         add("fish", code("Fish Script", "shell"))
-        add("html htm xhtml", code("HTML", "html"))
+        add("html htm", DocumentFormat(name: "HTML", syntaxLanguage: "html", isHTML: true))
+        add("xhtml", code("XHTML", "html"))
         add("xml xsd xsl svg", code("XML", "xml"))
         add("plist entitlements", code("Property List", "plist"))
         add("css", code("CSS", "css"))

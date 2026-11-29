@@ -121,12 +121,14 @@ final class LocalFileSchemeHandler: NSObject, WKURLSchemeHandler {
 struct ImageAccessBar: View {
     let controller: EditorController
     let documentURL: URL?
+    /// HTML pages also load stylesheets and other files from their folder.
+    var isHTML = false
 
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "photo.badge.exclamationmark")
                 .foregroundStyle(.secondary)
-            Text("Allow access to show this document's images.")
+            Text(isHTML ? "Allow access to show this page's images and styles." : "Allow access to show this document's images.")
                 .font(.callout)
                 .lineLimit(1)
                 .truncationMode(.tail)

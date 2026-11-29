@@ -6,6 +6,8 @@ import Observation
 @Observable
 final class PaneLayout {
     var isMarkdownPaneVisible = true
+    /// What the source pane holds, "Markdown" or "HTML", for its name in buttons and menus.
+    var sourceName = "Markdown"
     /// Only Markdown files have a rendered pane to fall back on; other text files always show their source.
     @ObservationIgnored var canHideMarkdownPane = true
 

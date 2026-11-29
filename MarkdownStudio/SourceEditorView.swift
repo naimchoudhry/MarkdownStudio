@@ -9,8 +9,9 @@ struct SourceEditorView: NSViewRepresentable {
     var zoom = 1.0
     /// The `syntax.js` language to colour the text as, or nil for none.
     var syntaxLanguage: String?
-    /// Markdown gets the paper-textured gray background; other text files a plain white one.
-    var isMarkdown = true
+    /// Markdown and HTML (the two-pane documents) get the paper-textured gray background; other text files a
+    /// plain white one.
+    var hasPaperBackground = true
     /// Folding for JSON files; attached only while the file is JSON.
     var folding: CodeFolding?
 
@@ -28,7 +29,7 @@ struct SourceEditorView: NSViewRepresentable {
     }
 
     private var background: NSColor {
-        isMarkdown ? SourceTextView.paneBackground : .textBackgroundColor
+        hasPaperBackground ? SourceTextView.paneBackground : .textBackgroundColor
     }
 
     func makeCoordinator() -> Coordinator {

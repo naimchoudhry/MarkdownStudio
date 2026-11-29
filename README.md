@@ -5,13 +5,17 @@
 <h1 align="center">Markdown Studio</h1>
 
 <p align="center">
-  A native Mac app for writing Markdown, with the source and the formatted document side by side — and both of them editable.
+  A native Mac app for writing Markdown and HTML, with the source and the formatted document side by side — and both of them editable.
   It's also a quick, coloured editor for plain text, source code and config files.
 </p>
 
 ![Markdown Studio showing Markdown source on the left and the rendered document on the right](docs/images/main-light.png)
 
 ## What's new
+
+**1.7** — November 2026
+- **Edit HTML pages side by side.** `.html` files open with their source (on the Markdown pane's paper-textured gray) next to the page as a browser shows it, and both are editable. Edits on the page change only the part of the source you edited, so indentation, comments and everything else stay as written.
+- The formatting toolbar works on HTML pages, and **Run Scripts** shows the page with its scripts running (editing on the page pauses meanwhile).
 
 **1.5** — November 2026
 - **Pinch to zoom** on the trackpad, smoothly, snapping to 100% when close.
@@ -47,6 +51,7 @@
 
 - **Two editable panes.** Type Markdown on the left, or edit the formatted document on the right like a word processor. Each side updates the other as you type. Documents open with the rendered pane taking two thirds of the window.
 - **Formatting toolbar.** Text styles (Body, Title 1–6, Code Block), bold, italic, strikethrough, inline code, bulleted lists with bullet styles, numbered lists, checklists, block quotes, links and horizontal rules.
+- **HTML pages too.** Open an `.html` file to see its source next to the page itself, with its own styles, and edit either side. Edits on the page change only the source you edited, leaving the rest of the file exactly as written. Scripts stay off while you edit; Run Scripts shows the page as it runs.
 - **Copy and paste that understands Markdown.** Copy from the rendered pane and get Markdown as plain text, plus rich text for other apps. Paste plain-text Markdown into the rendered pane and it's formatted.
 - **Text and code files too.** Open any text file, such as `.txt`, `.swift`, `.py`, `.json`, `.zshrc` or a file with no extension, for quick editing: it gets a single coloured source pane headed with its format, and is saved back exactly as it was.
 - **Syntax colouring.** Fenced code blocks with a language name are coloured in the rendered pane in Xcode's colours: Swift, Python, JavaScript/TypeScript, JSON, shell, HTML, CSS, C/C++/Objective-C, Java, Kotlin, C#, Go, Rust, Ruby, SQL, YAML and diffs.
@@ -62,6 +67,10 @@
 Supported Markdown includes CommonMark plus GitHub-Flavored Markdown tables, strikethrough, task lists and automatic links. Embedded HTML blocks are rendered and preserved exactly as written.
 
 ## Screenshots
+
+**HTML pages**
+
+![An HTML page open in Markdown Studio: its source on the left and the styled page on the right, both editable](docs/images/html-page.png)
 
 **Syntax colouring**
 
@@ -126,7 +135,9 @@ The script builds into `build/`, quits the app if it's running, replaces `/Appli
 
 The left pane is an `NSTextView` holding the Markdown source, which is the document that's saved. The right pane is a `WKWebView` running a small, dependency-free Markdown engine (`Editor/markdown.js`) that converts Markdown to HTML for display and converts the edited HTML back to Markdown. Every rendered block records the source line it came from, which is what keeps linked scrolling aligned.
 
-Files that aren't Markdown open with only the source pane. `DocumentFormat` recognises the format from the file's extension or name, and `SyntaxHighlighter` colours it by running the same `syntax.js` tokenizer in Apple's built-in JavaScriptCore. The text itself is never changed, so files are saved exactly as they were.
+HTML pages are shown as themselves, loaded from the document's text with their scripts off. `Editor/htmleditor.js` runs in its own JavaScript world: it tokenizes the source with the position of every element, matches each element on the page to the tag it came from, and watches edits with a `MutationObserver`. After an edit, it writes again only the content of the smallest element around it, reusing the original source for every child, gap and comment that didn't change.
+
+Other files that aren't Markdown open with only the source pane. `DocumentFormat` recognises the format from the file's extension or name, and `SyntaxHighlighter` colours it by running the same `syntax.js` tokenizer in Apple's built-in JavaScriptCore. The text itself is never changed, so files are saved exactly as they were.
 
 ```
 MarkdownStudio/
@@ -139,7 +150,7 @@ MarkdownStudio/
 ├── RenderedEditorView.swift     Rendered pane (WKWebView)
 ├── DocumentRevert.swift         Revert to last opened / last saved, per tab
 ├── LocalImages.swift            Images next to the document (folder access, file loading)
-├── Editor/                      editor.html, editor.js, markdown.js, syntax.js
+├── Editor/                      editor.html, editor.js, markdown.js, syntax.js, htmleditor.js (HTML pages)
 ├── FormattingToolbar.swift      Toolbar above the rendered pane
 ├── FindController.swift, FindBar.swift
 ├── ScrollSync.swift             Linked scrolling

@@ -26,6 +26,14 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 1.7 — November 2026
+
+    - **Edit HTML pages side by side:** `.html` files open with their source on the left and the page itself on the right, as a browser shows it. Edit either side: edits on the page change only the part of the source you edited, so the file's indentation, comments and everything else stay as you wrote them.
+    - The formatting toolbar works on HTML pages too: text styles, bold, italic, strikethrough, code, lists, quotes, links and rules.
+    - **Run Scripts:** a page's scripts are off while you edit it. Turn them on with the button at the right of the toolbar to see the page as it runs; editing on the page pauses while they do.
+    - The HTML pane has the same paper-textured gray background as the Markdown pane.
+    - Linked scrolling, find & replace, zoom and the Hide HTML Pane button work as they do for Markdown.
+
     ## 1.5 — November 2026
 
     - **Pinch to zoom:** pinch on the trackpad to make the text larger or smaller, smoothly, in both panes, the guide and this window. It snaps to 100% when you're close.

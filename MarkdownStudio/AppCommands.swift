@@ -119,6 +119,8 @@ struct ScrollCommands: Commands {
     @AppStorage(PathTitle.showStatusBarKey) private var showsStatusBar = true
     private var scrollSync: ScrollSync? { ActiveDocument.shared.current()?.scroll }
     private var editor: EditorController? { ActiveDocument.shared.current()?.editor }
+    /// "Markdown" or "HTML", for the front document's source pane.
+    private var sourceName: String { ActiveDocument.shared.current()?.layout.sourceName ?? "Markdown" }
 
     var body: some Commands {
         CommandGroup(before: .toolbar) {
@@ -129,7 +131,7 @@ struct ScrollCommands: Commands {
             Button("Actual Size") { ViewZoom.reset() }
                 .keyboardShortcut("0")
             Divider()
-            Button("Show or Hide Markdown Pane") { ActiveDocument.shared.current()?.layout.toggleMarkdownPane() }
+            Button("Show or Hide \(sourceName) Pane") { ActiveDocument.shared.current()?.layout.toggleMarkdownPane() }
                 .keyboardShortcut("m", modifiers: [.command, .control])
             Toggle("Show File Path in Title", isOn: $showsFilePath)
             Toggle("Show Status Bar", isOn: $showsStatusBar)
@@ -142,8 +144,8 @@ struct ScrollCommands: Commands {
             Divider()
             Button("Toggle Linked Scrolling") { scrollSync?.toggle() }
                 .keyboardShortcut("l", modifiers: [.command, .option])
-            Button("Align Rendered to Markdown") { scrollSync?.align(to: .markdown) }
-            Button("Align Markdown to Rendered") { scrollSync?.align(to: .rendered) }
+            Button("Align Rendered to \(sourceName)") { scrollSync?.align(to: .markdown) }
+            Button("Align \(sourceName) to Rendered") { scrollSync?.align(to: .rendered) }
             Divider()
             Menu("Outline") {
                 Button("Show Everything") { editor?.perform(.outline(0)) }
