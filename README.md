@@ -11,6 +11,12 @@
 
 ![Markdown Studio showing Markdown source on the left and the rendered document on the right](docs/images/main-light.png)
 
+## Demo
+
+[![Play the 75-second demo: editing Markdown on both sides, HTML pages, code, JSON folding and plain text files](docs/images/demo-poster.png)](docs/videos/demo.mp4)
+
+A 75-second tour: Markdown edited on either side, outline, find, linked scrolling, appearance and zoom, then HTML pages (editing the page and running its scripts), Swift code, JSON folding, a shell config file and plain text. ([MP4, 15 MB](docs/videos/demo.mp4))
+
 ## What's new
 
 **1.7** — November 2026
@@ -156,7 +162,7 @@ MarkdownStudio/
 ├── ScrollSync.swift             Linked scrolling
 ├── Guide/                       In-app Help guide
 └── …
-docs/                            README screenshots and Demo.md
+docs/                            README screenshots, demo video and Demo.md
 Design/                          App icon sources
 ```
 
