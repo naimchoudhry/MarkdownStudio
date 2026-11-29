@@ -13,9 +13,9 @@
 
 ## Demo
 
-[![Play the 75-second demo: editing Markdown on both sides, HTML pages, code, JSON folding and plain text files](docs/images/demo-poster.png)](docs/videos/demo.mp4)
+https://github.com/user-attachments/assets/1cdbd8d2-88b7-4dbb-899f-aad21d2644c5
 
-A 75-second tour: Markdown edited on either side, outline, find, linked scrolling, appearance and zoom, then HTML pages (editing the page and running its scripts), Swift code, JSON folding, a shell config file and plain text. ([MP4, 15 MB](docs/videos/demo.mp4))
+A 77-second tour: Markdown edited on either side, outline, find, linked scrolling, appearance and zoom, then HTML pages (editing the page and running its scripts), Swift code, JSON folding, a shell config file and plain text. ([MP4, 7 MB](docs/videos/demo.mp4))
 
 ## What's new
 
