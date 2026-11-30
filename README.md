@@ -115,6 +115,8 @@ Or build an optimised Release copy and install it in `/Applications` from the co
 
 The script builds into `build/`, quits the app if it's running, replaces `/Applications/MarkdownStudio.app` and registers it with macOS so Finder and Spotlight pick up the new copy. Run it again after making changes.
 
+> If your account can't write to `/Applications` (for example a standard, non-admin user, or an existing copy owned by another user), the script uses `sudo` for the copy into `/Applications` and asks for an administrator password. Run the script itself without `sudo`, so the `build/` folder stays owned by you.
+
 > The app is signed to run locally ("Sign to Run Locally"). To share a build with others without macOS security warnings, sign it with a Developer ID certificate and notarize it.
 
 ## Keyboard shortcuts
