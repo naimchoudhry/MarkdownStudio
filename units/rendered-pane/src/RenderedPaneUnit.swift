@@ -51,6 +51,8 @@ public enum RenderedPaneUnit: RenderedPaneEntryPoint {
             }
             return .cancelAndOpen(url)
         }
+        // A page never opens a window of its own.
+        if navigation.frame == .newWindow { return .cancel }
         if isHTML {
             // Only the page itself, loaded from the document's text; never somewhere a script sends it.
             return isLoadingPage ? .allow : .cancel

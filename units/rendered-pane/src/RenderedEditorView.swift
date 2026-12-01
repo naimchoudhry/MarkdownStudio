@@ -122,6 +122,7 @@ final class RenderedEditorHost: NSObject, RenderedEditorHosting, WKNavigationDel
         webView.pageZoom = configuration.zoom
         controller?.webView = webView
         controller?.contentWorld = contentWorld
+        controller?.isPaneEditable = isEditable && content != .html(runsScripts: true)
         findCoordinator?.register(self, for: .rendered)
         scrollCoordinator?.register(self, as: .rendered)
 
@@ -159,6 +160,7 @@ final class RenderedEditorHost: NSObject, RenderedEditorHosting, WKNavigationDel
         guard content != self.content, content != .markdown, isHTML else { return }
         // Scripts were turned on or off: load the page again, as it is now.
         self.content = content
+        controller?.isPaneEditable = isEditable && !runsScripts
         if hasStartedLoading { loadPage(displayedMarkdown ?? "") }
     }
 
@@ -227,8 +229,11 @@ final class RenderedEditorHost: NSObject, RenderedEditorHosting, WKNavigationDel
         }
     }
 
+    /// Keyboard focus: the key window's first responder is in the web view. A window that isn't key has no
+    /// keyboard focus, whatever its first responder.
     private var hasFocus: Bool {
-        guard let responder = webView.window?.firstResponder as? NSView else { return false }
+        guard let window = webView.window, window.isKeyWindow,
+              let responder = window.firstResponder as? NSView else { return false }
         return responder.isDescendant(of: webView)
     }
 
@@ -374,13 +379,18 @@ extension RenderedEditorHost: LineScrollable {
     /// Coalesces requests: while one scroll is being applied, only the latest target is kept, so a
     /// fast trackpad scroll in the source pane never builds up a backlog of stale positions.
     func scroll(toLine line: Double) {
-        pendingScrollLine = line
-        guard !isApplyingScroll else { return }
+        guard !isApplyingScroll else {
+            pendingScrollLine = line
+            return
+        }
+        // The first request is applied as it is; those that arrive meanwhile keep only the latest.
         isApplyingScroll = true
         Task {
-            while let next = pendingScrollLine {
+            var next: Double? = line
+            while let target = next {
+                _ = await call("\(RenderedScrollScriptAPI.scrollToLine)(line)", ["line": target])
+                next = pendingScrollLine
                 pendingScrollLine = nil
-                _ = await call("\(RenderedScrollScriptAPI.scrollToLine)(line)", ["line": next])
             }
             isApplyingScroll = false
         }

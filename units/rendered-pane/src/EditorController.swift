@@ -1,4 +1,4 @@
-// clear-implements: rendered-editing#3.1, rendered-editing#3.8, rendered-editing#5.5, rendered-editing#5.6, rendered-editing#10.2
+// clear-implements: rendered-editing#3.1, rendered-editing#3.8, rendered-editing#5.5, rendered-editing#5.6, rendered-editing#5.13, rendered-editing#10.2
 // clear-implements: outline-folding#2.6, outline-folding#2.8, local-files#3.2, local-files#3.3, html-pages#1.2
 import Foundation
 import Observation
@@ -70,6 +70,8 @@ final class EditorController: EditorControlling {
     /// Where the rendered pane's editing script runs: the page itself for Markdown, or a separate world for HTML,
     /// apart from the page's own scripts.
     @ObservationIgnored var contentWorld = WKContentWorld.page
+    /// False while the pane is read-only: formatting commands are ignored then, without moving the focus.
+    @ObservationIgnored var isPaneEditable = true
 
     /// Images whose folder couldn't be read; offers access.
     func imagesWereBlocked() {
@@ -83,7 +85,7 @@ final class EditorController: EditorControlling {
     }
 
     func perform(_ command: EditorCommand) {
-        guard let webView else { return }
+        guard let webView, isPaneEditable || command.isViewOnly else { return }
         if !command.isViewOnly { webView.window?.makeFirstResponder(webView) }
         let (name, value) = command.invocation
         let world = contentWorld
