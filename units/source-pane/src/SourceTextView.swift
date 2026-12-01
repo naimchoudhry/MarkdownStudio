@@ -1,4 +1,4 @@
-// clear-implements: source-pane#1.7, source-pane#3.6, json-folding#2.4
+// clear-implements: source-pane#1.2, source-pane#1.7, source-pane#3.5, source-pane#3.6, json-folding#2.4
 import AppKit
 import JSONFoldingContract
 
@@ -54,9 +54,29 @@ final class SourceTextView: NSTextView {
         super.mouseDown(with: event)
     }
 
+    /// Inserted text arrives as its characters alone, in the pane's own font, and never as an attachment.
+    override func insertText(_ string: Any, replacementRange: NSRange) {
+        let characters = (string as? NSAttributedString)?.string ?? (string as? String) ?? ""
+        let plain = characters.replacingOccurrences(of: "\u{FFFC}", with: "")
+        guard !plain.isEmpty || characters.isEmpty else { return }
+        super.insertText(plain, replacementRange: replacementRange)
+    }
+
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
         if accepted { onBecomeFirstResponder?() }
         return accepted
+    }
+}
+
+/// The source pane's clip view, which says while it is being resized, so the scrolling that comes with a
+/// resize isn't taken for the user's.
+final class SourceClipView: NSClipView {
+    private(set) var isResizing = false
+
+    override func setFrameSize(_ newSize: NSSize) {
+        isResizing = true
+        defer { isResizing = false }
+        super.setFrameSize(newSize)
     }
 }

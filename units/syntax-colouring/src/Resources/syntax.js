@@ -13,7 +13,7 @@ const Syntax = (() => {
   const HASH_COMMENT = ['comment', /#[^\n]*/];
   const DOUBLE_QUOTED = ['string', /"(?:[^"\\\n]|\\.)*"?/];
   const SINGLE_QUOTED = ['string', /'(?:[^'\\\n]|\\.)*'?/];
-  const NUMBER = ['number', /\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?)[a-zA-Z]*\b/];
+  const NUMBER = ['number', /\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?)(?:[a-zA-Z][a-zA-Z\d]*)?\b/];
   const IDENT = ['ident', /[A-Za-z_$][\w$]*/];
 
   const C_TYPES = 'void char short int long float double signed unsigned bool size_t';
