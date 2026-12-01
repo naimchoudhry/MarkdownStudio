@@ -1,4 +1,4 @@
-// clear-implements: document-window#1.4, document-window#2.1, document-window#2.2, document-window#2.5
+// clear-implements: document-window#1.4, document-window#1.6, document-window#2.1, document-window#2.2, document-window#2.5
 import AppKit
 import DocumentWindowContract
 import Observation
@@ -16,6 +16,7 @@ final class PaneLayout: PaneLayoutModel {
     /// The source pane's share of the split's width: a third when a document opens (the rendered pane
     /// gets two thirds), then whatever it was when the pane was hidden, restored when it's shown.
     @ObservationIgnored private(set) var sourceFraction = DocumentWindowLayout.initialSourceFraction
+    @ObservationIgnored private var hasAppliedInitialSplit = false
     /// The split given to `makePaneLayout`, else the vertical split view in the attached window.
     @ObservationIgnored private let injectedSplit: (any PaneSplitAccess)?
     @ObservationIgnored private let windowSplit = WindowSplitAccess()
@@ -33,6 +34,8 @@ final class PaneLayout: PaneLayoutModel {
     func configure(formatName: String, kind: WindowContentKind) {
         if sourceName != formatName { sourceName = formatName }
         canHideSourcePane = kind.hasRenderedPane
+        // With no rendered pane to fall back on, the source pane is all there is.
+        if !kind.hasRenderedPane, !isSourcePaneVisible { isSourcePaneVisible = true }
     }
 
     func toggleSourcePane() {
@@ -49,14 +52,22 @@ final class PaneLayout: PaneLayoutModel {
         split.setSourcePaneFraction(sourceFraction)
     }
 
-    /// Splits a newly opened two-pane document a third / two thirds, once its window is laid out.
+    /// Splits a newly opened two-pane document a third / two thirds, once its window is laid out: now if it
+    /// already is, else as soon as it is. Only once, so a divider the user has moved stays where it is.
     func applyInitialSplit() {
+        guard canHideSourcePane, !hasAppliedInitialSplit else { return }
+        if applyInitialSplitNow() { return }
         Task {
             for _ in 0..<40 {
                 try? await Task.sleep(for: .milliseconds(50))
-                if restoreSourcePaneWidth() { return }
+                if hasAppliedInitialSplit || applyInitialSplitNow() { return }
             }
         }
+    }
+
+    private func applyInitialSplitNow() -> Bool {
+        hasAppliedInitialSplit = restoreSourcePaneWidth()
+        return hasAppliedInitialSplit
     }
 }
 

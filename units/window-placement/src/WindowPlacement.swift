@@ -35,21 +35,17 @@ final class WindowPlacement: WindowPlacementControlling {
     @ObservationIgnored private var hasFinishedLaunching = false
     /// One-off choices from Open in New Tab / New Window, used by the next windows that open.
     @ObservationIgnored private var pendingOverrides: [OpenPlacement] = []
-    /// What each window was decided as. Weak, so a closed window's reused address isn't mistaken for a window
+    /// Windows already decided. Weak, so a closed window's reused address isn't mistaken for a window
     /// already placed.
-    @ObservationIgnored private let decisions = NSMapTable<NSWindow, Decision>.weakToStrongObjects()
-
-    private final class Decision {
-        let arrangement: WindowArrangement
-        init(_ arrangement: WindowArrangement) { self.arrangement = arrangement }
-    }
+    @ObservationIgnored private let decisions = NSHashTable<NSWindow>.weakObjects()
 
     func launchDidSettle() {
         hasFinishedLaunching = true
     }
 
     func arrangement(forNewWindow window: NSWindow, hasOtherDocumentWindow: Bool) -> WindowArrangement {
-        if let decision = decisions.object(forKey: window) { return decision.arrangement }
+        // Decided already: asking again leaves the window alone.
+        guard !decisions.contains(window) else { return .leaveAsIs }
         let choice = pendingOverrides.isEmpty ? placement : pendingOverrides.removeFirst()
         let arrangement: WindowArrangement
         if !hasFinishedLaunching || !hasOtherDocumentWindow {
@@ -62,7 +58,7 @@ final class WindowPlacement: WindowPlacementControlling {
             case .system: arrangement = .leaveAsIs
             }
         }
-        decisions.setObject(Decision(arrangement), forKey: window)
+        decisions.add(window)
         return arrangement
     }
 
@@ -74,7 +70,7 @@ final class WindowPlacement: WindowPlacementControlling {
 
     /// Called when a document window's content is installed, usually before the window is shown.
     func place(_ window: NSWindow) {
-        guard decisions.object(forKey: window) == nil else { return }
+        guard !decisions.contains(window) else { return }
         let host = environment.frontDocumentWindow(excluding: window)
         let arrangement = arrangement(forNewWindow: window, hasOtherDocumentWindow: host != nil)
         guard arrangement != .leaveAsIs, let host else { return }
