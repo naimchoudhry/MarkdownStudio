@@ -69,8 +69,9 @@ struct DSourcePaneScrollTests {
         let seed = DSeed.current()
         var g = DSeededGenerator(seed: seed)
         for i in 0..<100 {
-            let n = g.int(0...80)
-            let fraction = Double(g.int(0...7)) / 8
+            var n = g.int(0...80)
+            var fraction = Double(g.int(0...7)) / 8
+            if i == 0 { n = 0; fraction = 0 }  // always cover the line-0 case (7.1 reads 0, 7.2 goes to offset 0)
             let target = Double(n) + fraction
             let geometry = r.lineGeometry(n)
             let y = geometry.top + geometry.height * CGFloat(fraction)
@@ -78,7 +79,9 @@ struct DSourcePaneScrollTests {
             let line = await r.editor.currentLine()
             #expect(abs(line - target) < 0.03, "clause 7.1 (seed \(seed), case \(i)): offset \(y) expected line \(target), got \(line)")
             r.editor.scroll(toLine: target)
-            #expect(abs(r.scrollY - y) < 1.5, "clause 7.2 (seed \(seed), case \(i)): scroll(toLine: \(target)) expected offset \(y), got \(r.scrollY)")
+            // 7.2 (REV-1): line 0 at fraction 0 is the very top of the pane (offset 0), not line 0's top edge below the inset.
+            let expectedY = (n == 0 && fraction == 0) ? 0 : y
+            #expect(abs(r.scrollY - expectedY) < 1.5, "clause 7.2 (seed \(seed), case \(i)): scroll(toLine: \(target)) expected offset \(expectedY), got \(r.scrollY)")
         }
     }
 
@@ -103,6 +106,21 @@ struct DSourcePaneScrollTests {
         #expect(r.scrollY >= -0.5 && r.scrollY < 1.5, "clause 7.2: must not scroll above the top, got \(r.scrollY)")
         r.editor.scroll(toLine: 0)
         #expect(abs(r.scrollY) < 1.5, "clause 7.2: line 0 expected the top, got \(r.scrollY)")
+    }
+
+    // clear-clause: linked-scrolling#7.2
+    @Test("linked-scrolling#7.2: scrolling to line 0 goes to the very top of the pane, the top inset showing above line 0")
+    func scrollToLineZeroIsVeryTop() {
+        let r = rig(dLines(100)); defer { r.close() }
+        let edge = r.lineGeometry(0).top
+        #expect(edge > 1.5, "test premise: line 0's top edge is below the top inset, got \(edge)")
+        r.editor.scroll(toLine: 40)
+        #expect(r.scrollY > edge + 1.5, "test premise: the pane scrolled away from the top, got \(r.scrollY)")
+        r.editor.scroll(toLine: 0)
+        #expect(abs(r.scrollY) < 0.5, "clause 7.2: scroll to 0 expected offset 0 (not line 0's top edge at \(edge)), got \(r.scrollY)")
+        r.editor.scroll(toLine: 0.5)
+        let g = r.lineGeometry(0)
+        #expect(abs(r.scrollY - (g.top + g.height * 0.5)) < 1.5, "clause 7.2: fractions measure from the line's top edge, expected offset \(g.top + g.height * 0.5), got \(r.scrollY)")
     }
 
     // clear-clause: linked-scrolling#7.3
