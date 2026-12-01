@@ -29,3 +29,40 @@ func b2OpenD(editable: Bool = true) async throws -> B2EditorPage {
     try await page.setMarkdown(b2D)
     return page
 }
+
+/// Where the selection is, read through `window.getSelection()`.
+struct B2SelState: Decodable, Equatable, CustomStringConvertible {
+    var present: Bool          // there is a selection with a range inside the editor
+    var collapsed: Bool
+    var hidden: Bool           // an end of the selection lies in a hidden block
+    var atEndOf: String?       // collapsed at the very end of this heading's text (label), else nil
+    var description: String { present ? "selection(collapsed: \(collapsed), hidden: \(hidden), atEndOf: \(atEndOf ?? "nil"))" : "no selection" }
+}
+
+extension B2EditorPage {
+    func selState() async throws -> B2SelState {
+        let json = try await string("""
+            const ed = document.getElementById('editor'), s = getSelection();
+            if (!s.rangeCount || !s.anchorNode || !s.focusNode || !ed.contains(s.anchorNode) || !ed.contains(s.focusNode))
+              return JSON.stringify({ present: false, collapsed: false, hidden: false, atEndOf: null });
+            const block = n => { while (n && n.parentNode !== ed) n = n.parentNode; return n; };
+            const a = block(s.anchorNode), f = block(s.focusNode);
+            const hidden = [a, f].some(b => !b || b.classList.contains('md-hidden') || !!(b.closest && b.closest('.md-hidden')));
+            let atEndOf = null;
+            if (s.isCollapsed && a && /^H[1-6]$/.test(a.tagName)) {
+              const pre = document.createRange(); pre.selectNodeContents(a); pre.setEnd(s.anchorNode, s.anchorOffset);
+              if (pre.toString().length === a.textContent.length) atEndOf = __b2.label(a);
+            }
+            return JSON.stringify({ present: true, collapsed: s.isCollapsed, hidden, atEndOf });
+            """)
+        return try JSONDecoder().decode(B2SelState.self, from: Data(json.utf8))
+    }
+
+    /// Polls the selection until `done` holds or the time is up (never waits for a frame); returns the last reading.
+    func waitSelection(timeout ms: Int = 600, until done: (B2SelState) -> Bool) async throws -> B2SelState {
+        var s = try await selState()
+        let end = ContinuousClock.now + .milliseconds(ms)
+        while !done(s) && ContinuousClock.now < end { await b2Sleep(20); s = try await selState() }
+        return s
+    }
+}

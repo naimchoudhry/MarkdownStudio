@@ -77,11 +77,9 @@ struct B2OutlineHostTests {
     }
 
     // clear-clause: outline-folding#2.8
-    @Test("outline-folding#2.8: an outline command doesn't take keyboard focus, change the selection or write")
+    @Test("outline-folding#2.8: an outline command doesn't take keyboard focus or write")
     func outlineDoesNotTakeFocus() async throws {
         let h = await B2Host.ready(text: b2D, withController: true)
-        try await h.caret(after: "intro")
-        let selBefore = try await h.string("const s = getSelection(); return JSON.stringify([s.anchorNode.data, s.anchorOffset, s.focusOffset]);")
         // The source pane stands in as another responder holding the focus.
         let source = NSTextField(frame: CGRect(x: 0, y: 0, width: 100, height: 20))
         h.host.webView.superview?.addSubview(source)
@@ -91,9 +89,84 @@ struct B2OutlineHostTests {
         await b2Sleep(400)
         #expect(h.window.firstResponder === source || (h.window.firstResponder as? NSText)?.delegate === source,
                 "clause 2.8: the focus must stay in the source pane, first responder is \(String(describing: h.window.firstResponder))")
-        let selAfter = try await h.string("const s = getSelection(); return JSON.stringify([s.anchorNode.data, s.anchorOffset, s.focusOffset]);")
-        #expect(selAfter == selBefore, "clause 2.8: the selection changed from \(selBefore) to \(selAfter)")
+        // (The selection is checked in the next tests: moving focus to another responder already clears the page's selection here.)
         #expect(h.written.isEmpty, "clause 2.8: an outline command must not write the Markdown, got \(h.written)")
+    }
+
+    /// The rendered pane's selection through `window.getSelection()`: [present, collapsed, hidden, label of the heading it is at the end of].
+    private func selState(_ h: B2Host) async throws -> String {
+        try await h.string("""
+            const ed = document.getElementById('editor'), s = getSelection();
+            if (!s.rangeCount || !s.anchorNode || !s.focusNode || !ed.contains(s.anchorNode) || !ed.contains(s.focusNode)) return 'none';
+            const block = n => { while (n && n.parentNode !== ed) n = n.parentNode; return n; };
+            const a = block(s.anchorNode), f = block(s.focusNode);
+            const hidden = [a, f].some(b => !b || b.classList.contains('md-hidden'));
+            let at = '-';
+            if (s.isCollapsed && a && /^H[1-6]$/.test(a.tagName)) {
+              const pre = document.createRange(); pre.selectNodeContents(a); pre.setEnd(s.anchorNode, s.anchorOffset);
+              if (pre.toString().length === a.textContent.length) at = a.textContent.replace(/[^A-Za-z0-9 ]/g, '').trim();
+            }
+            return (s.isCollapsed ? 'caret' : 'range') + ' ' + (hidden ? 'hidden' : 'visible') + ' endOf:' + at;
+            """)
+    }
+
+    private func waitSelState(_ h: B2Host, _ expected: String) async throws -> String {
+        var s = try await selState(h)
+        let end = ContinuousClock.now + .milliseconds(800)
+        while s != expected && ContinuousClock.now < end { await b2Sleep(20); s = try await selState(h) }
+        return s
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: D, caret in 'text a1', Title 1 Only → caret at the end of A; Show Everything keeps it there")
+    func exampleCaretMovesToHeadingEnd() async throws {
+        let h = await B2Host.ready(text: b2D, withController: true)
+        try await h.caret(after: "text a1")
+        h.controller!.perform(.outline(.titles1))
+        let folded = try await waitSelState(h, "caret visible endOf:A")
+        #expect(folded == "caret visible endOf:A", "clause 2.8: expected an insertion point at the end of A, got \(folded)")
+        h.controller!.perform(.outline(.showEverything))
+        await b2Sleep(300)
+        let open = try await selState(h)
+        #expect(open == "caret visible endOf:A", "clause 2.8: after Show Everything the caret must stay at the end of A, got \(open)")
+        #expect(h.written.isEmpty, "clause 2.8: moving the selection must not write the Markdown, got \(h.written)")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: a non-empty selection hidden by folding becomes an insertion point at the end of the folding heading")
+    func hiddenSelectionMoves() async throws {
+        let h = await B2Host.ready(text: b2D, withController: true)
+        try await h.select("text a1")
+        h.controller!.perform(.outline(.titles1))
+        let got = try await waitSelState(h, "caret visible endOf:A")
+        #expect(got == "caret visible endOf:A", "clause 2.8: expected an insertion point at the end of A, never none or in hidden text; got \(got)")
+        #expect(h.written.isEmpty, "clause 2.8: must not write the Markdown, got \(h.written)")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: Titles 1–2 hides a caret under a Title 3: it goes to the nearest heading above that is still visible")
+    func nearestVisibleHeading() async throws {
+        let h = await B2Host.ready(text: b2D, withController: true)
+        try await h.caret(after: "A1x")
+        h.controller!.perform(.outline(.titles2))
+        let got = try await waitSelState(h, "caret visible endOf:A1")
+        #expect(got == "caret visible endOf:A1", "clause 2.8: expected an insertion point at the end of A1, got \(got)")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: a selection that stays visible is not changed, even by Collapse All Sections")
+    func visibleSelectionStays() async throws {
+        let h = await B2Host.ready(text: b2D, withController: true)
+        try await h.select("intro")
+        h.controller!.perform(.collapseAllSections)
+        await b2Sleep(300)
+        let got = try await h.string("const s = getSelection(); return JSON.stringify([s.anchorNode.data, s.anchorOffset, s.focusNode.data, s.focusOffset]);")
+        #expect(got == "[\"intro\",0,\"intro\",5]", "clause 2.8: the visible selection must not change, got \(got)")
+        try await h.caret(after: "intro")
+        h.controller!.perform(.outline(.titles1))
+        await b2Sleep(300)
+        let caret = try await h.string("const s = getSelection(); return JSON.stringify([s.anchorNode.data, s.anchorOffset, s.focusOffset]);")
+        #expect(caret == "[\"intro\",5,5]", "clause 2.8: the visible caret must not change, got \(caret)")
     }
 
     // clear-clause: outline-folding#2.8

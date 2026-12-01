@@ -341,17 +341,141 @@ struct B2OutlineLevelTests {
     }
 
     // clear-clause: outline-folding#2.8
-    @Test("outline-folding#2.8: folding the section that holds the insertion point doesn't change the selection")
-    func outlineKeepsSelectionInsideSection() async throws {
-        // Open question for the spec owner: WebKit drops a selection inside hidden content; "SHALL NOT change the selection"
-        // may need to allow that. The test states the clause as written.
+    @Test("outline-folding#2.8: a selection that stays visible is not changed by an outline command")
+    func outlineKeepsVisibleSelection() async throws {
+        // (selection, outline command): each stays visible, so the selection must be exactly as before.
+        let cases: [(B2Sel, MarkdownOutlineValue)] = [
+            (.caret("in|tro"), .titles1), (.select("intro"), .titles2), (.caret("B|"), .titles1), (.select("B"), .titles1),
+            (.caret("A|"), .titles2), (.caret("A1|"), .titles2), (.caret("A|"), .titles1), (.caret("in|tro"), .collapseAll),
+        ]
+        for (sel, value) in cases {
+            let page = try await b2OpenD()
+            try await page.select(sel)
+            let before = try await page.snapshot()
+            try await page.outline(value)
+            await b2Sleep(150)
+            let after = try await page.snapshot()
+            #expect(after == before, "clause 2.8: \(sel) with outline \(value.rawValue) stays visible; the selection must not change; \(before) became \(after)")
+        }
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: D, caret in 'text a1', Title 1 Only → caret at the end of A; Show Everything keeps it there")
+    func exampleCaretMovesToHeadingEnd() async throws {
         let page = try await b2OpenD()
         try await page.select(.caret("text a|1"))
-        let before = try await page.snapshot()
+        let md = try await page.fromDOM()
         try await page.outline(.titles1)
+        let folded = try await page.waitSelection { $0.atEndOf == "A" }
+        #expect(folded.atEndOf == "A" && folded.collapsed && !folded.hidden, "clause 2.8: expected an insertion point at the end of A, got \(folded)")
+        _ = try await page.waitShape(b2DAllFolded)
+        try await page.outline(.showEverything)
+        _ = try await page.waitShape(b2DOpen)
         await b2Sleep(150)
-        let after = try await page.snapshot()
-        #expect(after == before, "clause 2.8: the selection must not change; \(before) became \(after)")
+        let open = try await page.selState()
+        #expect(open.atEndOf == "A" && open.collapsed && !open.hidden, "clause 2.8: after Show Everything the caret must stay at the end of A, got \(open)")
+        let md2 = try await page.fromDOM()
+        #expect(md2 == md, "clause 2.8: the Markdown must not change; \(md.debugDescription) became \(md2.debugDescription)")
+        #expect(page.sink.markdown.isEmpty, "clause 2.8: moving the selection must not write Markdown, got \(page.sink.markdown)")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: a caret hidden by folding moves to the end of the nearest visible heading above it")
+    func caretMovesToNearestVisibleHeading() async throws {
+        // (caret, outline, the heading whose end the caret must reach)
+        let cases: [(B2Sel, MarkdownOutlineValue, String)] = [
+            (.caret("text a|"), .titles1, "A"), (.caret("A|1"), .titles1, "A"), (.caret("x|", nth: 3), .titles1, "A"),
+            (.caret("text b|"), .titles1, "B"), (.caret("text a|"), .titles2, "A"),
+            // Titles 1–2 hide A1x (a Title 3) and its text: the nearest heading above that is still visible is A1.
+            (.caret("A1x|"), .titles2, "A1"), (.caret("x|", nth: 3), .titles2, "A1"), (.caret("text a1|"), .titles2, "A1"),
+            (.caret("text a|"), .collapseAll, "A"), (.caret("text b|"), .collapseAll, "B"),
+        ]
+        for (sel, value, heading) in cases {
+            let page = try await b2OpenD()
+            try await page.select(sel)
+            try await page.outline(value)
+            let got = try await page.waitSelection { $0.atEndOf == heading }
+            #expect(got.atEndOf == heading && got.collapsed && !got.hidden,
+                    "clause 2.8: \(sel) with outline \(value.rawValue): expected an insertion point at the end of \(heading), got \(got)")
+            #expect(page.sink.markdown.isEmpty, "clause 2.8: must not write Markdown, got \(page.sink.markdown)")
+        }
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: a non-empty selection hidden by folding becomes an insertion point at the end of the folding heading")
+    func selectionMovesToHeadingEnd() async throws {
+        let cases: [(B2Sel, MarkdownOutlineValue, String)] = [
+            (.select("text a1"), .titles1, "A"),
+            (.span("|text a1", "A1x|"), .titles1, "A"),    // spans several hidden blocks of A's section
+            (.span("|text a1", "A1x|"), .titles2, "A1"),   // all of it hidden, under A1
+            (.select("text b"), .titles1, "B"),
+        ]
+        for (sel, value, heading) in cases {
+            let page = try await b2OpenD()
+            try await page.select(sel)
+            try await page.outline(value)
+            let got = try await page.waitSelection { $0.atEndOf == heading }
+            #expect(got.present, "clause 2.8: the selection must not be dropped; \(sel) with outline \(value.rawValue) left none")
+            #expect(got.atEndOf == heading && got.collapsed && !got.hidden,
+                    "clause 2.8: \(sel) with outline \(value.rawValue): expected an insertion point at the end of \(heading), got \(got)")
+        }
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: generated documents, carets and levels: a hidden selection moves to the nearest visible heading, a visible one stays")
+    func hiddenSelectionProperty() async throws {
+        let seed = b2Seed()
+        var rng = B2SplitMix64(seed: seed)
+        let page = try await B2EditorPage.make()
+        for round in 0..<100 {
+            // Top-level blocks: a body paragraph before the first heading, then headings and paragraphs.
+            var md = "intro\n\n"
+            var blocks: [(level: Int, label: String)] = [(0, "intro")]   // level 0: a body block
+            for i in 0..<Int.random(in: 2...8, using: &rng) {
+                if Bool.random(using: &rng) {
+                    // The first heading is a Title 1, so every hidden block has a visible heading above it
+                    // (open question for the spec owner: what if none exists, e.g. a Title 3 first at Title 1 Only?).
+                    let level = blocks.contains { $0.level > 0 } ? Int.random(in: 1...4, using: &rng) : 1
+                    md += String(repeating: "#", count: level) + " T\(i)\n\n"
+                    blocks.append((level, "T\(i)"))
+                } else {
+                    md += "para \(i)\n\n"
+                    blocks.append((0, "para \(i)"))
+                }
+            }
+            let level = Int.random(in: 1...4, using: &rng)
+            let pick = Int.random(in: 0..<blocks.count, using: &rng)
+            let target = blocks[pick]
+            // Reference from clauses 1.1 and 2.3: a block is visible if it comes before the first heading, or is a heading
+            // of level ≤ N; the target of a hidden block is the nearest visible heading above it.
+            let firstHeading = blocks.firstIndex { $0.level > 0 } ?? blocks.count
+            let visible = pick < firstHeading || (target.level > 0 && target.level <= level)
+            var expectedHeading: String?
+            if !visible { expectedHeading = blocks[..<pick].last { $0.level > 0 && $0.level <= level }?.label }
+            try await page.setMarkdown("")
+            try await page.setMarkdown(md)
+            try await page.select(.caret(target.label + "|"))
+            let before = try await page.snapshot()
+            try await page.outline(MarkdownOutlineValue(rawValue: String(level))!)
+            let context = "levels \(blocks.map { "\($0.level):\($0.label)" }), caret at end of \(target.label), Titles 1–\(level) (seed \(seed), round \(round))"
+            if visible {
+                await b2Sleep(40)
+                let after = try await page.snapshot()
+                #expect(after == before, "clause 2.8: still visible, the selection must not change; \(before) became \(after); \(context)")
+            } else if let h = expectedHeading {
+                let got = try await page.waitSelection(timeout: 600) { $0.atEndOf == h }
+                #expect(got.atEndOf == h && got.collapsed && !got.hidden, "clause 2.8: expected an insertion point at the end of \(h), got \(got); \(context)")
+                // Show Everything keeps it where it is.
+                try await page.outline(.showEverything)
+                await b2Sleep(40)
+                let open = try await page.selState()
+                #expect(open == got, "clause 2.8: Show Everything must keep the insertion point; \(got) became \(open); \(context)")
+            } else {
+                // No visible heading above (not reachable: a hidden block always follows a heading of level ≤ N or a deeper one
+                // under it) — a hidden block with no visible heading above would be a generator bug.
+                Issue.record("clause 2.8: generator produced a hidden block without a visible heading above; \(context)")
+            }
+        }
     }
 
     // clear-clause: outline-folding#2.8
