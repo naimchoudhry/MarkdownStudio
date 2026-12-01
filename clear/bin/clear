@@ -321,6 +321,13 @@ def check_tags():
             for kind, text, line in tags_in(f):
                 if kind == "clause":
                     cite_ok(text, f"{f}:{line}")
+    for f in files_under("app"):
+        if Path(f).suffix == ".swift":
+            tags = [t for t in tags_in(f) if t[0] == "implements"]
+            if not tags:
+                problems.append(f"{f}: no clear-implements tag")
+            for _, text, line in tags:
+                cite_ok(text, f"{f}:{line}")
     return problems
 
 
@@ -342,13 +349,15 @@ def cmd_radius(a):
     print(f"Consumers    {', '.join(consumers) or 'none'}  (+ app/)")
 
 
-def run_evidence(spec, seed):
-    s = load_spec(spec)
-    modules = [f"{unit_module(u)}Audit" for u in s["units"] if unit_module(u)]
+def run_evidence(spec, seed, modules=None):
+    """Runs the audit targets serially: main-actor timing evidence needs an unloaded main actor."""
+    if modules is None:
+        s = load_spec(spec)
+        modules = [f"{unit_module(u)}Audit" for u in s["units"] if unit_module(u)]
     env = dict(os.environ, CLEAR_SEED=str(seed))
     pattern = "|".join(modules)
-    proc = subprocess.run(["swift", "test", "--package-path", str(UNITS), "--filter", f"^({pattern})\\."],
-                          capture_output=True, text=True, env=env)
+    proc = subprocess.run(["swift", "test", "--no-parallel", "--package-path", str(UNITS),
+                           "--filter", f"^({pattern})\\."], capture_output=True, text=True, env=env)
     out = proc.stdout + proc.stderr
     results = {}
     for m in re.finditer(r'^.*?Test "(.*)" (passed|failed|skipped)\b', out, re.M):
@@ -359,10 +368,10 @@ def run_evidence(spec, seed):
     return results, proc.returncode, out
 
 
-def evaluate(spec, seed):
+def evaluate(spec, seed, shared=None):
     s = load_spec(spec)
     tests = audit_tests(spec)
-    results, code, out = run_evidence(spec, seed)
+    results, code, out = shared if shared else run_evidence(spec, seed)
     built = bool(results) or code == 0
     rows = []
     for cid, c in sorted(s["clauses"].items(), key=lambda kv: [int(x) if x.isdigit() else x for x in re.split(r"[.]", kv[0])]):
@@ -407,6 +416,25 @@ def print_rows(spec, tier, seed, rows):
 
 def cmd_evidence(a):
     seed = a.seed if a.seed is not None else random.getrandbits(48)
+    if a.spec == "--all" or a.all:
+        targets = sorted(n for n, (path, _) in package_targets().items() if n.endswith("Audit"))
+        shared = run_evidence(None, seed, targets)
+        failed = 0
+        print(f"EVIDENCE  all specs   seed {seed}")
+        for spec in sorted(spec_dirs()):
+            sp = load_spec(spec)
+            rows, built, out, _ = evaluate(spec, seed, shared)
+            v = verdict_of(rows, sp["tier"])
+            counts = {k: sum(1 for r in rows if r[1] == k) for k in ("PASS", "FAIL", "BACKLOG")}
+            print(f"{spec:28} T{sp['tier']}  pass {counts['PASS']:3}  fail {counts['FAIL']:3}  backlog {counts['BACKLOG']:3}  {v}")
+            if a.verbose:
+                for r in rows:
+                    if r[1] == "FAIL":
+                        print(f"    {r[0]:7} {r[4]}")
+            failed += not v.startswith("PASS")
+        if not shared[0]:
+            print("\nThe evidence did not build:\n" + "\n".join(l for l in shared[2].splitlines() if "error:" in l)[:4000])
+        return 1 if failed else 0
     s = load_spec(a.spec)
     rows, built, out, failing = evaluate(a.spec, seed)
     print_rows(a.spec, s["tier"], seed, rows)
@@ -539,7 +567,8 @@ def main():
     sub.add_parser("ids").add_argument("--base", default=None)
     sub.add_parser("tags")
     sub.add_parser("radius").add_argument("spec")
-    e = sub.add_parser("evidence"); e.add_argument("spec"); e.add_argument("--seed", type=int)
+    e = sub.add_parser("evidence"); e.add_argument("spec", nargs="?", default="--all"); e.add_argument("--seed", type=int)
+    e.add_argument("--all", action="store_true"); e.add_argument("-v", "--verbose", action="store_true")
     sub.add_parser("report").add_argument("spec")
     sub.add_parser("ledger").add_argument("spec")
     sub.add_parser("check-pr").add_argument("--base", default="develop")
