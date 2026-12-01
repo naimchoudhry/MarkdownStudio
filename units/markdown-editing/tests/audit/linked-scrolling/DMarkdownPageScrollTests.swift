@@ -51,13 +51,14 @@ struct DMarkdownPageScrollTests {
     // clear-clause: linked-scrolling#8.1, linked-scrolling#8.3
     @Test("linked-scrolling#8.1: anchors (0,0), (2, block 2), (6, block 3), (10, bottom) for the example document")
     func exampleAnchors() async {
-        let h = await DMarkdownPage.make(size: CGSize(width: 800, height: 100)); defer { h.page.close() }
+        let h = await DMarkdownPage.make(size: CGSize(width: 800, height: 50)); defer { h.page.close() }
         await h.showMarkdown("first\n\nsecond\nsecond b\nsecond c\n\nthird\nthird b\nthird c\nthird d")
         guard let m = await Self.measure(h.page) else { return }
         let lines = m.items.map { Int($0[0]) }
         #expect(lines.contains(0) && lines.contains(2) && lines.contains(6), "clause 8.1 premise: blocks at source lines 0, 2, 6, got \(lines)")
         let top2 = m.items.first { Int($0[0]) == 2 }![1], top3 = m.items.first { Int($0[0]) == 6 }![1]
         let maxScroll = m.scrollHeight - m.inner
+        // A 50 pt view: the page ends 60% of the view above its content (padding-bottom 40vh), so block 3 is reachable only in a small view.
         // The page scrolls in whole pixels: allow 1.5 px of the steeper segment.
         let tolerance = 1.5 * max(2 / top2, 4 / (top3 - top2))
         for (y, expected) in [(top2 / 2, 1.0), (top2, 2.0), ((top2 + top3) / 2, 4.0), (top3, 6.0)] where y <= maxScroll {
