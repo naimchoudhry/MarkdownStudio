@@ -54,6 +54,14 @@ final class B1Harness {
         return try await task.value
     }
 
+    /// A harness of its own, for inputs that may hang the page (the shared one would stay stuck).
+    static func makeFresh() async throws -> B1Harness {
+        let harness = B1Harness()
+        try await harness.loader.load(html: MarkdownFormatUnit.harnessPageHTML, in: harness.webView)
+        _ = try await harness.eval(B1Harness.helperScript)
+        return harness
+    }
+
     let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 600))
     private let loader = B1LoadDelegate()
 
