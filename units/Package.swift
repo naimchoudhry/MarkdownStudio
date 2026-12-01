@@ -25,6 +25,7 @@ let package = Package(
     .testTarget(name: "MarkdownFormatAudit", dependencies: ["MarkdownFormatContract", "MarkdownFormat"], path: "markdown-format/tests/audit", swiftSettings: settings),
     .target(name: "SyntaxColouringContract", dependencies: [], path: "syntax-colouring/contract", swiftSettings: settings),
     .target(name: "SyntaxColouring", dependencies: ["SyntaxColouringContract"], path: "syntax-colouring/src", resources: [.process("Resources")], swiftSettings: settings),
+    .testTarget(name: "SyntaxColouringUnitTests", dependencies: ["SyntaxColouringContract", "SyntaxColouring"], path: "syntax-colouring/tests/unit", swiftSettings: settings),
     .testTarget(name: "SyntaxColouringAudit", dependencies: ["SyntaxColouringContract", "SyntaxColouring"], path: "syntax-colouring/tests/audit", swiftSettings: settings),
     .target(name: "MarkdownEditingContract", dependencies: ["FindReplaceContract", "LinkedScrollingContract"], path: "markdown-editing/contract", swiftSettings: settings),
     .target(name: "MarkdownEditing", dependencies: ["MarkdownEditingContract", "FindReplaceContract", "LinkedScrollingContract"], path: "markdown-editing/src", resources: [.process("Resources")], swiftSettings: settings),
@@ -42,6 +43,7 @@ let package = Package(
     .testTarget(name: "LinkedScrollingUnitTests", dependencies: ["LinkedScrollingContract", "LinkedScrolling"], path: "linked-scrolling/tests/unit", swiftSettings: settings),
     .target(name: "JSONFoldingContract", dependencies: [], path: "json-folding/contract", swiftSettings: settings),
     .target(name: "JSONFolding", dependencies: ["JSONFoldingContract"], path: "json-folding/src", swiftSettings: settings),
+    .testTarget(name: "JSONFoldingUnitTests", dependencies: ["JSONFoldingContract", "JSONFolding"], path: "json-folding/tests/unit", swiftSettings: settings),
     .testTarget(name: "JSONFoldingAudit", dependencies: ["JSONFoldingContract", "JSONFolding"], path: "json-folding/tests/audit", swiftSettings: settings),
     .target(name: "ViewOptionsContract", dependencies: [], path: "view-options/contract", swiftSettings: settings),
     .target(name: "ViewOptions", dependencies: ["ViewOptionsContract"], path: "view-options/src", swiftSettings: settings),
@@ -66,6 +68,7 @@ let package = Package(
     .testTarget(name: "RenderedPaneAudit", dependencies: ["RenderedPaneContract", "RenderedPane", "FindReplaceContract", "LinkedScrollingContract", "LocalFilesContract", "MarkdownEditingContract", "HTMLEditingContract", "MarkdownFormatContract", "SyntaxColouringContract", "MarkdownEditing", "MarkdownFormat", "SyntaxColouring", "HTMLEditing", "FindReplace", "LinkedScrolling", "LocalFiles"], path: "rendered-pane/tests/audit", swiftSettings: settings),
     .target(name: "SourcePaneContract", dependencies: ["FindReplaceContract", "LinkedScrollingContract", "SyntaxColouringContract", "JSONFoldingContract"], path: "source-pane/contract", swiftSettings: settings),
     .target(name: "SourcePane", dependencies: ["SourcePaneContract", "FindReplaceContract", "LinkedScrollingContract", "SyntaxColouringContract", "JSONFoldingContract"], path: "source-pane/src", swiftSettings: settings),
+    .testTarget(name: "SourcePaneUnitTests", dependencies: ["SourcePaneContract", "SourcePane", "FindReplaceContract", "LinkedScrollingContract", "SyntaxColouringContract", "JSONFoldingContract"], path: "source-pane/tests/unit", swiftSettings: settings),
     .testTarget(name: "SourcePaneAudit", dependencies: ["SourcePaneContract", "SourcePane", "FindReplaceContract", "LinkedScrollingContract", "SyntaxColouringContract", "JSONFoldingContract", "FindReplace", "LinkedScrolling", "SyntaxColouring", "JSONFolding"], path: "source-pane/tests/audit", swiftSettings: settings),
     ]
 )
