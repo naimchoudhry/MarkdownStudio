@@ -241,7 +241,8 @@ func scrollToLineZeroShowsTopInset() async {
     let first = h.textView.layoutManager!.lineFragmentRect(forGlyphAt: 0, effectiveRange: nil)
     let gap = h.textView.textContainerOrigin.y + first.minY - h.textView.visibleRect.minY
     #expect(abs(gap - 16) < 0.5, "clause 3.4: expected the 16 pt top inset showing, got \(gap)")
-    #expect(abs(await h.editor.currentLine()) < 0.001, "clause 3.4: expected currentLine() 0 at the top, got \(await h.editor.currentLine())")
+    let line = await h.editor.currentLine()
+    #expect(abs(line) < 0.001, "clause 3.4: expected currentLine() 0 at the top, got \(line)")
 }
 
 // clear-clause: source-pane#3.4
