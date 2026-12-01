@@ -228,6 +228,23 @@ func scrollToExtremes() async {
 }
 
 // clear-clause: source-pane#3.4
+@Test("source-pane#3.4: scroll(toLine: 0) after scrolling elsewhere → offset 0, the top inset showing")
+func scrollToLineZeroShowsTopInset() async {
+    let h = PaneHarness(text: numberedLines(200))
+    h.editor.scroll(toLine: 50)
+    #expect(h.scrollY > 100, "clause 3.4: expected to be scrolled away from the top first, got \(h.scrollY)")
+    h.editor.scroll(toLine: 0)
+    #expect(h.scrollY == 0, "clause 3.4: expected offset 0 for scroll(toLine: 0), got \(h.scrollY)")
+    h.editor.scroll(toLine: 12.5)
+    h.editor.scroll(toLine: 0.0)
+    #expect(h.scrollY == 0, "clause 3.4: expected offset 0 for scroll(toLine: 0) after line 12.5, got \(h.scrollY)")
+    let first = h.textView.layoutManager!.lineFragmentRect(forGlyphAt: 0, effectiveRange: nil)
+    let gap = h.textView.textContainerOrigin.y + first.minY - h.textView.visibleRect.minY
+    #expect(abs(gap - 16) < 0.5, "clause 3.4: expected the 16 pt top inset showing, got \(gap)")
+    #expect(abs(await h.editor.currentLine()) < 0.001, "clause 3.4: expected currentLine() 0 at the top, got \(await h.editor.currentLine())")
+}
+
+// clear-clause: source-pane#3.4
 @Test("source-pane#3.4: a 3-line text in a tall pane stays at the top for scroll(toLine: 2)")
 func scrollNothingToScroll() {
     let h = PaneHarness(text: "one\ntwo\nthree", size: NSSize(width: 480, height: 600))
