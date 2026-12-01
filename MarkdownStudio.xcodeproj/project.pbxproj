@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A10000000000000000000021 /* MarkdownStudioUnits in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000020 /* MarkdownStudioUnits */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		A10000000000000000000001 /* MarkdownStudio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MarkdownStudio.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -13,9 +17,9 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A10000000000000000000002 /* MarkdownStudio */ = {
+		A10000000000000000000002 /* app */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MarkdownStudio;
+			path = app;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -25,6 +29,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000021 /* MarkdownStudioUnits in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -34,7 +39,7 @@
 		A10000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000002 /* MarkdownStudio */,
+				A10000000000000000000002 /* app */,
 				A10000000000000000000012 /* Support */,
 				A10000000000000000000005 /* Products */,
 			);
@@ -73,10 +78,11 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000002 /* MarkdownStudio */,
+				A10000000000000000000002 /* app */,
 			);
 			name = MarkdownStudio;
 			packageProductDependencies = (
+				A10000000000000000000020 /* MarkdownStudioUnits */,
 			);
 			productName = MarkdownStudio;
 			productReference = A10000000000000000000001 /* MarkdownStudio.app */;
@@ -105,6 +111,9 @@
 				Base,
 			);
 			mainGroup = A10000000000000000000004;
+			packageReferences = (
+				A1000000000000000000001F /* XCLocalSwiftPackageReference "units" */,
+			);
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000005 /* Products */;
@@ -135,6 +144,21 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A1000000000000000000001F /* XCLocalSwiftPackageReference "units" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = units;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000020 /* MarkdownStudioUnits */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000001F /* XCLocalSwiftPackageReference "units" */;
+			productName = MarkdownStudioUnits;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A1000000000000000000000C /* Debug */ = {
