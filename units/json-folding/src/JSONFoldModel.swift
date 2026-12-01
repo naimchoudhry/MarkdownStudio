@@ -35,10 +35,10 @@ final class JSONFoldModel: JSONFoldModelling {
         var escaped = false
         for (offset, unit) in text.utf16.enumerated() {
             if inString {
+                if unit == 0x0A { line += 1 } // an escaped line feed still ends its line
                 if escaped { escaped = false }
                 else if unit == 0x5C { escaped = true } // backslash
                 else if unit == 0x22 { inString = false }
-                else if unit == 0x0A { line += 1 }
                 continue
             }
             switch unit {

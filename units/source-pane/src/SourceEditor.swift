@@ -46,6 +46,8 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
          onTextChange: @escaping @MainActor (String) -> Void) {
         let scrollView = SourceTextView.scrollableTextView()
         let textView = scrollView.documentView as! SourceTextView
+        scrollView.contentView = SourceClipView()
+        scrollView.documentView = textView
         self.scrollView = scrollView
         sourceTextView = textView
         self.onTextChange = onTextChange
@@ -71,6 +73,8 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
         textView.isAutomaticSpellingCorrectionEnabled = false
         textView.font = Self.font(zoom: settings.zoom)
         textView.textContainerInset = NSSize(width: SourcePaneLayout.horizontalInset, height: SourcePaneLayout.verticalInset)
+        // The inset alone is the space between the pane's edges and the text.
+        textView.textContainer?.lineFragmentPadding = 0
         textView.backgroundColor = Self.color(for: settings.background)
         textView.string = text
         scrollView.contentView.postsBoundsChangedNotifications = true
@@ -100,7 +104,7 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
             textView.backgroundColor = Self.color(for: newSettings.background)
         }
         isApplyingExternalChange = true
-        applyDifference(text)
+        applyDifference(text, keepingSelectionBefore: true)
         isApplyingExternalChange = false
         if newSettings.syntaxLanguage != oldSettings.syntaxLanguage {
             colouringGeneration += 1
@@ -135,19 +139,28 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
     func textView(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString: String?) -> Bool {
         followRenderedPaneIfEditedElsewhere()
         folding?.textWillChange(in: range, replacementLength: (replacementString as NSString?)?.length ?? 0)
+        // Typing a character over the same character changes nothing, so there's nothing to report.
+        if let replacementString, let storage = textView.textStorage, NSMaxRange(range) <= storage.length {
+            editChangesNothing = (storage.mutableString.substring(with: range) as NSString).isEqual(to: replacementString)
+        } else {
+            editChangesNothing = false
+        }
         return true
     }
 
+    private var editChangesNothing = false
+
     func textDidChange(_ notification: Notification) {
-        followRenderedPaneIfEditedElsewhere()
         textContentDidChange()
-        guard !isApplyingExternalChange else { return }
+        let changedNothing = editChangesNothing
+        editChangesNothing = false
+        guard !isApplyingExternalChange, !changedNothing else { return }
         onTextChange(textView.string)
     }
 
     /// Replaces only the range where the pane's text and `newText` differ, so the selection, scroll position
     /// and undo stack stay intact.
-    private func applyDifference(_ newText: String) {
+    private func applyDifference(_ newText: String, keepingSelectionBefore keepsSelection: Bool = false) {
         let updated = newText as NSString
         guard let difference = SourcePaneUnit.minimalReplacement(from: textView.string as NSString, to: updated)
         else { return }
@@ -160,7 +173,12 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
             replacement = NSAttributedString(string: updated.substring(with: difference.replacementRange),
                                              attributes: textView.typingAttributes)
         }
+        let selection = textView.selectedRange()
         replace(difference.range, with: replacement)
+        // A selection that ends where the change begins isn't touched by it, so it stays where it was.
+        if keepsSelection, NSMaxRange(selection) <= difference.range.location, textView.selectedRange() != selection {
+            textView.setSelectedRange(selection)
+        }
     }
 
     private static func splitsSurrogatePair(_ range: NSRange, in string: NSString) -> Bool {
@@ -220,10 +238,12 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
             applyTokens([])
             return
         }
-        let clock = clock
+        // The pause is measured from now, not from when the task starts.
+        var sleep: (@Sendable () async throws -> Void)?
+        if let pause { sleep = clock.sourcePaneSleep(for: pause) }
         colouringTask = Task { [weak self] in
-            if let pause {
-                do { try await clock.sleep(for: pause) } catch { return }
+            if let sleep {
+                do { try await sleep() } catch { return }
             }
             await self?.colourText(language: language)
         }
@@ -247,9 +267,17 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
             return
         }
         let generation = colouringGeneration
-        let tokens = await tokenizer.tokens(in: string, language: language)
+        let tokens = length > SyntaxColouringLimits.backgroundTokenizingLength
+            ? await Self.tokenizeInBackground(tokenizer, string, language)
+            : await tokenizer.tokens(in: string, language: language)
         guard !Task.isCancelled, generation == colouringGeneration, settings.syntaxLanguage == language else { return }
         applyTokens(tokens)
+    }
+
+    @concurrent
+    private nonisolated static func tokenizeInBackground(_ tokenizer: any SyntaxTokenizing, _ code: String,
+                                                         _ language: String) async -> [SyntaxToken] {
+        await tokenizer.tokens(in: code, language: language)
     }
 
     /// Replaces the text's colours with `tokens`. Only the layout manager's temporary attributes change, so the
@@ -281,8 +309,9 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
     private func observeScrolling() {
         // No queue: the block runs synchronously as the clip view scrolls (always on the main
         // thread), so programmatic scrolls can be told apart from the user's.
+        let clipView = scrollView.contentView
         scrollObserver = NotificationCenter.default.addObserver(
-            forName: NSView.boundsDidChangeNotification, object: scrollView.contentView, queue: nil
+            forName: NSView.boundsDidChangeNotification, object: clipView, queue: nil
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.didScroll() }
         }
@@ -302,7 +331,9 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
         let y = scrollView.contentView.bounds.origin.y
         guard y != lastScrollY else { return }
         lastScrollY = y
-        guard !isScrollingProgrammatically, let scrollCoordinator, scrollCoordinator.isLinked else { return }
+        // Resizing moves the clip view too (as the text is laid out again), but that isn't the user scrolling.
+        let isResizing = (scrollView.contentView as? SourceClipView)?.isResizing ?? false
+        guard !isScrollingProgrammatically, !isResizing, let scrollCoordinator, scrollCoordinator.isLinked else { return }
         scrollCoordinator.pane(.source, didScrollTo: topLine)
     }
 
@@ -417,7 +448,7 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
     }
 
     func find(_ search: FindSearch?) async -> FindResult {
-        activeSearch = search
+        activeSearch = search?.query.isEmpty == false ? search : nil
         runSearch()
         revealCurrentMatch()
         return result()
@@ -457,5 +488,13 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
 
     func focusPane() {
         textView.window?.makeFirstResponder(textView)
+    }
+}
+
+extension Clock where Duration == Swift.Duration {
+    /// Sleeping until `pause` after now (not after the sleep starts).
+    nonisolated func sourcePaneSleep(for pause: Duration) -> @Sendable () async throws -> Void {
+        let deadline = now.advanced(by: pause)
+        return { try await self.sleep(until: deadline, tolerance: nil) }
     }
 }
