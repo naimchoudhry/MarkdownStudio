@@ -9,11 +9,11 @@ summary in Gate 3 order: verdict and flags first, then decisions, then the code.
 |---|---|---|---|
 | document-files | 2 | 25 | PASS · BACKLOG ×1 |
 | find-replace | 2 | 73 | PASS · BACKLOG ×11 |
-| html-pages | 2 | 29 | PASS · BACKLOG ×3 in run 3; one property seed then failed on a test-harness gap (smart quotes), now with the auditor |
+| html-pages | 2 | 29 | PASS · BACKLOG ×3 |
 | local-files | 2 | 18 | PASS · BACKLOG ×1 |
-| markdown-conversion | 2 | 59 | PASS (after the security fixes) |
-| rendered-editing | 2 | 50 | PASS · BACKLOG ×6 (after the security fixes) |
-| policies/web-content-safety | 2 | 14 | PASS (after the security fixes) |
+| markdown-conversion | 2 | 59 | PASS |
+| rendered-editing | 2 | 50 | PASS · BACKLOG ×6 |
+| policies/web-content-safety | 2 | 14 | PASS |
 | source-pane | 2 | 18 | **BLOCKED by 1.7** (needs your decision, D3) |
 | document-window | 3 | 23 | PASS · BACKLOG ×4 |
 | file-path-display | 3 | 14 | PASS · BACKLOG ×4 |
@@ -25,7 +25,7 @@ summary in Gate 3 order: verdict and flags first, then decisions, then the code.
 | linked-scrolling | 3 | 31 | **BLOCKED by 7.2** (D1) |
 | outline-folding | 3 | 18 | **BLOCKED by 2.8** (D2) |
 
-Signed-off state is in the `clear-records` branch (`clear/bin/clear status`). The three blocked clauses each wait
+14 of 17 specs are CURRENT. The reports are in the `clear-records` branch (`clear/bin/clear status`). The three blocked clauses each wait
 on a decision only you can make; the code and the evidence disagree because the clauses can be read two ways.
 
 **BACKLOG** means a clause whose only evidence is a disabled UI scenario test (125 tests): window, menu and
