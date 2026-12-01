@@ -165,11 +165,12 @@ function toggleInlineCode() {
   const selection = window.getSelection();
   const code = inlineCodeAt(selection.anchorNode);
   if (code) {
+    // Re-inserting the text would keep the code's monospace style, so remove the formatting instead.
     const range = document.createRange();
-    range.selectNode(code);
+    range.selectNodeContents(code);
     selection.removeAllRanges();
     selection.addRange(range);
-    document.execCommand('insertHTML', false, escapeHTML(code.textContent));
+    document.execCommand('removeFormat');
   } else if (selection.isCollapsed) {
     document.execCommand('insertHTML', false, '<code>code</code>');
   } else {
@@ -181,6 +182,10 @@ function setBlock(tag) {
   const anchor = selectionAnchor();
   const current = closestInEditor(anchor, 'h1, h2, h3, h4, h5, h6, pre');
   const target = current && current.tagName.toLowerCase() === tag ? 'p' : tag;
+  if (current?.tagName === 'PRE' && target !== 'pre') {
+    // A code block's text sits in a <code>, which would otherwise stay behind as inline code.
+    for (const code of current.querySelectorAll('code')) code.replaceWith(...code.childNodes);
+  }
   document.execCommand('formatBlock', false, `<${target}>`);
 }
 
@@ -324,10 +329,12 @@ editor.addEventListener('keydown', event => {
   const anchor = selectionAnchor();
   if (event.key === 'Enter' && !event.metaKey && closestInEditor(anchor, 'pre')) {
     event.preventDefault();
-    document.execCommand('insertText', false, '\n');
+    // A line break, not a new paragraph, which would split the code block.
+    document.execCommand('insertLineBreak');
   } else if (event.key === 'Tab' && !event.metaKey) {
     if (closestInEditor(anchor, 'li')) {
       event.preventDefault();
+      if (event.shiftKey) liftNestedList(closestInEditor(anchor, 'li'));
       document.execCommand(event.shiftKey ? 'outdent' : 'indent');
     } else if (closestInEditor(anchor, 'pre')) {
       event.preventDefault();
@@ -335,6 +342,18 @@ editor.addEventListener('keydown', event => {
     }
   }
 });
+
+// A list nested inside an item (<li>a<ul><li>b</li></ul></li>, as Markdown gives it) is moved to just after that
+// item (as WebKit's own indenting makes it), so that Outdent can lift its items out.
+function liftNestedList(li) {
+  const list = li?.parentElement;
+  const parentItem = list?.parentElement;
+  if (!parentItem || parentItem.tagName !== 'LI' || !editor.contains(parentItem)) return;
+  const selection = window.getSelection();
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+  parentItem.after(list);
+  if (anchorNode && focusNode) selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+}
 
 // Copy/cut: put Markdown on the clipboard as plain text, alongside rich HTML.
 function selectionFragment() {
@@ -396,8 +415,8 @@ editor.addEventListener('paste', event => {
   if (data.types.includes('text/html') || !text) return;
   event.preventDefault();
   const html = Markdown.toHTML(text);
-  const single = html.match(/^<p>([\s\S]*)<\/p>$/);
-  if (single && !single[1].includes('<p>')) {
+  const single = html.match(/^<p[^>]*>([\s\S]*)<\/p>$/);
+  if (single && !single[1].includes('<p')) {
     // Inline paste: keep surrounding spaces, which Markdown parsing trims.
     const nbsp = s => s.replace(/[ \t]/g, ' ');
     const lead = nbsp(text.match(/^[ \t]*/)[0]);
@@ -558,7 +577,7 @@ function replaceMatch(match, template) {
 window.findReplace = (index, template) => {
   const match = findState?.matches[index];
   if (!match || !isEditable) return findResult();
-  replaceMatch(match, template);
+  if (!replaceMatch(match, template)) return findResult(); // nothing changed
   editor.normalize();
   postMarkdown();
   runFind(findState.search, index);
@@ -573,7 +592,7 @@ window.findReplaceAll = template => {
     if (replaceMatch(match, template)) replaced++;
   }
   editor.normalize();
-  postMarkdown();
+  if (replaced) postMarkdown();
   runFind(findState.search, 0);
   return findResult({ replaced });
 };
@@ -660,7 +679,8 @@ window.addEventListener('scroll', () => {
 // ---------------------------------------------------------------------------
 
 const HEADING_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
-// Fold state per heading: 'expanded', 'collapsed', or 'headings:N' (show only sub-headings up to level N).
+// Fold state per heading: 'expanded', 'collapsed', 'headings:N' (show only sub-headings up to level N), or
+// 'beyond' (deeper than the outline level being shown: hidden itself, with its section folded).
 const foldByElement = new WeakMap();
 let foldByKey = new Map(); // restores fold state after the content is re-rendered from the source
 let outlineLevel = 0; // 0 = everything, 1–6 = outline level, -1 = folded by hand
@@ -685,7 +705,7 @@ function applyFolding() {
   const keys = headingKeys();
   const nextKeys = new Map();
   const stack = []; // enclosing headings: { level, state }
-  const insideCollapsed = () => stack.some(h => h.state === 'collapsed');
+  const insideCollapsed = () => stack.some(h => h.state === 'collapsed' || h.state === 'beyond');
   for (const el of editor.children) {
     const level = headingLevel(el);
     let hidden;
@@ -694,13 +714,14 @@ function applyFolding() {
       // Only the parent section's outline limit applies; an opened section shows all its sub-titles.
       const parent = stack[stack.length - 1];
       const limited = parent?.state.startsWith('headings:') && level > Number(parent.state.slice(9));
-      hidden = insideCollapsed() || !!limited;
       const state = foldByElement.get(el) ?? foldByKey.get(keys.get(el)) ?? 'expanded';
+      hidden = insideCollapsed() || !!limited || state === 'beyond';
       foldByElement.set(el, state);
       if (state !== 'expanded') nextKeys.set(keys.get(el), state);
       el.classList.add('md-foldable');
-      el.classList.toggle('md-collapsed', state === 'collapsed');
-      el.classList.toggle('md-headings-only', state.startsWith('headings:'));
+      // A hidden heading keeps its fold state, but shows it only once it's visible again.
+      el.classList.toggle('md-collapsed', !hidden && state === 'collapsed');
+      el.classList.toggle('md-headings-only', !hidden && state.startsWith('headings:'));
       stack.push({ level, state });
     } else {
       const nearest = stack[stack.length - 1];
@@ -762,6 +783,7 @@ function setOutline(value) {
       let state = 'collapsed';
       if (limit === 0) state = 'expanded';
       else if (limit > 0 && level < limit) state = `headings:${limit}`;
+      else if (limit > 0 && level > limit) state = 'beyond';
       foldByElement.set(el, state);
     }
     outlineLevel = limit === -1 ? -1 : limit;
@@ -776,6 +798,7 @@ function revealBlock(node) {
   let block = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
   while (block && block.parentElement !== editor) block = block.parentElement;
   if (!block?.classList.contains('md-hidden')) return;
+  if (foldByElement.get(block) === 'beyond') foldByElement.set(block, 'expanded');
   let minLevel = headingLevel(block) || 7;
   for (let el = block.previousElementSibling; el; el = el.previousElementSibling) {
     const level = headingLevel(el);
