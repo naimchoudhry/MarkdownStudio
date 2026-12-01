@@ -1,0 +1,120 @@
+{
+  "spec": "web-content-safety",
+  "tier": 2,
+  "clear": "1.2",
+  "written_at": "2026-12-01T23:27:47Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "a27fbcaabc14cba80d80134f4555c53e2e4d08d6",
+  "fingerprints": {
+    "spec": "455564570937",
+    "contract": "05d61b618ea3",
+    "evidence": "a063e5ddd0fb",
+    "units": "e205ed9d9084",
+    "environment": "ad00114e7ede"
+  },
+  "seed": 10135864354713,
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 4,
+      "notes": "3 tests for 4 lines"
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 tests for 3 lines"
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 4,
+      "notes": "2 tests for 4 lines"
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 tests for 3 lines"
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 tests for 3 lines"
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 5,
+      "notes": "2 tests for 5 lines"
+    },
+    {
+      "id": "2.5",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 4,
+      "notes": "2 tests for 4 lines"
+    },
+    {
+      "id": "2.6",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 tests for 3 lines"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "3.4",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    }
+  ],
+  "findings": [
+    "clear-rewrite-b2.md"
+  ],
+  "verdict": "PASS"
+}
