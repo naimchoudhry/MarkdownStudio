@@ -117,9 +117,16 @@ Outline menu), THE View_Outline_Menu (View ▸ Outline).
   - Example: reading text under "B" far down D-like long document, choosing Title 1 Only leaves "B" at the top.
 
 - [2.8] WHEN an outline command runs, THE Rendered_Pane SHALL NOT take keyboard focus, change the selection or
-  change the Markdown, and it SHALL work while the pane is read-only.
+  change the Markdown, and it SHALL work while the pane is read-only. The one exception: WHEN the command hides
+  the rendered pane's selection inside a folded section, THE Markdown_Editor SHALL move it to an insertion point
+  at the end of that section's heading, the nearest visible heading above it.
   - Must not: write Markdown, add an undo step or move focus to the rendered pane.
+  - Must not: leave the rendered pane's selection inside hidden text, or drop it.
   - Example: typing in the source pane and pressing ⌃⌘1 keeps the insertion point in the source pane.
+  - Example: D, the caret in "text a1" in the rendered pane, Title 1 Only → the caret is at the end of "A"; Show
+    Everything → it stays at the end of "A".
+  - Decided: 2026-12-01. WebKit can't keep a selection in hidden text, so the caret moves somewhere visible: the
+    heading of the folded section that hid it (delta REV-1).
 
 - [2.9] WHILE the document is an HTML page, THE Outline_Menu SHALL not be shown and View ▸ Outline commands SHALL do
   nothing.

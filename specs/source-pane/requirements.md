@@ -58,11 +58,14 @@ Offsets are UTF-16 units, as `NSString` counts them. Lines count from 0.
   - Must not: change the text when the zoom changes; leave newly typed text at the old size.
   - Example: zoom 1.0 → 13 pt; zoom 1.5 → 19.5 pt; zoom 0.7 → 9.1 pt.
 
-- [1.6] THE Source_Pane SHALL leave 12 pt between its left and right edges and the text, and 16 pt above the first
-  line and below the last (`SourcePaneLayout.horizontalInset`, `.verticalInset`).
+- [1.6] THE Source_Pane SHALL leave 17 pt between its left and right edges and the text (the 12 pt inset
+  `SourcePaneLayout.horizontalInset` plus the text container's 5 pt line padding `SourcePaneLayout.linePadding`),
+  and 16 pt above the first line and below the last (`SourcePaneLayout.verticalInset`).
   - Must not: let text touch the pane's edges.
-  - Example: scrolled to the top at zoom 1.0, the first line's glyphs start 12 pt from the pane's left edge and
+  - Example: scrolled to the top at zoom 1.0, the first line's glyphs start 17 pt from the pane's left edge and
     16 pt below its top edge.
+  - Decided: 2026-12-01. Keep release 1.7's look: 12 pt inset plus AppKit's 5 pt line padding, 17 pt in all; the
+    clause first gave the inset alone (delta REV-1).
 
 - [1.7] THE Source_Pane SHALL draw the `paper` background for Markdown and HTML documents, and the `plain`
   background (the system text background: white in light mode) for every other file. The paper background is a
@@ -73,6 +76,8 @@ Offsets are UTF-16 units, as `NSString` counts them. Lines count from 0.
   - Must not: give a code or plain-text file the paper background, or a Markdown or HTML document the plain one.
   - Must not: draw a different grain pattern on each launch, or keep the light background after the app switches
     to dark mode.
+  - Decided: 2026-12-01. The brightness figures are the displayed sRGB values (what is measured on screen), not
+    device gray values: the dark paper's mean is sRGB gray 0.14, the light paper's 0.965 (delta REV-1).
   - Example: `notes.md` and `index.html` → paper; `main.swift`, `data.json`, `README` → plain.
 
 - [1.8] WHEN the zoom, the colouring language or the background changes while the pane is open, THE Source_Pane
@@ -151,6 +156,9 @@ Offsets are UTF-16 units, as `NSString` counts them. Lines count from 0.
   - Example: a long text, `scroll(toLine: 12.5)` → `currentLine()` is then 12.5.
   - Example: `scroll(toLine: 1e9)` → scrolled to the end; `scroll(toLine: -3)` → scrolled to the top;
     `scroll(toLine: .nan)` → no change.
+  - Example: `scroll(toLine: 0)` → scrolled to the top (offset 0), the 16 pt top inset showing.
+  - Decided: 2026-12-01. Line 0 (and any line before it) scrolls to the very top, so the inset shows, matching
+    3.3's reading of the top as 0; fractions above 0 measure from the line's top edge (delta REV-1).
   - Example: a 3-line text in a tall pane, `scroll(toLine: 2)` → stays at the top, since nothing can scroll.
 
 - [3.5] WHEN the user scrolls THE Source_Pane vertically while scrolling is linked, THE Source_Pane SHALL report

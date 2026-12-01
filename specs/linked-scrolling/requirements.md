@@ -114,6 +114,9 @@ on the clock the controller was made with.
 - [7.2] WHEN asked to scroll to a line, THE Source_Pane SHALL put that line, at that fraction of its height, at the top of the view, as far as it can scroll; a line past the end scrolls to the bottom.
   - Must not: scroll past the end of the text or above the top.
   - Example: scroll to 10.25 → the top edge is a quarter of the way into line 10. Scroll to 9999 in a 100-line file → the bottom.
+  - Example: scroll to 0 → the very top of the pane, with the top inset showing above line 0.
+  - Decided: 2026-12-01. Line 0 means the very top of the pane (scroll offset 0), not line 0's top edge below the
+    inset; fractions within a line still measure from that line's top edge (delta REV-1).
 - [7.3] THE Source_Pane SHALL report scrolling only when its vertical position changes because of the user, while linked: not for its own programmatic scrolls, resizes or horizontal scrolling.
   - Must not: report the scroll it was asked to make.
   - Example: the controller scrolls the source pane to line 40 → no report from the source pane.

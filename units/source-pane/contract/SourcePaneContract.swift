@@ -65,6 +65,8 @@ nonisolated public enum SourcePaneLayout {
     /// Space between the pane's edges and the text, in points (source-pane#1.6).
     public static let horizontalInset: Double = 12
     public static let verticalInset: Double = 16
+    /// The text container's padding at the start and end of each line, added to `horizontalInset` (source-pane#1.6).
+    public static let linePadding: Double = 5
     /// How long typing must pause before the text is coloured again (syntax-colouring#3.3).
     public static let colouringPause: Duration = .milliseconds(80)
     /// The same, for texts longer than `SyntaxColouringLimits.backgroundTokenizingLength`.
