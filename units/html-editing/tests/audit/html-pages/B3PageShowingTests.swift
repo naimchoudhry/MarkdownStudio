@@ -52,13 +52,19 @@ struct B3PageShowingTests {
         for caseNumber in 0..<50 {
             let model = generator.rng.chance(70) ? generator.fullPage() : generator.fragment()
             try await page.load(model.source)
+            // The page's DOMParser drops scripts (scripts are off), so put a comment where each script is in the
+            // source text before parsing, and the same comment where each placeholder is in the live body.
+            var bytes = Array(model.source.utf8)
+            for raw in model.raws.filter({ $0.kind == .script }).sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
+                bytes.replaceSubrange(raw.range, with: Array("<!--B3S-->".utf8))
+            }
+            let substituted = String(decoding: bytes, as: UTF8.self)
             let same = try await page.bool("""
             const doc = new DOMParser().parseFromString(source, 'text/html');
-            doc.querySelectorAll('script').forEach(s => s.replaceWith(doc.createComment('B3S')));
             const live = document.body.cloneNode(true);
             live.querySelectorAll('template[data-markdown-studio-script]').forEach(t => t.replaceWith(document.createComment('B3S')));
             return doc.body.innerHTML === live.innerHTML;
-            """, ["source": model.source])
+            """, ["source": substituted])
             let scripts = try await page.int("return document.querySelectorAll('script').length;")
             let templates = try await page.int("return \(placeholderCount);")
             if !same || scripts != 0 || templates != model.scripts.count {
