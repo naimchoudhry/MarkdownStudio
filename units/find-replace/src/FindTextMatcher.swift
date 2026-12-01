@@ -7,6 +7,8 @@ extension FindSearch {
     /// word-boundary lookarounds for the mode. Letters and numbers of any script and `_` count as word characters.
     nonisolated func regularExpression() throws(FindError) -> NSRegularExpression {
         var pattern = isRegex ? query : NSRegularExpression.escapedPattern(for: query)
+        // ICU rejects an empty pattern; an empty group matches only empty ranges, which are never reported.
+        if pattern.isEmpty { pattern = "(?:)" }
         let word = #"[\p{L}\p{N}_]"#
         if mode == .startsWith || mode == .wholeWord { pattern = "(?<!\(word))(?:\(pattern))" }
         if mode == .endsWith || mode == .wholeWord { pattern = "(?:\(pattern))(?!\(word))" }
@@ -17,28 +19,46 @@ extension FindSearch {
         }
     }
 
-    /// The replacement template for `NSRegularExpression`: literal text, or `$1`-style references (with
-    /// JavaScript's `$&` accepted as an alias for `$0`, unless its `$` is escaped by a backslash).
-    nonisolated func replacementTemplate(for replacement: String) -> String {
-        guard isRegex else { return NSRegularExpression.escapedTemplate(for: replacement) }
-        let characters = Array(replacement)
-        var template = ""
+    /// The text replacing `match`: the replacement as typed for a literal search; for a regular expression, with
+    /// `$n` (as many digits as the group count has), `$&` and backslash escapes expanded.
+    nonisolated func expandedReplacement(_ replacement: String, for match: NSTextCheckingResult, in text: String) -> String {
+        guard isRegex else { return replacement }
+        let string = text as NSString
+        func group(_ number: Int) -> String {
+            guard number < match.numberOfRanges else { return "" }
+            let range = match.range(at: number)
+            return range.location == NSNotFound ? "" : string.substring(with: range)
+        }
+        let maxDigits = String(match.numberOfRanges - 1).count
+        let digits: ClosedRange<Unicode.Scalar> = "0"..."9"
+        let scalars = Array(replacement.unicodeScalars)
+        var expanded = String.UnicodeScalarView()
         var index = 0
-        while index < characters.count {
-            let character = characters[index]
-            if character == "\\" {
-                // Copied with the character it escapes, which then can't start a reference.
-                template += String(characters[index..<min(index + 2, characters.count)])
+        while index < scalars.count {
+            let scalar = scalars[index]
+            let next = index + 1 < scalars.count ? scalars[index + 1] : nil
+            if scalar == "\\" {
+                // The next character is literal; a backslash at the end is dropped.
+                if let next { expanded.append(next) }
                 index += 2
-            } else if character == "$", index + 1 < characters.count, characters[index + 1] == "&" {
-                template += "$0"
+            } else if scalar == "$", next == "&" {
+                expanded.append(contentsOf: group(0).unicodeScalars)
                 index += 2
+            } else if scalar == "$", let next, digits.contains(next) {
+                var number = 0
+                var end = index + 1
+                while end < scalars.count, end - index - 1 < maxDigits, digits.contains(scalars[end]) {
+                    number = number * 10 + Int(scalars[end].value - 0x30)
+                    end += 1
+                }
+                expanded.append(contentsOf: group(number).unicodeScalars)
+                index = end
             } else {
-                template.append(character)
+                expanded.append(scalar)
                 index += 1
             }
         }
-        return template
+        return String(expanded)
     }
 }
 
@@ -56,18 +76,16 @@ nonisolated struct FindTextMatcher: TextMatching {
         // Transparent bounds, so lookarounds and anchors see the text around the match as they did when it was found.
         guard let match = regex.firstMatch(in: text, options: [.withTransparentBounds, .withoutAnchoringBounds], range: range)
         else { return replacement }
-        return regex.replacementString(for: match, in: text, offset: 0, template: search.replacementTemplate(for: replacement))
+        return search.expandedReplacement(replacement, for: match, in: text)
     }
 
     func replacingAll(of search: FindSearch, in text: String,
                       with replacement: String) throws(FindError) -> (text: String, count: Int) {
         let regex = try search.regularExpression()
-        let template = search.replacementTemplate(for: replacement)
         let found = Self.matches(of: regex, in: text)
         let mutable = NSMutableString(string: text)
         for match in found.reversed() {
-            let replacement = regex.replacementString(for: match, in: text, offset: 0, template: template)
-            mutable.replaceCharacters(in: match.range, with: replacement)
+            mutable.replaceCharacters(in: match.range, with: search.expandedReplacement(replacement, for: match, in: text))
         }
         return (mutable as String, found.count)
     }
