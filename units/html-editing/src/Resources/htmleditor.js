@@ -314,6 +314,22 @@
     return open + inner + close;
   }
 
+  // The source of each text and comment node that lay between two children, when that stretch of source holds
+  // just those nodes (text and comments, in the same order), so unchanged ones can be written as they were.
+  function gapSources(nodes, text) {
+    const pieces = text.split(/(<!--[\s\S]*?-->)/).filter(piece => piece !== '');
+    const sources = new Map();
+    if (pieces.length !== nodes.length) return sources;
+    for (let k = 0; k < nodes.length; k++) {
+      const isComment = pieces[k].startsWith('<!--');
+      if (isComment ? nodes[k].nodeType !== Node.COMMENT_NODE : nodes[k].nodeType !== Node.TEXT_NODE || pieces[k].includes('<')) {
+        return new Map();
+      }
+      sources.set(nodes[k], pieces[k]);
+    }
+    return sources;
+  }
+
   // An element's content (or the whole document's), reusing the source of its unchanged children and of the
   // unchanged text, comments and spacing between them.
   function content(node, token) {
@@ -336,13 +352,14 @@
         out += source.slice(from, to);
         if (gap.length || from < to) lastWasBlock = false;
       } else {
+        const sourceOf = known && from <= to ? gapSources(before.slice(a + 1, b), source.slice(from, to)) : new Map();
         // Where something was removed, its surrounding line breaks would leave a blank line: keep only the last.
         const blank = n => n?.nodeType === Node.TEXT_NODE && /^\s*$/.test(n.data) && n.data.includes('\n');
         const nodes = gap.filter((n, k) => !(blank(n) && blank(gap[k + 1])));
         // New blocks go on their own line, indented like the block before them.
         for (const n of nodes) {
           if (isBlock(n) && lastWasBlock) out += '\n' + indentAt(previous ? tokOf.get(previous).start : token.start);
-          out += serialize(n);
+          out += sourceOf.has(n) && !dirty.has(n) ? sourceOf.get(n) : serialize(n);
           lastWasBlock = isBlock(n);
         }
       }
@@ -599,12 +616,20 @@
     const selection = window.getSelection();
     const code = closestIn(selection.anchorNode, 'code');
     if (code && !closestIn(code, 'pre')) {
+      // Re-inserting the text would keep the code's monospace style, so remove the formatting instead.
       const range = document.createRange();
-      range.selectNode(code);
+      range.selectNodeContents(code);
       selection.removeAllRanges();
       selection.addRange(range);
-      document.execCommand('insertHTML', false, escapeHTML(code.textContent));
+      document.execCommand('removeFormat');
     } else if (selection.isCollapsed) {
+      // WebKit drops a <code> inserted at an insertion point, so insert the placeholder first, then wrap it.
+      document.execCommand('insertText', false, 'code');
+      const range = document.createRange();
+      range.setStart(selection.anchorNode, selection.anchorOffset - 'code'.length);
+      range.setEnd(selection.anchorNode, selection.anchorOffset);
+      selection.removeAllRanges();
+      selection.addRange(range);
       document.execCommand('insertHTML', false, '<code>code</code>');
     } else {
       document.execCommand('insertHTML', false, `<code>${escapeHTML(selection.toString())}</code>`);
@@ -618,8 +643,22 @@
   }
 
   function toggleQuote() {
-    if (closestIn(anchorNode(), 'blockquote')) document.execCommand('outdent');
-    else document.execCommand('formatBlock', false, '<blockquote>');
+    if (closestIn(anchorNode(), 'blockquote')) {
+      document.execCommand('outdent');
+      return;
+    }
+    const item = closestIn(anchorNode(), 'li');
+    if (!item) {
+      document.execCommand('formatBlock', false, '<blockquote>');
+      return;
+    }
+    // In a list, quote the item's content: formatBlock would quote the whole list.
+    const selection = window.getSelection();
+    const { anchorNode: a, anchorOffset, focusNode, focusOffset } = selection;
+    const quote = document.createElement('blockquote');
+    quote.append(...item.childNodes);
+    item.append(quote);
+    if (a && focusNode) selection.setBaseAndExtent(a, anchorOffset, focusNode, focusOffset);
   }
 
   function setList(style) {
@@ -902,7 +941,7 @@
     for (const { el, line } of anchors) {
       if (!el.isConnected) continue;
       const rect = el.getBoundingClientRect();
-      if (!rect.height && !rect.width) continue;
+      if (!rect.height || !rect.width) continue; // zero-size elements are not anchors
       const top = rect.top + window.scrollY;
       const last = result[result.length - 1];
       if (line > last.line && top > last.top) result.push({ line, top });

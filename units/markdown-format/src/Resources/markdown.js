@@ -354,8 +354,10 @@ const Markdown = (() => {
       .replace(/(\*\*\*|___)(?=\S)([\s\S]*?\S)\1/g, '<strong><em>$2</em></strong>')
       .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>')
       .replace(/(^|[^A-Za-z0-9])__(?=\S)([\s\S]*?\S)__(?![A-Za-z0-9])/g, '$1<strong>$2</strong>')
-      .replace(/\*(?=\S)([\s\S]*?\S)\*/g, '<em>$1</em>')
-      .replace(/(^|[^A-Za-z0-9])_(?=\S)([\s\S]*?\S)_(?![A-Za-z0-9])/g, '$1<em>$2</em>')
+      // A * next to another * counts only if the text just inside both is not whitespace (** a** stays as it is).
+      .replace(/\*(?=\*?[^\s*])([\s\S]*?\S)(?<!\s\*)\*/g, '<em>$1</em>')
+      // A _ that is part of a longer run of underscores (window.__x) is not a delimiter.
+      .replace(/(^|[^A-Za-z0-9_])_(?=[^\s_])([\s\S]*?[^\s_])_(?![A-Za-z0-9_])/g, '$1<em>$2</em>')
       .replace(/~~(?=\S)([\s\S]*?\S)~~/g, '<del>$1</del>');
   }
 
@@ -375,8 +377,12 @@ const Markdown = (() => {
   const isInlineCode = node => isElement(node) && inlineKind(node) === 'code';
   const isBlockNode = node => isElement(node) && BLOCK_ELEMENTS.has(node.tagName);
 
+  // Spaces inside code spans are written as this placeholder until the end, so that collapsing and trimming
+  // white space in the text around them leaves the code span as it is.
+  const CODE_SPACE = '\uE000';
+
   function fromDOM(root) {
-    const markdown = blocks(root).join('\n\n');
+    const markdown = blocks(root).join('\n\n').replace(/\uE000/g, ' ');
     return markdown ? markdown + '\n' : '';
   }
 
@@ -564,7 +570,7 @@ const Markdown = (() => {
     const longest = Math.max(0, ...(text.match(/`+/g) || []).map(t => t.length));
     const ticks = '`'.repeat(longest + 1);
     const pad = /^`|`$/.test(text) || /^ [\s\S]* $/.test(text) ? ' ' : '';
-    return ticks + pad + text + pad + ticks;
+    return (ticks + pad + text + pad + ticks).replace(/ /g, CODE_SPACE);
   }
 
   function encodeURL(url) {
