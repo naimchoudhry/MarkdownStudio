@@ -1,0 +1,183 @@
+{
+  "spec": "document-window",
+  "tier": 3,
+  "clear": "1.2",
+  "written_at": "2026-12-01T21:15:27Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "86cdaa1e72bf3ce5bdde226d648eaed0ed97e73f",
+  "fingerprints": {
+    "spec": "b096c9b9287d",
+    "contract": "7021a203e731",
+    "evidence": "03fcf6e4e1bf",
+    "units": "1d521819b993",
+    "environment": "ad00114e7ede"
+  },
+  "seed": 266695378198377,
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 4,
+      "notes": "1 tests for 4 lines"
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "2 tests for 3 lines"
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "1.4",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "1.5",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "disabled: BACKLOG"
+    },
+    {
+      "id": "1.6",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "2 tests for 3 lines"
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": "3 tests for 4 lines"
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 tests for 3 lines"
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 4,
+      "notes": "2 tests for 4 lines"
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 5,
+      "notes": "1 tests for 5 lines"
+    },
+    {
+      "id": "2.5",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.6",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "disabled: BACKLOG"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 4,
+      "notes": "1 tests for 4 lines"
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "3.4",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "4.1",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "disabled: BACKLOG"
+    },
+    {
+      "id": "5.1",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "5.2",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "5.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "5.4",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "5.5",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 tests for 3 lines"
+    },
+    {
+      "id": "5.6",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "disabled: BACKLOG"
+    }
+  ],
+  "findings": [
+    "clear-rewrite-b1.md"
+  ],
+  "verdict": "PASS \u00b7 BACKLOG \u00d74"
+}
