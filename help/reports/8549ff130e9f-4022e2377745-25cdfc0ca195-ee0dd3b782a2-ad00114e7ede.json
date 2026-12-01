@@ -2,9 +2,9 @@
   "spec": "help",
   "tier": 3,
   "clear": "1.2",
-  "written_at": "2026-12-01T21:15:28Z",
+  "written_at": "2026-12-01T23:27:43Z",
   "written_by": "clear/bin/clear report (local, unsigned)",
-  "head": "86cdaa1e72bf3ce5bdde226d648eaed0ed97e73f",
+  "head": "a27fbcaabc14cba80d80134f4555c53e2e4d08d6",
   "fingerprints": {
     "spec": "8549ff130e9f",
     "contract": "4022e2377745",
@@ -12,7 +12,7 @@
     "units": "ee0dd3b782a2",
     "environment": "ad00114e7ede"
   },
-  "seed": 266695378198377,
+  "seed": 10135864354713,
   "clauses": [
     {
       "id": "1.1",
