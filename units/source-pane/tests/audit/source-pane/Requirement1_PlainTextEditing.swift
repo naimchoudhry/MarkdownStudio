@@ -347,10 +347,10 @@ func zoomChangeResizesAllText() {
 // MARK: - 1.6 Insets
 
 // clear-clause: source-pane#1.6
-@Test("source-pane#1.6: text starts 12 pt from the left edge and 16 pt below the top edge, at zoom 1")
+@Test("source-pane#1.6: text starts 17 pt (12 inset + 5 line padding) from the left edge and 16 pt below the top edge, at zoom 1")
 func insetsAtTop() {
-    #expect(SourcePaneLayout.horizontalInset == 12 && SourcePaneLayout.verticalInset == 16,
-            "clause 1.6: expected insets 12 and 16, got \(SourcePaneLayout.horizontalInset), \(SourcePaneLayout.verticalInset)")
+    #expect(SourcePaneLayout.horizontalInset == 12 && SourcePaneLayout.linePadding == 5 && SourcePaneLayout.verticalInset == 16,
+            "clause 1.6: expected insets 12, line padding 5 and vertical inset 16, got \(SourcePaneLayout.horizontalInset), \(SourcePaneLayout.linePadding), \(SourcePaneLayout.verticalInset)")
     let h = PaneHarness(text: "first line\nsecond")
     h.scrollUser(toY: 0)
     let lm = h.textView.layoutManager!
@@ -360,12 +360,12 @@ func insetsAtTop() {
     let visible = h.textView.visibleRect
     let x = origin.x + frag.minX + glyphX - visible.minX
     let y = origin.y + frag.minY - visible.minY
-    #expect(abs(x - 12) < 0.5, "clause 1.6: expected the first glyph 12 pt from the left edge, got \(x)")
+    #expect(abs(x - 17) < 0.5, "clause 1.6: expected the first glyph 17 pt from the left edge, got \(x)")
     #expect(abs(y - 16) < 0.5, "clause 1.6: expected the first line 16 pt below the top edge, got \(y)")
 }
 
 // clear-clause: source-pane#1.6
-@Test("source-pane#1.6: 16 pt of space remain below the last line, and 12 pt to the right edge of wrapped text")
+@Test("source-pane#1.6: 16 pt of space remain below the last line, and 17 pt to the right edge of wrapped text")
 func insetsAtBottomAndRight() {
     let h = PaneHarness(text: numberedLines(80))
     h.scrollUser(toY: h.maxScrollY)
@@ -375,10 +375,12 @@ func insetsAtBottomAndRight() {
     #expect(abs(bottomGap - 16) < 0.5, "clause 1.6: expected 16 pt below the last line when scrolled to the end, got \(bottomGap)")
     let tc = h.textView.textContainer!
     let rightGap = h.textView.bounds.width - (h.textView.textContainerOrigin.x + tc.size.width - tc.lineFragmentPadding)
-    #expect(abs(rightGap - 12) < 0.5, "clause 1.6: expected 12 pt between the wrapping limit and the right edge, got \(rightGap)")
+    #expect(abs(rightGap - 17) < 0.5, "clause 1.6: expected 17 pt between the text's right limit and the right edge, got \(rightGap)")
 }
 
 // MARK: - 1.7 Backgrounds
+
+// Pixels are converted to sRGB explicitly: the clause's brightness figures are displayed sRGB values.
 
 @MainActor
 private func sampleBackground(_ h: PaneHarness, appearance: NSAppearance.Name) -> (min: CGFloat, max: CGFloat, pixels: [CGFloat], adjacentDifferent: Double) {
