@@ -86,12 +86,13 @@ editor.addEventListener('input', () => {
 });
 editor.addEventListener('change', scheduleSync); // task-list checkboxes
 
-// ⌘-click opens a link while editing (a plain click just places the caret).
+// ⌘-click opens a link while editing; a plain click just places the caret, and is never followed, even on a link
+// inside a raw HTML block, which isn't editable text. Read-only views follow links as a page does.
 editor.addEventListener('click', event => {
   const link = closestInEditor(event.target, 'a[href]');
-  if (!link || !isEditable || !event.metaKey) return;
+  if (!link || !isEditable) return;
   event.preventDefault();
-  window.webkit?.messageHandlers?.openLink?.postMessage(link.href);
+  if (event.metaKey) window.webkit?.messageHandlers?.openLink?.postMessage(link.href);
 });
 
 // ---------------------------------------------------------------------------
