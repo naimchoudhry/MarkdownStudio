@@ -1,0 +1,30 @@
+// clear-implements: document-files#1.1, document-files#2.1, document-files#3.1, document-files#4.1, document-files#4.2, document-files#5.1, document-files#7.2
+import DocumentFilesContract
+import SwiftUI
+import UniformTypeIdentifiers
+
+public enum DocumentFilesUnit: DocumentFilesEntryPoint {
+    public typealias Document = MarkdownDocument
+
+    public static func decodeText(_ data: Data?) throws(DocumentReadFailure) -> String {
+        try TextFileCoding.decode(data)
+    }
+
+    public static func encodeText(_ text: String) -> Data {
+        TextFileCoding.encode(text)
+    }
+
+    public static var readableContentTypes: [UTType] { MarkdownDocument.readableContentTypes }
+
+    public static func format(for url: URL?) -> DocumentFormat {
+        DocumentFormats.format(for: url)
+    }
+
+    public static func makeRevertModel(host: any DocumentRevertHost) -> any DocumentRevertModel {
+        DocumentRevert(host: host)
+    }
+
+    public static func makeRevertMenu(model: any DocumentRevertModel, text: String) -> AnyView {
+        AnyView(RevertMenu(revert: model, text: text))
+    }
+}
