@@ -2,9 +2,9 @@
   "spec": "window-placement",
   "tier": 3,
   "clear": "1.2",
-  "written_at": "2026-12-01T21:15:31Z",
+  "written_at": "2026-12-01T23:27:47Z",
   "written_by": "clear/bin/clear report (local, unsigned)",
-  "head": "86cdaa1e72bf3ce5bdde226d648eaed0ed97e73f",
+  "head": "a27fbcaabc14cba80d80134f4555c53e2e4d08d6",
   "fingerprints": {
     "spec": "17422d4fd2ec",
     "contract": "d91bc1e1830a",
@@ -12,7 +12,7 @@
     "units": "c1639f9c3d6e",
     "environment": "ad00114e7ede"
   },
-  "seed": 266695378198377,
+  "seed": 10135864354713,
   "clauses": [
     {
       "id": "1.1",
