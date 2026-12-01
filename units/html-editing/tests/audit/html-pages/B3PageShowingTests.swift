@@ -54,10 +54,10 @@ struct B3PageShowingTests {
             try await page.load(model.source)
             let same = try await page.bool("""
             const doc = new DOMParser().parseFromString(source, 'text/html');
-            doc.querySelectorAll('script').forEach(s => {
-              const t = doc.createElement('template'); t.setAttribute('data-markdown-studio-script', ''); s.replaceWith(t);
-            });
-            return doc.body.innerHTML === document.body.innerHTML;
+            doc.querySelectorAll('script').forEach(s => s.replaceWith(doc.createComment('B3S')));
+            const live = document.body.cloneNode(true);
+            live.querySelectorAll('template[data-markdown-studio-script]').forEach(t => t.replaceWith(document.createComment('B3S')));
+            return doc.body.innerHTML === live.innerHTML;
             """, ["source": model.source])
             let scripts = try await page.int("return document.querySelectorAll('script').length;")
             let templates = try await page.int("return \(placeholderCount);")
@@ -219,6 +219,17 @@ struct B3PageShowingTests {
         #expect(type == "function,function", "clause 3.4: expected the scrolling functions, got \(type)")
         let line = try await page.run("return window.currentLine();") as? NSNumber
         #expect(line != nil, "clause 3.4: expected currentLine() to give a Number")
+    }
+
+    // clear-clause: html-pages#3.4
+    @Test("html-pages#3.4: scrolling the running page posts a scroll message with a Number",
+          .disabled("BACKLOG: needs a key, visible window (the page reports scrolls from an animation frame)"))
+    func scrollMessageWhileRunning() async throws {
+        let page = B3Page()
+        defer { page.tearDown() }
+        var tall = "<!doctype html><html><body>"
+        for i in 0..<150 { tall += "<p>line \(i)</p>\n" }
+        try await page.load(tall + "</body></html>", editable: false)
         _ = try await page.run("window.scrollTo(0, 800);")
         let message = await page.nextMessage(named: RenderedScrollScriptAPI.scrollMessage)
         #expect(message is NSNumber, "clause 3.4: expected a scroll message with a Number, got \(String(describing: message))")

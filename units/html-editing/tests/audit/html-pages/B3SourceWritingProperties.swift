@@ -15,6 +15,8 @@ struct B3SourceWritingProperties {
 
     private func isTypeable(_ t: B3TextNode) -> Bool {
         guard let last = t.decoded.unicodeScalars.last else { return false }
+        // WebKit's smart quotes turn a typed `"` into a curly one, and text typed at the end of a link lands outside it.
+        if t.decoded.contains("\"") || t.parent?.name == "a" { return false }
         return !CharacterSet.whitespacesAndNewlines.contains(last) && last != "\u{a0}"
     }
 
