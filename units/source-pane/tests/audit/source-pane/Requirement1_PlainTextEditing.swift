@@ -380,31 +380,64 @@ func insetsAtBottomAndRight() {
 
 // MARK: - 1.7 Backgrounds
 
-// Pixels are converted to sRGB explicitly: the clause's brightness figures are displayed sRGB values.
+// Displayed sRGB brightness: the view is drawn into a bitmap that is tagged sRGB, so the raw bytes are sRGB values.
+// (`bitmapImageRepForCachingDisplay` + `colorAt(...).usingColorSpace(.sRGB)` mis-measures: sRGB 0.14 reads 0.188.)
+typealias BackgroundSample = (min: CGFloat, max: CGFloat, pixels: [CGFloat], adjacentDifferent: Double)
 
 @MainActor
-private func sampleBackground(_ h: PaneHarness, appearance: NSAppearance.Name) -> (min: CGFloat, max: CGFloat, pixels: [CGFloat], adjacentDifferent: Double) {
-    h.window.appearance = NSAppearance(named: appearance)
-    h.textView.needsDisplay = true
-    h.scrollView.needsDisplay = true
-    h.layout()
-    let view = h.scrollView
-    guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return (0, 0, [], 0) }
+private func sampleView(_ view: NSView) -> BackgroundSample {
+    let scale = view.window?.backingScaleFactor ?? 2
+    let w = Int(view.bounds.width * scale), h = Int(view.bounds.height * scale)
+    guard w > 0, h > 0,
+          let raw = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4,
+                                     hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+          let rep = raw.retagging(with: .sRGB),
+          let data = rep.bitmapData else { return (0, 0, [], 0) }
     view.cacheDisplay(in: view.bounds, to: rep)
     var values: [CGFloat] = []
     var different = 0, pairs = 0
-    let x0 = Int(Double(rep.pixelsWide) * 0.4), y0 = Int(Double(rep.pixelsHigh) * 0.5)
+    let x0 = Int(Double(w) * 0.4), y0 = Int(Double(h) * 0.5)
     for y in y0..<(y0 + 40) {
         var previous: CGFloat?
         for x in x0..<(x0 + 40) {
-            guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
-            let b = (c.redComponent + c.greenComponent + c.blueComponent) / 3
+            let o = y * rep.bytesPerRow + x * 4
+            let b = (CGFloat(data[o]) + CGFloat(data[o + 1]) + CGFloat(data[o + 2])) / (3 * 255)
             values.append(b)
             if let p = previous { pairs += 1; if abs(p - b) > 0.0005 { different += 1 } }
             previous = b
         }
     }
     return (values.min() ?? 0, values.max() ?? 0, values, pairs == 0 ? 0 : Double(different) / Double(pairs))
+}
+
+@MainActor
+private func sampleBackground(_ h: PaneHarness, appearance: NSAppearance.Name) -> BackgroundSample {
+    h.window.appearance = NSAppearance(named: appearance)
+    h.textView.needsDisplay = true
+    h.scrollView.needsDisplay = true
+    h.layout()
+    return sampleView(h.scrollView)
+}
+
+private final class FlatView: NSView {
+    let fill: NSColor
+    init(frame: NSRect, fill: NSColor) { self.fill = fill; super.init(frame: frame) }
+    required init?(coder: NSCoder) { fatalError() }
+    override func draw(_ dirtyRect: NSRect) { fill.setFill(); bounds.fill() }
+}
+
+// clear-clause: source-pane#1.7
+@Test("source-pane#1.7: reference check: the sampler reads a plain view filled with sRGB 0.14 (and 0.965) as 0.14 (0.965)")
+@MainActor
+func samplerReadsSRGBCorrectly() {
+    for level in [0.14, 0.965] as [CGFloat] {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
+        let view = FlatView(frame: NSRect(x: 0, y: 0, width: 300, height: 200), fill: NSColor(srgbRed: level, green: level, blue: level, alpha: 1))
+        window.contentView = view
+        let s = sampleView(view)
+        let mean = s.pixels.reduce(0, +) / CGFloat(max(s.pixels.count, 1))
+        #expect(abs(mean - level) < 0.005, "clause 1.7: expected the sampler to read sRGB \(level) as \(level) ± 0.005, got \(mean)")
+    }
 }
 
 // clear-clause: source-pane#1.7
