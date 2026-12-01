@@ -243,17 +243,29 @@ func outsideChangeIsUndoable() {
 }
 
 // clear-clause: source-pane#1.4
-@Test("source-pane#1.4: every typed change can be undone back to the start, step by step")
+@Test("source-pane#1.4: every change (outside changes, paste, typing after the caret moves) can be undone back to the start, step by step")
 func everyChangeIsUndoable() {
     let h = PaneHarness(text: "a")
     h.focus()
     var states = ["a"]
-    for s in ["b", "c", "d"] {
-        h.textView.setSelectedRange(NSRange(location: h.editor.text.utf16.count, length: 0))
-        h.type(s)
-        h.closeUndoGroup()
-        states.append(h.editor.text)
-    }
+    // Steps AppKit doesn't merge: a change from elsewhere, a paste, typing at another place, another outside change.
+    h.applyOutside("ab")
+    h.closeUndoGroup()
+    states.append(h.editor.text)
+    let pb = NSPasteboard(name: NSPasteboard.Name("clear-audit-\(UUID().uuidString)"))
+    pb.clearContents()
+    pb.setString("PASTE", forType: .string)
+    h.textView.setSelectedRange(NSRange(location: 2, length: 0))
+    _ = h.textView.readSelection(from: pb, type: .string)
+    h.closeUndoGroup()
+    states.append(h.editor.text)
+    h.textView.setSelectedRange(NSRange(location: 0, length: 0))
+    h.type("X")
+    h.closeUndoGroup()
+    states.append(h.editor.text)
+    h.applyOutside(h.editor.text + "!")
+    h.closeUndoGroup()
+    states.append(h.editor.text)
     for expected in states.dropLast().reversed() {
         h.undo()
         #expect(h.editor.text == expected, "clause 1.4: expected \(expected) after Undo, got \(h.editor.text)")
@@ -262,6 +274,21 @@ func everyChangeIsUndoable() {
         h.redo()
         #expect(h.editor.text == expected, "clause 1.4: expected \(expected) after Redo, got \(h.editor.text)")
     }
+}
+
+// clear-clause: source-pane#1.4
+@Test("source-pane#1.4: a run of typing is undone and redone as a whole (AppKit merges consecutive typing into one step)")
+func typingRunIsUndoable() {
+    let h = PaneHarness(text: "a")
+    h.focus()
+    h.textView.setSelectedRange(NSRange(location: 1, length: 0))
+    for s in ["b", "c", "d"] { h.type(s) }
+    h.closeUndoGroup()
+    #expect(h.editor.text == "abcd", "test set-up: expected abcd, got \(h.editor.text)")
+    h.undo()
+    #expect(h.editor.text == "a", "clause 1.4: expected the typed run undone back to a, got \(h.editor.text)")
+    h.redo()
+    #expect(h.editor.text == "abcd", "clause 1.4: expected Redo to bring abcd back, got \(h.editor.text)")
 }
 
 // clear-clause: source-pane#1.4
