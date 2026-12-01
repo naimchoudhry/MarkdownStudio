@@ -111,6 +111,16 @@ final class B3Page: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         return Array(sources.dropFirst(before))
     }
 
+    /// The last message of `name` posted since the last `clearMessages()` (it may have arrived while a script call was
+    /// still running), waiting up to `timeout` for one.
+    func messageSince(named name: String, timeout: Duration = .milliseconds(900)) async -> Any? {
+        let deadline = ContinuousClock.now + timeout
+        while !messages.contains(where: { $0.name == name }) && ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return messages.last(where: { $0.name == name })?.body
+    }
+
     /// Waits for a message of `name` (up to `timeout`).
     func nextMessage(named name: String, timeout: Duration = .milliseconds(900)) async -> Any? {
         let before = messages.filter { $0.name == name }.count

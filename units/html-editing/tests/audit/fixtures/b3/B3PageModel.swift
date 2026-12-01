@@ -17,6 +17,8 @@ final class B3TextNode {
     let raw: String
     let decoded: String
     var range = 0..<0
+    /// The element the text sits in (set when rendered).
+    weak var parent: B3El?
     init(raw: String) { self.raw = raw; self.decoded = B3Entities.decode(raw) }
     var isBlank: Bool {
         !decoded.unicodeScalars.contains { !CharacterSet.whitespacesAndNewlines.contains($0) && $0 != "\u{a0}" }
@@ -109,6 +111,7 @@ final class B3Writer {
     func write(_ node: B3Node, parent: B3El?) {
         switch node {
         case .text(let t):
+            t.parent = parent
             let from = position; put(t.raw); t.range = from..<position
         case .raw(let r):
             let from = position; put(r.raw); r.range = from..<position
