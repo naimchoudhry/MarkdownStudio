@@ -70,6 +70,9 @@ struct B3SourceWritingProperties {
         var failures = 0
         for caseNumber in 0..<60 {
             let model = generator.fullPage()
+            // Smart quotes also rewrite a quote that precedes the typed text, in a neighbouring element, so typed
+            // edits only run on pages whose text has no quote at all.
+            if model.texts.contains(where: { $0.decoded.contains("\"") || $0.decoded.contains("'") }) { continue }
             let candidates = model.texts.indices.filter { isTypeable(model.texts[$0]) }
             guard !candidates.isEmpty else { continue }
             let index = candidates[generator.rng.int(0...(candidates.count - 1))]
