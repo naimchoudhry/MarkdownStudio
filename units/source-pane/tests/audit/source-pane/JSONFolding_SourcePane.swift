@@ -112,11 +112,9 @@ func foldingDoesNotEdit() {
     #expect(h.editor.text == T1, "clause 2.7: expected the text unchanged, got \(h.editor.text.debugDescription)")
     #expect(h.textView.undoManager?.canUndo != true, "clause 2.7: expected no undo step")
     #expect(h.reportedTexts.isEmpty, "clause 2.7: expected no report, got \(h.reportedTexts)")
-    let pb = NSPasteboard(name: NSPasteboard.Name("clear-audit-\(UUID().uuidString)"))
     h.textView.setSelectedRange(NSRange(location: 0, length: (T1 as NSString).length))
-    pb.clearContents()
-    _ = h.textView.writeSelection(to: pb, types: [.string])
-    #expect(pb.string(forType: .string) == T1, "clause 2.7: expected the clipboard to hold T1 exactly, got \(String(describing: pb.string(forType: .string)))")
+    let copied = copiedText(from: h.textView).text
+    #expect(copied == T1, "clause 2.7: expected the clipboard to hold T1 exactly, got \(String(describing: copied))")
 }
 
 // clear-clause: json-folding#4.1
@@ -152,6 +150,8 @@ func findRevealsMatch() async {
     let folding = FakeFolding()
     let h = PaneHarness(text: T1, settings: jsonSettings(), folding: folding)
     _ = await h.editor.find(FindSearch(query: "2", isRegex: false, matchCase: true, mode: .contains))
-    #expect(folding.revealed.last == NSRange(location: 21, length: 1), "clause 4.1: expected reveal({21, 1}), got \(String(describing: folding.revealed.last))")
-    #expect(h.textView.selectedRange() == NSRange(location: 21, length: 1), "clause 4.1: expected the match selected")
+    let at = (T1 as NSString).range(of: "2").location
+    #expect(at == 22, "test set-up: expected the 2 of T1 at 22, got \(at)")
+    #expect(folding.revealed.last == NSRange(location: at, length: 1), "clause 4.1: expected reveal({\(at), 1}), got \(String(describing: folding.revealed.last))")
+    #expect(h.textView.selectedRange() == NSRange(location: at, length: 1), "clause 4.1: expected the match selected")
 }

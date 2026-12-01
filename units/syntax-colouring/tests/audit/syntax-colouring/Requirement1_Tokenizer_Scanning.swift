@@ -87,7 +87,7 @@ func lineCommentIsOneToken() async {
     var rng = SplitMix64(seed: seed)
     for _ in 0..<150 {
         let n = Int.random(in: 0...20, using: &rng)
-        let body = (0..<n).map { _ in fragments.filter { !$0.contains("\n") && !$0.contains("\r") }.randomElement(using: &rng)! }.joined()
+        let body = (0..<n).map { _ in fragments.filter { !$0.unicodeScalars.contains { $0 == "\n" || $0 == "\r" } }.randomElement(using: &rng)! }.joined()
         let code = "// " + body
         let got = await toks(code, "swift")
         #expect(got == [SyntaxToken(range: NSRange(location: 0, length: code.utf16.count), kind: .comment)], "clause 1.4: expected one comment token for \(code.debugDescription), got [\(describe(got, in: code))] (CLEAR_SEED=\(seed))")

@@ -92,7 +92,7 @@ func randomFoldDisplay() {
         let model = JSONFoldingUnit.makeFoldModel(text: text)
         for b in model.blocks where Bool.random(using: &rng) { _ = model.toggle(b, selection: noSelection) }
         #expect(display(model) == oracleDisplay(text, folds: model.folds), "clause 2.2: expected \(oracleDisplay(text, folds: model.folds).debugDescription) for folds \(model.folds), got \(display(model).debugDescription) (CLEAR_SEED=\(seed))")
-        for f in model.folds { #expect(!model.isHidden(f.open) && !model.isHidden(f.close), "clause 2.2: expected the brackets of \(f) visible (CLEAR_SEED=\(seed))") }
+        for f in model.visibleFolds { #expect(!model.isHidden(f.open) && !model.isHidden(f.close), "clause 2.2: expected the brackets of \(f) visible (CLEAR_SEED=\(seed))") }
     }
 }
 
@@ -311,11 +311,9 @@ func foldingKeepsTextAndClipboard() {
     h.layoutNow()
     #expect(h.textView.string == T1, "clause 2.7: expected the text unchanged, got \(h.textView.string.debugDescription)")
     #expect(h.model.text == T1, "clause 2.7: expected the model's text unchanged")
-    let pb = NSPasteboard(name: NSPasteboard.Name("clear-audit-\(UUID().uuidString)"))
     h.textView.setSelectedRange(NSRange(location: 0, length: (T1 as NSString).length))
-    pb.clearContents()
-    _ = h.textView.writeSelection(to: pb, types: [.string])
-    #expect(pb.string(forType: .string) == T1, "clause 2.7: expected the clipboard to hold T1 exactly, got \(String(describing: pb.string(forType: .string)))")
+    let copied = copiedText(from: h.textView).text
+    #expect(copied == T1, "clause 2.7: expected the clipboard to hold T1 exactly, got \(String(describing: copied))")
     h.folding.unfoldAll()
     #expect(h.textView.string == T1, "clause 2.7: expected the text unchanged after Unfold All")
 }

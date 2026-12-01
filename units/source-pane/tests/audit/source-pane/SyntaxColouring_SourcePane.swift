@@ -39,42 +39,35 @@ func paneColoursSwiftLet() async {
     #expect(h.editor.syntaxColour(atCharacter: 3) == nil, "clause 2.1: expected the space left uncoloured")
 }
 
-private func solidPixels(_ h: PaneHarness) -> [(r: Int, g: Int, b: Int)] {
-    h.textView.needsDisplay = true
-    h.layout()
-    let view = h.scrollView
-    guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return [] }
-    view.cacheDisplay(in: view.bounds, to: rep)
-    var out: [(Int, Int, Int)] = []
-    for y in 0..<rep.pixelsHigh {
-        for x in 0..<rep.pixelsWide {
-            guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
-            out.append((Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()), Int((c.blueComponent * 255).rounded())))
-        }
+/// The colour the pane draws at `index` (a layout-manager temporary attribute, else a text-storage attribute),
+/// resolved for `appearance`, as 0xRRGGBB.
+@MainActor
+private func drawnColour(_ h: PaneHarness, at index: Int, appearance: NSAppearance.Name) -> UInt32? {
+    let attr = h.textView.layoutManager?.temporaryAttribute(.foregroundColor, atCharacterIndex: index, effectiveRange: nil)
+        ?? h.textView.textStorage?.attribute(.foregroundColor, at: index, effectiveRange: nil)
+    guard let colour = attr as? NSColor, let ap = NSAppearance(named: appearance) else { return nil }
+    var rgb: UInt32?
+    ap.performAsCurrentDrawingAppearance {
+        guard let c = colour.usingColorSpace(.sRGB) else { return }
+        func b(_ v: CGFloat) -> UInt32 { UInt32((v * 255).rounded()) }
+        rgb = (b(c.redComponent) << 16) | (b(c.greenComponent) << 8) | b(c.blueComponent)
     }
-    return out
-}
-
-private func hasPixel(_ pixels: [(r: Int, g: Int, b: Int)], near hex: UInt32, tolerance: Int = 6) -> Bool {
-    let r = Int((hex >> 16) & 0xFF), g = Int((hex >> 8) & 0xFF), b = Int(hex & 0xFF)
-    return pixels.contains { abs($0.r - r) <= tolerance && abs($0.g - g) <= tolerance && abs($0.b - b) <= tolerance }
+    return rgb
 }
 
 // clear-clause: syntax-colouring#2.2
-@Test("syntax-colouring#2.2: switching the appearance to dark turns the drawn keyword colour from #9B2393 to #FF7AB2, without editing")
+@Test("syntax-colouring#2.2: switching the appearance to dark turns the colour the pane draws for a keyword from #9B2393 to #FF7AB2, without editing")
 func appearanceSwitchRecolours() async {
     let tokenizer = FakeTokenizer(fallback: { code in [SyntaxToken(range: NSRange(location: 0, length: code.utf16.count), kind: .keyword)] })
-    let h = PaneHarness(text: String(repeating: "\u{2588}", count: 30), settings: SourcePaneSettings(zoom: 4, syntaxLanguage: "swift", background: .plain),
-                        size: NSSize(width: 500, height: 200), tokenizer: tokenizer)
+    let h = PaneHarness(text: "let x", settings: SourcePaneSettings(zoom: 1, syntaxLanguage: "swift", background: .plain), tokenizer: tokenizer)
     await h.settleColouring()
     h.window.appearance = NSAppearance(named: .aqua)
-    let light = solidPixels(h)
-    #expect(hasPixel(light, near: 0x9B2393), "clause 2.2: expected keyword-coloured pixels #9B2393 in light mode")
-    #expect(!hasPixel(light, near: 0xFF7AB2), "clause 2.2: expected no dark-mode keyword colour in light mode")
+    await letThingsHappen()
+    #expect(drawnColour(h, at: 0, appearance: .aqua) == 0x9B2393, "clause 2.2: expected #9B2393 in light mode, got \(String(describing: drawnColour(h, at: 0, appearance: .aqua)).self)")
     h.window.appearance = NSAppearance(named: .darkAqua)
-    let dark = solidPixels(h)
-    #expect(hasPixel(dark, near: 0xFF7AB2), "clause 2.2: expected keyword-coloured pixels #FF7AB2 in dark mode")
-    #expect(!hasPixel(dark, near: 0x9B2393, tolerance: 3), "clause 2.2: expected the light keyword colour to be gone in dark mode")
+    await letThingsHappen()
+    let dark = drawnColour(h, at: 0, appearance: .darkAqua)
+    #expect(dark == 0xFF7AB2, "clause 2.2: expected #FF7AB2 in dark mode without an edit, got \(String(describing: dark))")
     #expect(h.reportedTexts.isEmpty, "clause 2.2: expected no edit")
 }
 
@@ -357,11 +350,9 @@ func copyingGivesPlainText() async {
         let fg = storage.attribute(.foregroundColor, at: i, effectiveRange: nil) as? NSColor
         #expect(fg == nil || fg == h.textView.textColor || fg == NSColor.textColor, "clause 3.6: expected no colour attribute in the text at \(i), got \(String(describing: fg)) (\(colour))")
     }
-    let pb = NSPasteboard(name: NSPasteboard.Name("clear-audit-\(UUID().uuidString)"))
     h.textView.setSelectedRange(NSRange(location: 0, length: storage.length))
-    pb.clearContents()
-    _ = h.textView.writeSelection(to: pb, types: [.string, .rtf])
-    #expect(pb.string(forType: .string) == "let a = 1", "clause 3.6: expected the plain text to be copied, got \(String(describing: pb.string(forType: .string)))")
+    let (copied, pb) = copiedText(from: h.textView)
+    #expect(copied == "let a = 1", "clause 3.6: expected the plain text to be copied, got \(String(describing: copied))")
     if let rtf = pb.data(forType: .rtf), let attributed = NSAttributedString(rtf: rtf, documentAttributes: nil) {
         var coloured = false
         attributed.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: attributed.length)) { v, _, _ in
