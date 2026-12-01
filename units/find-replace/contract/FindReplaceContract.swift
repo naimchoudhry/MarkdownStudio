@@ -1,5 +1,7 @@
 // clear-contract: find-replace
 import Foundation
+import Observation
+import SwiftUI
 
 /// How a search term must sit within the words around it.
 nonisolated public enum FindMode: String, CaseIterable, Identifiable, Codable, Sendable {
@@ -113,4 +115,135 @@ nonisolated public protocol TextMatching: Sendable {
     /// `text` with every match replaced, and how many were.
     func replacingAll(of search: FindSearch, in text: String,
                       with replacement: String) throws(FindError) -> (text: String, count: Int)
+}
+
+// MARK: - Find bar, menu and entry point (added by the adopt delta)
+
+/// The options-menu title of each mode.
+extension FindMode {
+    public var title: String {
+        switch self {
+        case .contains: "Contains"
+        case .startsWith: "Starts With"
+        case .wholeWord: "Whole Word"
+        case .endsWith: "Ends With"
+        }
+    }
+}
+
+/// The commands of the Edit ▸ Find menu. Each one acts on the find controller of the document window in front.
+nonisolated public enum FindCommand: String, CaseIterable, Identifiable, Sendable {
+    /// "Find…": `FindControlling.toggle()`.
+    case find
+    /// "Find and Replace…": `FindControlling.toggleReplace()`.
+    case findAndReplace
+    case findNext
+    case findPrevious
+    case useSelectionForFind
+    case replace
+    case replaceAll
+    /// "Hide Find Bar": `FindControlling.close()`.
+    case hideFindBar
+
+    public var id: Self { self }
+}
+
+/// Modifier keys of a menu shortcut.
+nonisolated public struct FindShortcutModifiers: OptionSet, Hashable, Sendable {
+    public let rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+
+    public static let command = FindShortcutModifiers(rawValue: 1 << 0)
+    public static let shift = FindShortcutModifiers(rawValue: 1 << 1)
+    public static let option = FindShortcutModifiers(rawValue: 1 << 2)
+    public static let control = FindShortcutModifiers(rawValue: 1 << 3)
+}
+
+/// A menu item's keyboard shortcut: `key` is the lowercase character, e.g. "f" with [.command, .option] for ⌥⌘F.
+nonisolated public struct FindShortcut: Hashable, Sendable {
+    public var key: Character
+    public var modifiers: FindShortcutModifiers
+
+    public init(key: Character, modifiers: FindShortcutModifiers) {
+        self.key = key
+        self.modifiers = modifiers
+    }
+}
+
+/// One entry of the Edit ▸ Find submenu, in order.
+nonisolated public enum FindMenuEntry: Hashable, Sendable {
+    case item(command: FindCommand, title: String, shortcut: FindShortcut?)
+    case divider
+}
+
+/// The find bar's state and actions for one document window. The find bar view, the Edit ▸ Find menu and the
+/// toolbar's Find button drive it; the panes report to it through `FindCoordinating` (it holds their engines
+/// weakly). State changes are synchronous; the searches, selections and replacements they start run
+/// asynchronously in the target pane's engine, and `settle()` waits for them.
+public protocol FindControlling: FindCoordinating, Observable {
+    var isVisible: Bool { get }
+    /// Whether the replace row shows. Kept when the bar closes.
+    var showsReplace: Bool { get set }
+    /// Setting a different value re-runs the search.
+    var query: String { get set }
+    var replacement: String { get set }
+    /// Setting a different value re-runs the search.
+    var matchCase: Bool { get set }
+    /// Setting a different value re-runs the search.
+    var usesRegularExpression: Bool { get set }
+    /// Does not re-run the search.
+    var wrapsAround: Bool { get set }
+    /// Setting a different value re-runs the search.
+    var mode: FindMode { get set }
+    /// The pane searched. Setting a different value ends the search in the old pane and runs it in the new one.
+    var target: FindTarget { get set }
+
+    var matchCount: Int { get }
+    /// Index of the current match, or nil.
+    var currentIndex: Int? { get }
+    /// The target pane's error for the search, e.g. "Invalid regular expression".
+    var errorMessage: String? { get }
+    /// After Replace All: "Replaced 1 match" or "Replaced N matches".
+    var statusMessage: String? { get }
+    /// The text at the end of the search field: the error, "", "No matches", "1 match", "N matches" or "i of N".
+    var matchDescription: String { get }
+    /// Incremented whenever the bar asks for its search field to be focused.
+    var focusRequest: Int { get }
+
+    /// Shows the bar (with the replace row when `replace`), focuses its search field, and searches if it was hidden.
+    func show(replace: Bool)
+    /// ⌘F.
+    func toggle()
+    /// ⌥⌘F.
+    func toggleReplace()
+    /// Hides the bar, returns focus to the target pane and removes the highlights in both panes.
+    func close()
+    func findNext()
+    func findPrevious()
+    func replaceCurrent()
+    func replaceAll()
+    /// ⌘E.
+    func useSelectionForFind()
+    /// The source pane of a two-pane document was hidden: searches move to the rendered pane, which gets focus.
+    func sourcePaneDidHide()
+    /// Runs a menu command.
+    func perform(_ command: FindCommand)
+    /// Returns once every search, selection and replacement started so far has finished and its result is shown.
+    func settle() async
+}
+
+/// The entry point the evidence and `app/` call. The builder's `public enum FindReplaceUnit: FindReplaceEntryPoint`.
+public protocol FindReplaceEntryPoint {
+    /// The matching rules over plain text, injected into the source pane by `app/`.
+    static func makeTextMatcher() -> any TextMatching
+    /// A find controller for one document window. `beep` is called wherever the find bar beeps (`NSSound.beep`
+    /// in the app).
+    static func makeFindController(beep: @escaping () -> Void) -> any FindControlling
+    /// The find bar shown across the top of the window. `sourceName` names the source pane ("Markdown", "HTML",
+    /// or a text file's format); `showsTargetPicker` is true only while both panes of a two-pane document show.
+    static func makeFindBar(controller: any FindControlling, sourceName: String, showsTargetPicker: Bool) -> AnyView
+    /// The toolbar's Find button.
+    static func makeFindToolbarButton(controller: any FindControlling) -> AnyView
+    /// The Edit ▸ Find submenu, in order.
+    static var findMenu: [FindMenuEntry] { get }
 }
