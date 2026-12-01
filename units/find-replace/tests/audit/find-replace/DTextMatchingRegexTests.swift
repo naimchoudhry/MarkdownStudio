@@ -1,0 +1,170 @@
+// find-replace#9.5, 9.6, 9.8, 9.10, 9.11: regular-expression rules of the source pane's TextMatching.
+import Foundation
+import Testing
+import FindReplace
+import FindReplaceContract
+
+@Suite("find-replace TextMatching, regular expressions")
+struct DTextMatchingRegexTests {
+    let matcher = FindReplaceUnit.makeTextMatcher()
+
+    private func expand(_ pattern: String, on text: String, replacement: String, matchIndex: Int = 0) -> String? {
+        let search = dSearch(pattern, regex: true, matchCase: true)
+        let ranges = dMatches(matcher, search, text, "9.8")
+        guard matchIndex < ranges.count else { Issue.record("clause 9.8: no match for \(pattern) in \(text)"); return nil }
+        do { return try matcher.replacementText(forMatchAt: ranges[matchIndex], in: text, search: search, replacement: replacement) }
+        catch { Issue.record("clause 9.8: replacementText threw \(error)"); return nil }
+    }
+
+    // clear-clause: find-replace#9.5
+    @Test("find-replace#9.5: ^ and $ anchor the whole text, not lines")
+    func anchors() {
+        let a = dMatches(matcher, dSearch("^b", regex: true), "a\nb", "9.5")
+        #expect(a.isEmpty, "clause 9.5: `^b` in \"a\\nb\" expected no matches, got \(a)")
+        let b = dMatches(matcher, dSearch("b$", regex: true), "b\na", "9.5")
+        #expect(b.isEmpty, "clause 9.5: `b$` in \"b\\na\" expected no matches, got \(b)")
+        let c = dMatches(matcher, dSearch("b$", regex: true), "b\n", "9.5")
+        #expect(c == [NSRange(location: 0, length: 1)], "clause 9.5: `b$` in \"b\\n\" expected one match {0, 1}, got \(c)")
+        let d = dMatches(matcher, dSearch("^a", regex: true), "a\na", "9.5")
+        #expect(d == [NSRange(location: 0, length: 1)], "clause 9.5: `^a` in \"a\\na\" expected only the first, got \(d)")
+    }
+
+    // clear-clause: find-replace#9.5
+    @Test("find-replace#9.5: . does not match a line break")
+    func dotAndNewline() {
+        let a = dMatches(matcher, dSearch("a.b", regex: true), "a\nb", "9.5")
+        #expect(a.isEmpty, "clause 9.5: `a.b` in \"a\\nb\" expected no matches, got \(a)")
+        let b = dMatches(matcher, dSearch("a.*", regex: true), "ab\ncd", "9.5")
+        #expect(b == [NSRange(location: 0, length: 2)], "clause 9.5: `a.*` expected {0, 2}, got \(b)")
+    }
+
+    // clear-clause: find-replace#9.6
+    @Test("find-replace#9.6: ICU syntax is accepted")
+    func icuSyntax() {
+        let a = dMatches(matcher, dSearch("a\\_b", regex: true), "a_b", "9.6")
+        #expect(a.count == 1, "clause 9.6: `a\\_b` in a_b expected 1 match, got \(a)")
+        let b = dMatches(matcher, dSearch("(?i)A", regex: true, matchCase: true), "a_b a", "9.6")
+        #expect(b.count == 2, "clause 9.6: `(?i)A` in \"a_b a\" expected 2 matches, got \(b)")
+        for pattern in ["\\p{L}+", "(?<n>a)\\k<n>", "a++", "(?<=a)b", "\\h", "[[:alpha:]]", "(?x) a b"] {
+            #expect(DMatchOracle.isValidICU(pattern), "test premise: \(pattern) is ICU")
+            do { _ = try matcher.matches(of: dSearch(pattern, regex: true), in: "ab aab") }
+            catch { Issue.record("clause 9.6: valid ICU pattern \(pattern) reported invalid") }
+        }
+    }
+
+    // clear-clause: find-replace#9.8
+    @Test("find-replace#9.8: expansion examples for (a)(b) on ab")
+    func expansionExamples() {
+        let table: [(String, String)] = [("$2$1", "ba"), ("$12", "a2"), ("$3", ""), ("$&!", "ab!"), ("$$", "$$"), ("$x", "$x"),
+                                         ("\\$1\\\\", "$1\\"), ("a\\nb", "anb"), ("$0", "ab"), ("$1", "a"), ("x\\", "x"), ("$", "$")]
+        for (replacement, expected) in table {
+            let got = expand("(a)(b)", on: "ab", replacement: replacement)
+            #expect(got == expected, "clause 9.8: replacement \(replacement.debugDescription) expected \(expected.debugDescription), got \(String(describing: got))")
+        }
+    }
+
+    // clear-clause: find-replace#9.8
+    @Test("find-replace#9.8: a group that did not take part inserts nothing; $01 with no groups")
+    func expansionOptionalGroups() {
+        let a = expand("(a)|(b)", on: "b", replacement: "[$1][$2]")
+        #expect(a == "[][b]", "clause 9.8: `[$1][$2]` for (a)|(b) on b expected \"[][b]\", got \(String(describing: a))")
+        let b = expand("a", on: "a", replacement: "$01")
+        #expect(b == "a1", "clause 9.8: `$01` for pattern a expected \"a1\", got \(String(describing: b))")
+    }
+
+    // clear-clause: find-replace#9.8
+    @Test("find-replace#9.8: digits read as many as the group count has")
+    func expansionManyGroups() {
+        let pattern = "(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)"   // ten groups: two digits
+        let got = expand(pattern, on: "abcdefghij", replacement: "$10|$1|$11|$0")
+        #expect(got == "j|a||abcdefghij", "clause 9.8: ten groups expected `$10`→j, `$1`→a, `$11`→\"\", got \(String(describing: got))")
+    }
+
+    // clear-clause: find-replace#9.8
+    @Test("find-replace#9.8: property, expansion agrees with the oracle over 300 generated replacements")
+    func expansionProperty() {
+        let seed = DSeed.current()
+        var g = DSeededGenerator(seed: seed)
+        let cases: [(String, String)] = [("(a)(b)", "ab"), ("(a)|(b)", "b"), ("a", "a"), ("(a)(b)?(c)?", "ac xab"), ("(?:a)(b)", "ab"), ("(a)(a)?", "aa")]
+        let pieces = ["$", "&", "\\", "0", "1", "2", "3", "a", "$$", "$&", "$1", " ", "😀", "\\$"]
+        for i in 0..<300 {
+            let (pattern, text) = g.pick(cases)
+            let replacement = g.string(from: pieces, length: 0...5)
+            let search = dSearch(pattern, regex: true, matchCase: true)
+            let ranges = dMatches(matcher, search, text, "9.8")
+            for range in ranges {
+                guard let groups = DMatchOracle.groups(of: search, at: range, in: text) else { continue }
+                let expected = DMatchOracle.expandSource(replacement, groups: groups)
+                do {
+                    let got = try matcher.replacementText(forMatchAt: range, in: text, search: search, replacement: replacement)
+                    #expect(got == expected, "clause 9.8 (seed \(seed), case \(i)): \(pattern) on \(text.debugDescription), replacement \(replacement.debugDescription) expected \(expected.debugDescription), got \(got.debugDescription)")
+                } catch { Issue.record("clause 9.8 (seed \(seed)): replacementText threw \(error)") }
+            }
+            if let all = try? matcher.replacingAll(of: search, in: text, with: replacement) {
+                let parts = ranges.compactMap { r in DMatchOracle.groups(of: search, at: r, in: text).map { (r, DMatchOracle.expandSource(replacement, groups: $0)) } }
+                #expect(all.text == DMatchOracle.apply(parts, to: text) && all.count == ranges.count,
+                        "clause 9.8/9.10 (seed \(seed), case \(i)): replacingAll of \(pattern) with \(replacement.debugDescription) on \(text.debugDescription), got \(all)")
+            }
+        }
+    }
+
+    // clear-clause: find-replace#9.10
+    @Test("find-replace#9.10: replacingAll expands regular-expression replacements per match")
+    func replacingAllRegex() throws {
+        let r = try matcher.replacingAll(of: dSearch("(\\w)(\\d)", regex: true), in: "a1 b2", with: "$2$1")
+        #expect(r.text == "1a 2b" && r.count == 2, "clause 9.10: expected (\"1a 2b\", 2), got \(r)")
+    }
+
+    // clear-clause: find-replace#9.11
+    @Test("find-replace#9.11: an invalid regular expression throws invalidPattern from every function")
+    func invalidThrows() {
+        for pattern in ["(", "[", "a(", "*a", "(?<", "a{2,1}", "\\"] {
+            let search = dSearch(pattern, regex: true)
+            #expect(throws: FindError.invalidPattern, "clause 9.11: matches(of:) for \(pattern.debugDescription)") {
+                _ = try matcher.matches(of: search, in: "a")
+            }
+            #expect(throws: FindError.invalidPattern, "clause 9.11: replacementText for \(pattern.debugDescription)") {
+                _ = try matcher.replacementText(forMatchAt: NSRange(location: 0, length: 1), in: "a", search: search, replacement: "x")
+            }
+            #expect(throws: FindError.invalidPattern, "clause 9.11: replacingAll for \(pattern.debugDescription)") {
+                _ = try matcher.replacingAll(of: search, in: "a", with: "x")
+            }
+        }
+    }
+
+    // clear-clause: find-replace#9.11
+    @Test("find-replace#9.11: an invalid pattern throws even when the text is empty or the mode is not contains")
+    func invalidThrowsEverywhere() {
+        for mode in FindMode.allCases {
+            #expect(throws: FindError.invalidPattern, "clause 9.11: mode \(mode)") {
+                _ = try matcher.matches(of: dSearch("(", regex: true, mode: mode), in: "")
+            }
+        }
+    }
+
+    // clear-clause: find-replace#9.11
+    @Test("find-replace#9.11: fuzz, random regular expressions either match validly or throw invalidPattern")
+    func regexFuzz() {
+        let seed = DSeed.current()
+        var g = DSeededGenerator(seed: seed)
+        let atoms = ["a", "b", "(", ")", "[", "]", "*", "+", "?", "|", "\\", ".", "^", "$", "{", "}", "1", ",", "(?", "\\d", "é", "😀"]
+        for i in 0..<300 {
+            let text = g.string(from: dTextAlphabet, length: 0...20)
+            let pattern = g.string(from: atoms, length: 1...5)
+            let search = dSearch(pattern, regex: true, matchCase: g.bool(), mode: g.pick(FindMode.allCases))
+            do {
+                let r = try matcher.matches(of: search, in: text)
+                #expect(DMatchOracle.isValidICU(pattern) || search.mode != .contains,
+                        "clause 9.11 (seed \(seed), case \(i)): \(pattern.debugDescription) is invalid ICU but did not throw")
+                let length = (text as NSString).length
+                #expect(r.allSatisfy { $0.length > 0 && NSMaxRange($0) <= length }, "clause 9.4 (seed \(seed), case \(i)): bad ranges \(r)")
+                if search.mode == .contains, let expected = DMatchOracle.regex(search, in: text) {
+                    #expect(r == expected, "clause 9.5 (seed \(seed), case \(i)): \(pattern.debugDescription) over \(text.debugDescription) expected \(expected), got \(r)")
+                }
+            } catch {
+                #expect(!DMatchOracle.isValidICU(pattern) || search.mode != .contains,
+                        "clause 9.6 (seed \(seed), case \(i)): valid ICU pattern \(pattern.debugDescription) threw \(error)")
+            }
+        }
+    }
+}
