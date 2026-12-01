@@ -487,8 +487,20 @@ def write_record(path, content, message):
 
 def cmd_report(a):
     seed = random.getrandbits(48)
+    if a.spec == "--all":
+        targets = sorted(n for n, (path, _) in package_targets().items() if n.endswith("Audit"))
+        shared = run_evidence(None, seed, targets)
+        failed = 0
+        for spec in sorted(spec_dirs()):
+            failed += write_report(spec, seed, shared)
+        return 1 if failed else 0
+    return write_report(a.spec, seed, None)
+
+
+def write_report(spec, seed, shared):
+    a = argparse.Namespace(spec=spec)
     s = load_spec(a.spec)
-    rows, built, out, failing = evaluate(a.spec, seed)
+    rows, built, out, failing = evaluate(a.spec, seed, shared)
     fp = fingerprints(a.spec)
     findings = sorted(p.name for p in (s["folder"] / "findings").glob("*.md")) if (s["folder"] / "findings").exists() else []
     report = {
@@ -592,7 +604,7 @@ def main():
     sub.add_parser("radius").add_argument("spec")
     e = sub.add_parser("evidence"); e.add_argument("spec", nargs="?", default="--all"); e.add_argument("--seed", type=int)
     e.add_argument("--all", action="store_true"); e.add_argument("-v", "--verbose", action="store_true")
-    sub.add_parser("report").add_argument("spec")
+    sub.add_parser("report").add_argument("spec", nargs="?", default="--all")
     sub.add_parser("ledger").add_argument("spec")
     sub.add_parser("check-pr").add_argument("--base", default="develop")
     a = p.parse_args()
