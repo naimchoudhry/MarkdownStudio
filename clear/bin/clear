@@ -26,6 +26,7 @@ TOMBSTONE = re.compile(r"^(SUPERSEDED|RETIRED|MOVED)\b")
 TAG = re.compile(r"clear-(contract|implements|clause|budget):\s*(.+)$")
 REF = re.compile(r"([a-z0-9-]+)#(\d+(?:\.\d+)+[a-z]?)")
 SOURCE_EXT = {".swift", ".js", ".html", ".css"}
+TARGET_TIME_LIMIT = int(os.environ.get("CLEAR_TARGET_TIME_LIMIT", "900"))  # seconds per audit target
 
 
 def git(*args, check=True):
@@ -355,10 +356,32 @@ def run_evidence(spec, seed, modules=None):
         s = load_spec(spec)
         modules = [f"{unit_module(u)}Audit" for u in s["units"] if unit_module(u)]
     env = dict(os.environ, CLEAR_SEED=str(seed))
-    pattern = "|".join(modules)
-    proc = subprocess.run(["swift", "test", "--no-parallel", "--package-path", str(UNITS),
-                           "--filter", f"^({pattern})\\."], capture_output=True, text=True, env=env)
-    out = proc.stdout + proc.stderr
+    subprocess.run(["swift", "build", "--build-tests", "--package-path", str(UNITS)], capture_output=True, env=env)
+    out, code = "", 0
+    for module in modules:  # one target at a time, so a hung test is named and the rest still run
+        log = []
+        proc = subprocess.Popen(["swift", "test", "--skip-build", "--no-parallel", "--package-path", str(UNITS),
+                                 "--filter", f"^{module}\\."], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, env=env)
+        deadline = time.time() + TARGET_TIME_LIMIT
+        import threading
+        reader = threading.Thread(target=lambda: log.extend(proc.stdout), daemon=True)
+        reader.start()
+        while proc.poll() is None and time.time() < deadline:
+            time.sleep(1)
+        if proc.poll() is None:
+            proc.kill()
+            reader.join(5)
+            text = "".join(log)
+            started = re.findall(r'Test "(.*)" started', text)
+            ended = set(re.findall(r'Test "(.*)" (?:passed|failed|skipped)', text))
+            hung = [n for n in started if n not in ended]
+            out += text + "".join(f'Test "{n}" failed (hung: no result within {TARGET_TIME_LIMIT} s)\n' for n in hung)
+            code = 1
+            continue
+        reader.join()
+        out += "".join(log)
+        code = code or proc.returncode
     results = {}
     for m in re.finditer(r'^.*?Test "(.*)" (passed|failed|skipped)\b', out, re.M):
         name, state = m.group(1), m.group(2)
