@@ -280,13 +280,19 @@ const Markdown = (() => {
     return s.split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
   }
 
+  // Reads an address as a browser does before looking at its scheme: tabs and line breaks anywhere are dropped, and
+  // so are control characters and spaces at the start (entities are already decoded by the parser).
+  function isScriptAddress(value) {
+    return /^javascript:/i.test(value.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, ''));
+  }
+
   function sanitize(html) {
     const template = document.createElement('template');
     template.innerHTML = html;
     template.content.querySelectorAll('script, iframe, object, embed, style, link, meta, base, form').forEach(el => el.remove());
     template.content.querySelectorAll('*').forEach(el => {
       for (const attr of [...el.attributes]) {
-        if (/^on/i.test(attr.name) || /^\s*javascript:/i.test(attr.value)) el.removeAttribute(attr.name);
+        if (/^on/i.test(attr.name) || isScriptAddress(attr.value)) el.removeAttribute(attr.name);
       }
     });
     const holder = document.createElement('div');
@@ -303,10 +309,9 @@ const Markdown = (() => {
   function inline(text) {
     const stash = [];
     const keep = html => `\u0001${stash.push(html) - 1}\u0002`;
-    const restore = s => {
-      while (/\u0001\d+\u0002/.test(s)) s = s.replace(/\u0001(\d+)\u0002/g, (_, n) => stash[n]);
-      return s;
-    };
+    // Each stashed piece is put back once, with the pieces inside it; what it puts back is never read again, so
+    // text can't be taken for a placeholder.
+    const restore = s => s.replace(/\u0001(\d+)\u0002/g, (_, n) => restore(stash[n]));
     const plainAttr = s => restore(s).replace(/<[^>]*>/g, '').replace(/"/g, '&quot;');
     const hrefAttr = url => url.replace(/^&lt;([\s\S]*)&gt;$/, '$1').replace(/"/g, '&quot;');
     const titleAttr = (a, b) => {
@@ -314,7 +319,9 @@ const Markdown = (() => {
       return title ? ` title="${title.replace(/"/g, '&quot;')}"` : '';
     };
 
-    let s = text.replace(/(?: {2,}|\\)\n/g, () => keep('<br>'));
+    // The placeholders' own characters in the text are stashed first, so every one left in it is a placeholder.
+    let s = text.replace(/[\u0001\u0002]/g, keep);
+    s = s.replace(/(?: {2,}|\\)\n/g, () => keep('<br>'));
 
     // Backslash escapes and code spans, scanned left to right so each wins where it starts first.
     s = s.replace(/\\([!-\/:-@\[-`{-~])|(`+)([\s\S]*?[^`])\2(?!`)/g, (_, escaped, ticks, code) => {

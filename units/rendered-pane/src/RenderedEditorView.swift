@@ -334,6 +334,8 @@ final class RenderedEditorHost: NSObject, RenderedEditorHosting, WKNavigationDel
         case .cancel:
             return (.cancel, preferences)
         case .cancelAndOpen(let url):
+            // A link in an editable Markdown pane opens only from a ⌘-click (openLink), never by being followed.
+            if !isHTML, isEditable { return (.cancel, preferences) }
             NSWorkspace.shared.open(url)
             return (.cancel, preferences)
         }
