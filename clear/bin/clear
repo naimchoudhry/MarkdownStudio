@@ -359,36 +359,36 @@ def run_evidence(spec, seed, modules=None):
     subprocess.run(["swift", "build", "--build-tests", "--package-path", str(UNITS)], capture_output=True, env=env)
     out, code = "", 0
     for module in modules:  # one target at a time, so a hung test is named and the rest still run
-        log = []
-        proc = subprocess.Popen(["swift", "test", "--skip-build", "--no-parallel", "--package-path", str(UNITS),
-                                 "--filter", f"^{module}\\."], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, env=env)
-        deadline = time.time() + TARGET_TIME_LIMIT
-        import threading
-        reader = threading.Thread(target=lambda: log.extend(proc.stdout), daemon=True)
-        reader.start()
-        while proc.poll() is None and time.time() < deadline:
-            time.sleep(1)
-        if proc.poll() is None:
-            proc.kill()
-            reader.join(5)
-            text = "".join(log)
+        with tempfile.TemporaryFile() as sink:  # a file, not a pipe: output can't block or be lost
+            proc = subprocess.Popen(["swift", "test", "--skip-build", "--no-parallel", "--package-path", str(UNITS),
+                                     "--filter", f"^{module}\\."], stdout=sink, stderr=subprocess.STDOUT, env=env)
+            try:
+                proc.wait(timeout=TARGET_TIME_LIMIT)
+                hung_out = False
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+                hung_out = True
+            sink.seek(0)
+            text = sink.read().decode("utf-8", errors="replace")
+        if hung_out:
             started = re.findall(r'Test "(.*)" started', text)
             ended = set(re.findall(r'Test "(.*)" (?:passed|failed|skipped)', text))
             hung = [n for n in started if n not in ended]
-            out += text + "".join(f'Test "{n}" failed (hung: no result within {TARGET_TIME_LIMIT} s)\n' for n in hung)
+            text += "".join(f'Test "{n}" failed (hung: no result within {TARGET_TIME_LIMIT} s)\n' for n in hung)
             code = 1
-            continue
-        reader.join()
-        out += "".join(log)
-        code = code or proc.returncode
+        else:
+            code = code or proc.returncode
+        out += text
+    if os.environ.get("CLEAR_LOG"):
+        Path(os.environ["CLEAR_LOG"]).write_text(out)
     results = {}
     for m in re.finditer(r'^.*?Test "(.*)" (passed|failed|skipped)\b', out, re.M):
         name, state = m.group(1), m.group(2)
         if state == "failed" or name not in results:
             results[name] = state
     # Tests that recorded an issue print "... failed after" on their own line too.
-    return results, proc.returncode, out
+    return results, code, out
 
 
 def evaluate(spec, seed, shared=None):
