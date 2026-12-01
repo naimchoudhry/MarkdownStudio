@@ -789,9 +789,44 @@ function setOutline(value) {
     }
     outlineLevel = limit === -1 ? -1 : limit;
     applyFolding();
+    keepSelectionVisible();
   });
   lastState = '';
   postState();
+}
+
+// The top-level block holding `node`, or null.
+function topBlock(node) {
+  let block = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+  while (block && block.parentElement !== editor) block = block.parentElement;
+  return block;
+}
+
+// WebKit can't keep a selection in hidden text: when folding hides it, the caret moves to the end of the
+// nearest visible heading above it, without taking focus (outline-folding#2.8).
+function keepSelectionVisible() {
+  const selection = window.getSelection();
+  const live = selection?.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)
+    ? selection.getRangeAt(0) : null;
+  const range = live ?? savedRange;
+  if (!range || !editor.contains(range.commonAncestorContainer)) return;
+  const start = topBlock(range.startContainer);
+  const end = topBlock(range.endContainer);
+  if (!start?.classList.contains('md-hidden') && !end?.classList.contains('md-hidden')) return;
+  let heading = start;
+  while (heading && (heading.classList.contains('md-hidden') || !headingLevel(heading))) {
+    heading = heading.previousElementSibling;
+  }
+  if (!heading) return;
+  const caret = document.createRange();
+  caret.selectNodeContents(heading);
+  caret.collapse(false);
+  savedRange = caret.cloneRange();
+  if (!live) return;
+  const focused = document.activeElement;
+  selection.removeAllRanges();
+  selection.addRange(caret);
+  if (document.activeElement !== focused && focused !== editor) editor.blur();
 }
 
 // Unfolds whatever hides the block containing `node` (used by Find).

@@ -73,8 +73,8 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
         textView.isAutomaticSpellingCorrectionEnabled = false
         textView.font = Self.font(zoom: settings.zoom)
         textView.textContainerInset = NSSize(width: SourcePaneLayout.horizontalInset, height: SourcePaneLayout.verticalInset)
-        // The inset alone is the space between the pane's edges and the text.
-        textView.textContainer?.lineFragmentPadding = 0
+        // The inset plus the line padding is the space between the pane's edges and the text (17 pt, as in 1.7).
+        textView.textContainer?.lineFragmentPadding = SourcePaneLayout.linePadding
         textView.backgroundColor = Self.color(for: settings.background)
         textView.string = text
         scrollView.contentView.postsBoundsChangedNotifications = true
@@ -382,7 +382,9 @@ final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate 
         guard line.isFinite else { return }
         let index = max(Int(line.rounded(.down)), 0)
         let y: CGFloat
-        if let rect = rectForLine(index) {
+        if line <= 0 {
+            y = 0 // line 0 is the very top, with the top inset showing (source-pane#3.4)
+        } else if let rect = rectForLine(index) {
             y = rect.minY + CGFloat(line - Double(index)) * rect.height + textView.textContainerOrigin.y
         } else {
             y = textView.bounds.height
