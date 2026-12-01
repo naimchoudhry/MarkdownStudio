@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- clear-implements: markdown-conversion#14.1 -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  /* Styled like the editor page, so rendered text is measured as in the app. */
+  body { font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  #harness { max-width: 880px; overflow-wrap: break-word; }
+  pre { white-space: pre; }
+</style>
+<script>
+/* MARKDOWN_STUDIO_CONVERTER_SCRIPT */
+</script>
+</head>
+<body>
+<article id="harness"></article>
+<script>
+'use strict';
+
+// The converter's functions for the evidence and tools, each taking and returning a String.
+function harnessToHTML(markdown) {
+  return Markdown.toHTML(markdown);
+}
+
+function harnessFromHTML(html) {
+  const container = document.getElementById('harness');
+  container.innerHTML = html;
+  return Markdown.fromDOM(container);
+}
+
+function harnessRoundTrip(markdown) {
+  return harnessFromHTML(Markdown.toHTML(markdown));
+}
+</script>
+</body>
+</html>
