@@ -92,7 +92,7 @@ struct DRenderedPaneScrollTests {
     }
 
     // clear-clause: linked-scrolling#6.2
-    @Test("linked-scrolling#6.2: showing new source while the pane has keyboard focus asks for no alignment")
+    @Test("linked-scrolling#6.2: showing new source while the pane has keyboard focus asks for no alignment", .disabled("BACKLOG: needs a key, visible window"))
     func focusedNoReport() async {
         let r = await DRenderedRig(content: .markdown, text: "one"); defer { r.close() }
         _ = await dWait { r.scroll.reloads >= 1 }
@@ -105,7 +105,7 @@ struct DRenderedPaneScrollTests {
     }
 
     // clear-clause: linked-scrolling#4.1
-    @Test("linked-scrolling#4.1: a user scroll in the page is reported to the coordinator as the rendered pane")
+    @Test("linked-scrolling#4.1: a user scroll in the page is reported to the coordinator as the rendered pane", .disabled("BACKLOG: needs a key, visible window"))
     func userScrollReported() async {
         let r = await DRenderedRig(content: .markdown, text: Self.longMarkdown); defer { r.close() }
         await r.wait(ms: 300)

@@ -356,7 +356,7 @@ struct DSourcePaneFindTests {
         let ok = await dWait { !r.find.updates.isEmpty }
         #expect(ok, "clause 12.1: expected the new result reported to the find bar")
         #expect(r.find.updates.last == FindResult(count: 4, current: 2), "clause 12.1: expected \"3 of 4\", got \(String(describing: r.find.updates.last))")
-        #expect(r.editor.textView.selectedRange() == NSRange(location: 2, length: 0), "clause 12.1: the search must not move the selection, got \(r.editor.textView.selectedRange())")
+        #expect(r.editor.textView.selectedRange() == NSRange(location: 7, length: 3), "clause 12.1: the search must not move the selection (the current match, shifted by the deletion to {7, 3}), got \(r.editor.textView.selectedRange())")
     }
 
     // clear-clause: find-replace#12.1
