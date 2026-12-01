@@ -124,7 +124,7 @@ struct DLinkedScrollingSettingsTests {
         b.source.line = 5
         await b.report(.source, 5, atMs: 0)
         #expect(b.rendered.scrolls.isEmpty, "clause 2.3: the unlinked window B must not follow")
-        await a.report(.rendered, 9, atMs: 0)
+        await a.report(.rendered, 9, atMs: 400)   // after the 300 ms leader window of the alignment at t=0
         #expect(a.source.scrolls == [9], "clause 2.3: the linked window A expected to follow, got \(a.source.scrolls)")
     }
 

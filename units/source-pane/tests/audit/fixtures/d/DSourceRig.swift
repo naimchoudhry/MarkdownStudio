@@ -12,7 +12,7 @@ import SyntaxColouring
 final class DFakeFindCoordinator: FindCoordinating {
     var engines: [FindTarget: any FindEngine] = [:]
     var updates: [FindResult] = []
-    private(set) var activations: [FindTarget] = []
+    var activations: [FindTarget] = []
 
     func engine(_ engine: any FindEngine, didUpdate result: FindResult) { updates.append(result) }
     func paneDidBecomeActive(_ pane: FindTarget) { activations.append(pane) }
@@ -58,6 +58,10 @@ final class DSourceRig {
         window.contentView = editor.scrollView
         window.orderBack(nil)
         layout()
+        // AppKit gives a text view in a window focus on its own; start without it unless asked.
+        window.makeFirstResponder(nil)
+        find.activations.removeAll()
+        scroll.clear()
         if focused { window.makeFirstResponder(editor.textView) }
     }
 

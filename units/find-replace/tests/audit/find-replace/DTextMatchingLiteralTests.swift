@@ -175,7 +175,7 @@ struct DTextMatchingLiteralTests {
     func utf16Offsets() {
         let r = dMatches(matcher, dSearch("cat"), "😀 cat", "9.10")
         #expect(r == [NSRange(location: 3, length: 3)], "clause 9.10: expected [{3, 3}], got \(r)")
-        let e = dMatches(matcher, dSearch("b"), "e\u{301}éb", "9.10")
+        let e = dMatches(matcher, dSearch("b"), "e\u{301}e\u{301}b", "9.10")
         #expect(e == [NSRange(location: 4, length: 1)], "clause 9.10: expected [{4, 1}] after combining marks, got \(e)")
     }
 
