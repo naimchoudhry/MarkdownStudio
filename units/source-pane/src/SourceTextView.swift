@@ -15,12 +15,12 @@ final class SourceTextView: NSTextView {
     }()
 
     /// A seamless tile of random gray speckles around `base`, at 2× resolution so the grain stays fine.
-    /// Calibrated (gamma 2.2) gray, so `base` is the displayed sRGB brightness (source-pane#1.7).
+    /// Tagged gamma 2.2 gray, so `base` is the displayed (sRGB) brightness on any display (source-pane#1.7).
     private static func grainImage(base: CGFloat, amount: CGFloat) -> NSImage {
         let pixels = 256
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels,
                                    bitsPerSample: 8, samplesPerPixel: 1, hasAlpha: false, isPlanar: false,
-                                   colorSpaceName: .calibratedWhite, bytesPerRow: pixels, bitsPerPixel: 8)!
+                                   colorSpaceName: .deviceWhite, bytesPerRow: pixels, bitsPerPixel: 8)!
         var seed: UInt32 = 0x9E3779B9
         let data = rep.bitmapData!
         for index in 0..<(pixels * pixels) {
@@ -29,9 +29,10 @@ final class SourceTextView: NSTextView {
             let noise = CGFloat(seed % 1000) / 999 * 2 - 1
             data[index] = UInt8((min(max(base + noise * amount, 0), 1) * 255).rounded())
         }
-        rep.size = NSSize(width: pixels / 2, height: pixels / 2)
-        let image = NSImage(size: rep.size)
-        image.addRepresentation(rep)
+        let tagged = rep.retagging(with: .genericGamma22Gray) ?? rep
+        tagged.size = NSSize(width: pixels / 2, height: pixels / 2)
+        let image = NSImage(size: tagged.size)
+        image.addRepresentation(tagged)
         return image
     }
 
