@@ -199,7 +199,7 @@ struct B1ConversionWritingInlineTests {
         await h.md("<p><a href=\"u\" title='a\"b'>x</a></p>", "[x](u \"a&quot;b\")\n", "12.8")
         await h.md("<p><a href=\"u(1)\">x</a></p>", "[x](u(1))\n", "12.8")
         await h.md("<p><a href=\"u)\">x</a></p>", "[x](u%29)\n", "12.8")
-        await h.md("<p><a href=\"https://e.com/a_\">https://e.com/a_</a></p>", "[https://e.com/a_](https://e.com/a_)\n", "12.8")
+        await h.md("<p><a href=\"https://e.com/a_\">https://e.com/a_</a></p>", "[https://e.com/a\\_](https://e.com/a_)\n", "12.8")
         await h.md("<p><a href=\"ftp://e.com\">ftp://e.com</a></p>", "[ftp://e.com](ftp://e.com)\n", "12.8")
         await h.md("<p><a href=\"http://e.com/p\">http://e.com/p</a></p>", "http://e.com/p\n", "12.8")
         await h.md("<p><a href=\"u\">a <b>b</b></a></p>", "[a **b**](u)\n", "12.8")

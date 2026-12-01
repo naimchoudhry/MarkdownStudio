@@ -185,7 +185,10 @@ struct B1ConversionInlineTests {
           let withoutRaw = html.replace(/<div [^>]*class="md-raw"[\\s\\S]*?<\\/div>(?=<|$)/g, '');
           let match;
           while ((match = re.exec(withoutRaw)) !== null) {
-            if (!(match[2] || '').startsWith(' data-line="')) bad.push(match[0]);
+            const attrs = match[2] || '';
+            // 5.5's example writes a task item as <li class="task" data-line="N">, so that is accepted for task items
+            const taskItem = match[1] === 'li' && attrs.startsWith(' class="task" data-line="');
+            if (!attrs.startsWith(' data-line="') && !taskItem) bad.push(match[0]);
           }
           return { tops: tops, bad: bad };
         }))

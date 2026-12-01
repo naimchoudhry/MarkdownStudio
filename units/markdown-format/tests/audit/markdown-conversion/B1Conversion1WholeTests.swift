@@ -106,7 +106,10 @@ struct B1ConversionWholeTests {
     func unterminatedKeepsFollowingText() async throws {
         let h = try await B1Harness.shared()
         let openers = ["**", "*", "`", "``", "[", "![", "[a](", "<!--", "<div>", "~~", "<", "```", "> ", "- ", "1. ", "|", "[a]: ", "<https://", "_", "&", "\\"]
-        let inputs = openers.flatMap { ["\($0)x\n\nTAILWORD", "\($0)x TAILWORD", "\($0)x\nTAILWORD"] }
+        let inputs = openers.flatMap { opener in
+            // after "```" the rest of the line is the info string (3.1), so only later lines count as following text
+            ["\(opener)x\n\nTAILWORD", "\(opener)x\nTAILWORD"] + (opener == "```" ? [] : ["\(opener)x TAILWORD"])
+        }
         let outputs = try await h.toHTMLs(inputs)
         for (i, input) in inputs.enumerated() {
             #expect(outputs[i].contains("TAILWORD"), "clause 1.5: text after the unterminated construct was dropped: \(input.debugDescription) gave \(outputs[i].debugDescription)")
