@@ -71,7 +71,7 @@ it. New third-party dependencies need a delta.
 - Contract files start with `// clear-contract: <spec>[, <spec>…]`.
 - Implementation files (Swift, JavaScript, HTML/CSS) list the clauses they implement near the top:
   `// clear-implements: <spec>#<id>, <spec>#<id>`. Every file in `src/` carries at least one tag.
-- Each audit test is preceded by `// clear-clause: <spec>#<id>[, …]` and its name starts `clause <id>:`.
+- Each audit test is preceded by `// clear-clause: <spec>#<id>[, …]` and its name starts `<spec>#<id>:`.
 - Code shaped by a performance budget carries `// clear-budget: <spec>#<id>`. There are no budgets yet, so
   there is no optimised code: readable first.
 

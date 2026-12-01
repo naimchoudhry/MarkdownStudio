@@ -1,0 +1,553 @@
+#!/usr/bin/env python3
+"""The clear command for Markdown Studio: every CLEAR check is one subcommand.
+
+Needs only git, Python 3's standard library and the Swift toolchain. Run from anywhere in the repository.
+
+  clear status [spec]          fingerprints compared with the latest report on clear-records
+  clear fingerprint <spec>     the five fingerprints
+  clear ids [--base REF]       clause IDs: duplicates, removed without a tombstone, changed without a delta
+  clear tags                   contract, implementation and evidence tags cite live clauses
+  clear radius <spec>          units implementing the spec, plus consumers of their contracts
+  clear evidence <spec> [--seed N]   runs the evidence on a fresh (or given) seed, per clause
+  clear report <spec>          runs the evidence and writes the report to the clear-records branch
+  clear ledger <spec>          the spec's deltas
+  clear check-pr [--base REF]  every required check, and a summary
+"""
+import argparse, hashlib, json, os, random, re, subprocess, sys, tempfile, time
+from pathlib import Path
+
+ROOT = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                           check=True).stdout.strip())
+UNITS = ROOT / "units"
+SPECS = ROOT / "specs"
+RECORDS = "clear-records"
+CLAUSE = re.compile(r"^\s*- \[(\d+(?:\.\d+)+[a-z]?)\]\s+(.*)$")
+TOMBSTONE = re.compile(r"^(SUPERSEDED|RETIRED|MOVED)\b")
+TAG = re.compile(r"clear-(contract|implements|clause|budget):\s*(.+)$")
+REF = re.compile(r"([a-z0-9-]+)#(\d+(?:\.\d+)+[a-z]?)")
+SOURCE_EXT = {".swift", ".js", ".html", ".css"}
+
+
+def git(*args, check=True):
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=check).stdout
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Specs
+# ---------------------------------------------------------------------------------------------------------------
+
+def spec_dirs():
+    """spec name -> folder, including policy specs."""
+    found = {}
+    for req in sorted(SPECS.glob("**/requirements.md")):
+        found[req.parent.name] = req.parent
+    return found
+
+
+def front_matter(text):
+    """A small reader for the flat YAML front matter CLEAR specs use."""
+    m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    data = {}
+    if not m:
+        return data
+    for line in m.group(1).splitlines():
+        if not line.strip() or line.startswith((" ", "\t")) or ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        value = value.split(" #")[0].strip()
+        if value.startswith("[") and value.endswith("]"):
+            value = [v.strip().strip("'\"") for v in value[1:-1].split(",") if v.strip()]
+        else:
+            value = value.strip("'\"")
+        data[key.strip()] = value
+    return data
+
+
+def clauses_in(text):
+    """id -> {'text', 'tombstone', 'lines'}; also returns duplicate IDs."""
+    result, duplicates, current = {}, [], None
+    for line in text.splitlines():
+        m = CLAUSE.match(line)
+        if m and not line.startswith("    "):
+            cid, body = m.group(1), m.group(2)
+            if cid in result:
+                duplicates.append(cid)
+            current = cid
+            result[cid] = {"text": body, "tombstone": bool(TOMBSTONE.match(body)), "lines": 1}
+        elif current and re.match(r"^\s{2,}- (Must not|Example|Budget):", line):
+            result[current]["lines"] += 1
+            result[current]["text"] += "\n" + line.strip()
+        elif current and re.match(r"^\s{2,}- Decided:", line):
+            result[current]["text"] += "\n" + line.strip()
+        elif current and line.strip() and line.startswith("    ") and not line.lstrip().startswith("- "):
+            result[current]["text"] += " " + line.strip()  # wrapped continuation
+        elif line.startswith("#"):
+            current = None
+    return result, duplicates
+
+
+def load_spec(name):
+    folder = spec_dirs().get(name)
+    if not folder:
+        sys.exit(f"clear: no spec named {name}")
+    text = (folder / "requirements.md").read_text()
+    meta = front_matter(text)
+    clauses, duplicates = clauses_in(text)
+    units = meta.get("units") or []
+    if isinstance(units, str):
+        units = [units]
+    return {"name": name, "folder": folder, "meta": meta, "clauses": clauses, "duplicates": duplicates,
+            "units": units, "tier": int(meta.get("tier", 3))}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Package structure
+# ---------------------------------------------------------------------------------------------------------------
+
+def package_targets():
+    """target name -> (path, dependencies) from units/Package.swift."""
+    text = (UNITS / "Package.swift").read_text()
+    targets = {}
+    for m in re.finditer(r'\.(?:target|testTarget)\(name: "(\w+)", dependencies: \[([^\]]*)\], path: "([^"]+)"', text):
+        deps = re.findall(r'"(\w+)"', m.group(2))
+        targets[m.group(1)] = (m.group(3), deps)
+    return targets
+
+
+def unit_module(unit):
+    for name, (path, _) in package_targets().items():
+        if path == f"{unit}/src":
+            return name
+    return None
+
+
+def contract_closure(units):
+    """Contract folders of the units and of every contract they depend on."""
+    targets = package_targets()
+    by_name = {name: path for name, (path, _) in targets.items()}
+    todo = [f"{unit_module(u)}Contract" for u in units if unit_module(u)]
+    seen = set()
+    while todo:
+        name = todo.pop()
+        if name in seen or name not in targets:
+            continue
+        seen.add(name)
+        todo += [d for d in targets[name][1] if d.endswith("Contract")]
+    return sorted(by_name[n] for n in seen)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Fingerprints
+# ---------------------------------------------------------------------------------------------------------------
+
+def files_under(rel, exclude=()):
+    base = ROOT / rel
+    if not base.exists():
+        return []
+    out = []
+    for p in sorted(base.rglob("*")):
+        r = p.relative_to(ROOT).as_posix()
+        if p.is_file() and p.name != ".DS_Store" and "/.build/" not in r and not any(r.startswith(e) for e in exclude):
+            out.append(r)
+    return out
+
+
+def fingerprint_of(paths):
+    if not paths:
+        return "empty"
+    hashes = subprocess.run(["git", "-C", str(ROOT), "hash-object", "--stdin-paths"], input="\n".join(paths),
+                            capture_output=True, text=True, check=True).stdout.split()
+    listing = "\n".join(f"{h} {p}" for p, h in sorted(zip(paths, hashes)))
+    return hashlib.sha1(listing.encode()).hexdigest()[:12]
+
+
+def fingerprints(spec):
+    s = load_spec(spec)
+    rel = s["folder"].relative_to(ROOT).as_posix()
+    spec_files = [f for f in files_under(rel) if "/findings/" not in f and not f.endswith(("tasks.md", "design.md"))]
+    contract = [f for c in contract_closure(s["units"]) for f in files_under(f"units/{c}")]
+    evidence, units = [], []
+    for u in s["units"]:
+        audit = f"units/{u}/tests/audit"
+        others = [f"{audit}/{d.name}/" for d in (ROOT / audit).glob("*")
+                  if d.is_dir() and d.name not in (spec, "oracles", "fixtures")] if (ROOT / audit).exists() else []
+        evidence += files_under(audit, exclude=others)
+        units += files_under(f"units/{u}", exclude=(f"units/{u}/tests/", f"units/{u}/contract/"))
+    env = "\n".join([
+        subprocess.run(["swift", "--version"], capture_output=True, text=True).stdout.strip(),
+        subprocess.run(["xcodebuild", "-version"], capture_output=True, text=True).stdout.strip(),
+        (ROOT / "clear/VERSION").read_text().strip(),
+        (UNITS / "Package.swift").read_text(),
+    ])
+    return {"spec": fingerprint_of(spec_files), "contract": fingerprint_of(contract),
+            "evidence": fingerprint_of(evidence), "units": fingerprint_of(units),
+            "environment": hashlib.sha1(env.encode()).hexdigest()[:12]}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Tags and evidence sources
+# ---------------------------------------------------------------------------------------------------------------
+
+def all_clauses():
+    out = {}
+    for name in spec_dirs():
+        out[name] = load_spec(name)["clauses"]
+    return out
+
+
+def tags_in(path):
+    tags = []
+    try:
+        lines = (ROOT / path).read_text(errors="replace").splitlines()
+    except OSError:
+        return tags
+    for number, line in enumerate(lines, 1):
+        m = TAG.search(line)
+        if m:
+            tags.append((m.group(1), m.group(2), number))
+    return tags
+
+
+def audit_tests(spec):
+    """Evidence tests citing `spec`: test name -> {'clauses', 'file', 'disabled'}."""
+    s = load_spec(spec)
+    tests = {}
+    for u in s["units"]:
+        for f in files_under(f"units/{u}/tests/audit"):
+            if not f.endswith(".swift"):
+                continue
+            lines = (ROOT / f).read_text(errors="replace").splitlines()
+            for k, line in enumerate(lines):
+                m = TAG.search(line)
+                if not m or m.group(1) != "clause":
+                    continue
+                refs = [(sp, cid) for sp, cid in REF.findall(m.group(2))]
+                window = "\n".join(lines[k + 1:k + 6])
+                t = re.search(r'@Test\(\s*"([^"]+)"', window)
+                if not t:
+                    continue
+                cited = [cid for sp, cid in refs if sp == spec]
+                if cited:
+                    tests[t.group(1)] = {"clauses": cited, "file": f, "line": k + 1,
+                                         "disabled": ".disabled(" in window.split("func ")[0]}
+    return tests
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------------------------------------------
+
+def cmd_fingerprint(a):
+    print(json.dumps(fingerprints(a.spec), indent=2))
+
+
+def latest_report(spec):
+    names = git("ls-tree", "--name-only", f"{RECORDS}:{spec}/reports/", check=False).split()
+    if not names:
+        return None
+    reports = [json.loads(git("show", f"{RECORDS}:{spec}/reports/{n}")) for n in names]
+    return max(reports, key=lambda r: r.get("written_at", ""))
+
+
+def cmd_status(a):
+    specs = [a.spec] if a.spec else sorted(spec_dirs())
+    for spec in specs:
+        current = fingerprints(spec)
+        report = latest_report(spec)
+        if not report:
+            print(f"{spec:28} UNCERTIFIED  no report on {RECORDS}")
+            continue
+        changed = [k for k, v in current.items() if report["fingerprints"].get(k) != v]
+        verdict = report.get("verdict", "?")
+        state = "CURRENT" if not changed and verdict.startswith("PASS") else "STALE" if changed else verdict
+        print(f"{spec:28} {state:11}  verdict {verdict}" + (f"  changed: {', '.join(changed)}" if changed else ""))
+
+
+def check_ids(base):
+    problems = []
+    for name in spec_dirs():
+        s = load_spec(name)
+        for d in s["duplicates"]:
+            problems.append(f"{name}: clause {d} appears twice")
+        rel = (s["folder"] / "requirements.md").relative_to(ROOT).as_posix()
+        old = git("show", f"{base}:{rel}", check=False) if base else ""
+        if not old:
+            continue
+        before, _ = clauses_in(old)
+        for cid, c in before.items():
+            now = s["clauses"].get(cid)
+            if not now:
+                problems.append(f"{name}: clause {cid} was removed; leave a tombstone")
+            elif c["tombstone"] and not now["tombstone"]:
+                problems.append(f"{name}: clause {cid} was a tombstone and has been reused")
+            elif not c["tombstone"] and not now["tombstone"] and c["text"] != now["text"]:
+                problems.append(f"{name}: clause {cid} changed (needs a clarify or supersede delta)")
+    return problems
+
+
+def cmd_ids(a):
+    problems = check_ids(a.base)
+    print("\n".join(problems) if problems else "ids: ok")
+    return 1 if problems else 0
+
+
+def check_tags():
+    clauses = all_clauses()
+    problems = []
+
+    def cite_ok(text, where):
+        for sp, cid in REF.findall(text):
+            c = clauses.get(sp, {}).get(cid)
+            if c is None:
+                problems.append(f"{where}: cites unknown clause {sp}#{cid}")
+            elif c["tombstone"]:
+                problems.append(f"{where}: cites tombstoned clause {sp}#{cid}")
+
+    for unit in sorted(p.name for p in UNITS.iterdir() if (p / "src").is_dir()):
+        for f in files_under(f"units/{unit}/contract"):
+            if f.endswith(".swift") and not f.endswith("Placeholder.swift") \
+                    and not any(k == "contract" for k, _, _ in tags_in(f)):
+                problems.append(f"{f}: no clear-contract tag")
+        for f in files_under(f"units/{unit}/src"):
+            if Path(f).suffix not in SOURCE_EXT or f.endswith("Placeholder.swift"):
+                continue
+            tags = [t for t in tags_in(f) if t[0] in ("implements", "budget")]
+            if not any(k == "implements" for k, _, _ in tags):
+                problems.append(f"{f}: no clear-implements tag")
+            for _, text, line in tags:
+                cite_ok(text, f"{f}:{line}")
+        for f in files_under(f"units/{unit}/tests/audit"):
+            for kind, text, line in tags_in(f):
+                if kind == "clause":
+                    cite_ok(text, f"{f}:{line}")
+    return problems
+
+
+def cmd_tags(a):
+    problems = check_tags()
+    print("\n".join(problems) if problems else "tags: ok")
+    return 1 if problems else 0
+
+
+def cmd_radius(a):
+    s = load_spec(a.spec)
+    targets = package_targets()
+    contracts = {f"{unit_module(u)}Contract" for u in s["units"] if unit_module(u)}
+    consumers = sorted({path.split("/")[0] for name, (path, deps) in targets.items()
+                        if "/src" in path and contracts & set(deps)} - set(s["units"]))
+    print(f"Spec         {a.spec} (Tier {s['tier']})")
+    print(f"Units        {', '.join(s['units'])}")
+    print(f"Contracts    {', '.join(sorted(contracts))}")
+    print(f"Consumers    {', '.join(consumers) or 'none'}  (+ app/)")
+
+
+def run_evidence(spec, seed):
+    s = load_spec(spec)
+    modules = [f"{unit_module(u)}Audit" for u in s["units"] if unit_module(u)]
+    env = dict(os.environ, CLEAR_SEED=str(seed))
+    pattern = "|".join(modules)
+    proc = subprocess.run(["swift", "test", "--package-path", str(UNITS), "--filter", f"^({pattern})\\."],
+                          capture_output=True, text=True, env=env)
+    out = proc.stdout + proc.stderr
+    results = {}
+    for m in re.finditer(r'Test "((?:[^"\\]|\\.)+)" (passed|failed|skipped)', out):
+        name, state = m.group(1), m.group(2)
+        if state == "failed" or name not in results:
+            results[name] = state
+    # Tests that recorded an issue print "... failed after" on their own line too.
+    return results, proc.returncode, out
+
+
+def evaluate(spec, seed):
+    s = load_spec(spec)
+    tests = audit_tests(spec)
+    results, code, out = run_evidence(spec, seed)
+    built = bool(results) or code == 0
+    rows = []
+    for cid, c in sorted(s["clauses"].items(), key=lambda kv: [int(x) if x.isdigit() else x for x in re.split(r"[.]", kv[0])]):
+        if c["tombstone"]:
+            continue
+        mine = {n: t for n, t in tests.items() if cid in t["clauses"]}
+        if not mine:
+            rows.append((cid, "BACKLOG", 0, c["lines"], "no evidence"))
+            continue
+        states = [("skipped" if t["disabled"] else results.get(n, "missing")) for n, t in mine.items()]
+        live = [x for x in states if x != "skipped"]
+        if not live:
+            rows.append((cid, "BACKLOG", len(mine), c["lines"], "disabled: BACKLOG"))
+        elif not built:
+            rows.append((cid, "FAIL", len(mine), c["lines"], "evidence did not build"))
+        elif any(x in ("failed", "missing") for x in live):
+            bad = [n for n, t in mine.items() if results.get(n, "missing") in ("failed", "missing") and not t["disabled"]]
+            rows.append((cid, "FAIL", len(mine), c["lines"], "; ".join(f"{n} {results.get(n, 'did not run')}" for n in bad)[:160]))
+        else:
+            rows.append((cid, "PASS", len(mine), c["lines"], "" if len(live) >= c["lines"] else f"{len(live)} tests for {c['lines']} lines"))
+    failing_names = [n for n, st in results.items() if st == "failed"]
+    return rows, built, out, failing_names
+
+
+def verdict_of(rows, tier):
+    fails = [r[0] for r in rows if r[1] == "FAIL"]
+    backlog = [r[0] for r in rows if r[1] == "BACKLOG"]
+    if fails:
+        return f"BLOCKED by {', '.join(fails[:8])}{'…' if len(fails) > 8 else ''}"
+    if backlog and tier <= 1:
+        return f"BLOCKED: Tier {tier} clauses without evidence: {', '.join(backlog)}"
+    return "PASS" + (f" · BACKLOG ×{len(backlog)}" if backlog else "")
+
+
+def print_rows(spec, tier, seed, rows):
+    print(f"AUDIT  {spec}   Tier {tier}   seed {seed}")
+    print(f"{'Clause':8}{'Result':9}{'Tests':>6}{'Lines':>6}  Notes")
+    for cid, state, n, lines, note in rows:
+        print(f"{cid:8}{state:9}{n:>6}{lines:>6}  {note}")
+    print(f"Verdict   {verdict_of(rows, tier)}")
+
+
+def cmd_evidence(a):
+    seed = a.seed if a.seed is not None else random.getrandbits(48)
+    s = load_spec(a.spec)
+    rows, built, out, failing = evaluate(a.spec, seed)
+    print_rows(a.spec, s["tier"], seed, rows)
+    if not built:
+        print("\nThe evidence did not build:\n" + "\n".join(l for l in out.splitlines() if "error:" in l)[:4000])
+    return 0 if verdict_of(rows, s["tier"]).startswith("PASS") else 1
+
+
+def write_record(path, content, message):
+    parent = git("rev-parse", "--verify", "-q", f"refs/heads/{RECORDS}", check=False).strip()
+    with tempfile.NamedTemporaryFile() as index:
+        env = dict(os.environ, GIT_INDEX_FILE=index.name)
+        run = lambda *args, **kw: subprocess.run(["git", "-C", str(ROOT), *args], env=env, capture_output=True,
+                                                 text=True, check=True, **kw).stdout.strip()
+        os.unlink(index.name)  # git builds a fresh index here
+        if parent:
+            run("read-tree", parent)
+        blob = run("hash-object", "-w", "--stdin", input=content)
+        run("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}")
+        tree = run("write-tree")
+        commit = run("commit-tree", tree, *(["-p", parent] if parent else []), "-m", message)
+        run("update-ref", f"refs/heads/{RECORDS}", commit)
+        if not os.path.exists(index.name):
+            open(index.name, "w").close()
+    return commit
+
+
+def cmd_report(a):
+    seed = random.getrandbits(48)
+    s = load_spec(a.spec)
+    rows, built, out, failing = evaluate(a.spec, seed)
+    fp = fingerprints(a.spec)
+    findings = sorted(p.name for p in (s["folder"] / "findings").glob("*.md")) if (s["folder"] / "findings").exists() else []
+    report = {
+        "spec": a.spec, "tier": s["tier"], "clear": "1.2", "written_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "written_by": "clear/bin/clear report (local, unsigned)", "head": git("rev-parse", "HEAD").strip(),
+        "fingerprints": fp, "seed": seed,
+        "clauses": [{"id": r[0], "result": r[1], "tests": r[2], "lines": r[3], "notes": r[4]} for r in rows],
+        "findings": findings, "verdict": verdict_of(rows, s["tier"]),
+    }
+    key = "-".join(fp[k] for k in ("spec", "contract", "evidence", "units", "environment"))
+    commit = write_record(f"{a.spec}/reports/{key}.json", json.dumps(report, indent=2) + "\n",
+                          f"Report {a.spec}: {report['verdict']}")
+    print_rows(a.spec, s["tier"], seed, rows)
+    print(f"Written   {RECORDS}:{a.spec}/reports/{key}.json ({commit[:9]})")
+    return 0 if report["verdict"].startswith("PASS") else 1
+
+
+def cmd_ledger(a):
+    s = load_spec(a.spec)
+    deltas = sorted((s["folder"] / "deltas").glob("*.md"))
+    print(f"{'#':3}{'Delta':24}{'Kind':12}{'Merged':12}Clauses")
+    for k, d in enumerate(deltas, 1):
+        meta = front_matter(d.read_text())
+        rel = d.relative_to(ROOT).as_posix()
+        merged = git("log", "--diff-filter=A", "--format=%as", "--", rel, check=False).strip().splitlines()
+        print(f"{k:<3}{d.stem:24}{str(meta.get('kind', '?')):12}{(merged[-1] if merged else 'uncommitted'):12}{meta.get('clauses', '')}")
+
+
+ROLE_PATHS = {
+    "auditor": (r"^units/[^/]+/tests/audit/", r"^specs/.+/findings/"),
+    "drafter": (r"^specs/", r"^units/[^/]+/contract/"),
+    "builder": (r"^units/[^/]+/src/", r"^units/[^/]+/tests/unit/", r"^app/", r"^specs/.+/(design|tasks)\.md$",
+                r"^units/Package\.swift$", r"^MarkdownStudio\.xcodeproj/", r"^Support/", r"^install\.sh$"),
+}
+
+
+def check_roles(base):
+    problems = []
+    for sha in git("rev-list", "--no-merges", f"{base}..HEAD").split():
+        body = git("show", "-s", "--format=%B", sha)
+        m = re.search(r"^Role:\s*(\w+)", body, re.M)
+        role = m.group(1) if m else None
+        files = git("show", "--name-only", "--format=", sha).split()
+        if not role:
+            problems.append(f"{sha[:9]}: no Role trailer")
+            continue
+        allowed = ROLE_PATHS.get(role)
+        if allowed is None:
+            continue  # a person may write anything; the process owner reviews it
+        for f in files:
+            if not any(re.match(p, f) for p in allowed):
+                problems.append(f"{sha[:9]} ({role}) touched {f}")
+    return problems
+
+
+def cmd_check_pr(a):
+    base = a.base
+    changed = git("diff", "--name-only", f"{base}...HEAD").split()
+    print(f"clear check-pr against {base}: {len(changed)} files changed\n")
+    status = {}
+    ids = check_ids(base)
+    status["clear/ids"] = ids
+    deltas = []
+    for name, folder in spec_dirs().items():
+        rel = folder.relative_to(ROOT).as_posix()
+        if f"{rel}/requirements.md" in changed and not any(c.startswith(f"{rel}/deltas/") for c in changed):
+            deltas.append(f"{name}: requirements.md changed with no delta")
+    status["clear/deltas"] = deltas
+    status["clear/tags"] = check_tags()
+    status["clear/roles"] = check_roles(base)
+    touched = sorted({c.split("/")[1] for c in changed if c.startswith("units/") and c.count("/") > 1})
+    specs = sorted(n for n in spec_dirs() if set(load_spec(n)["units"]) & set(touched)
+                   or any(c.startswith(spec_dirs()[n].relative_to(ROOT).as_posix()) for c in changed))
+    evidence = []
+    seed = random.getrandbits(48)
+    for spec in specs:
+        rows, built, out, _ = evaluate(spec, seed)
+        v = verdict_of(rows, load_spec(spec)["tier"])
+        print(f"  evidence {spec:26} {v}")
+        if not v.startswith("PASS"):
+            evidence.append(f"{spec}: {v}")
+    status["clear/evidence"] = evidence
+    print()
+    for check, problems in status.items():
+        print(f"{check:16} {'pass' if not problems else f'FAIL ({len(problems)})'}")
+        for p in problems[:20]:
+            print(f"                 - {p}")
+        if len(problems) > 20:
+            print(f"                 … {len(problems) - 20} more")
+    print(f"\nSeed {seed}. Specs checked: {', '.join(specs) or 'none'}")
+    return 1 if any(status.values()) else 0
+
+
+def main():
+    p = argparse.ArgumentParser(prog="clear", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command", required=True)
+    sub.add_parser("status").add_argument("spec", nargs="?")
+    sub.add_parser("fingerprint").add_argument("spec")
+    sub.add_parser("ids").add_argument("--base", default=None)
+    sub.add_parser("tags")
+    sub.add_parser("radius").add_argument("spec")
+    e = sub.add_parser("evidence"); e.add_argument("spec"); e.add_argument("--seed", type=int)
+    sub.add_parser("report").add_argument("spec")
+    sub.add_parser("ledger").add_argument("spec")
+    sub.add_parser("check-pr").add_argument("--base", default="develop")
+    a = p.parse_args()
+    handler = {"status": cmd_status, "fingerprint": cmd_fingerprint, "ids": cmd_ids, "tags": cmd_tags,
+               "radius": cmd_radius, "evidence": cmd_evidence, "report": cmd_report, "ledger": cmd_ledger,
+               "check-pr": cmd_check_pr}[a.command]
+    sys.exit(handler(a) or 0)
+
+
+if __name__ == "__main__":
+    main()
