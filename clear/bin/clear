@@ -223,12 +223,13 @@ def audit_tests(spec):
                     continue
                 refs = [(sp, cid) for sp, cid in REF.findall(m.group(2))]
                 window = "\n".join(lines[k + 1:k + 6])
-                t = re.search(r'@Test\(\s*"([^"]+)"', window)
+                t = re.search(r'@Test\(\s*"((?:[^"\\]|\\.)*)"', window)
                 if not t:
                     continue
+                name = re.sub(r'\\(.)', r'\1', t.group(1))
                 cited = [cid for sp, cid in refs if sp == spec]
                 if cited:
-                    tests[t.group(1)] = {"clauses": cited, "file": f, "line": k + 1,
+                    tests[name] = {"clauses": cited, "file": f, "line": k + 1,
                                          "disabled": ".disabled(" in window.split("func ")[0]}
     return tests
 
@@ -350,7 +351,7 @@ def run_evidence(spec, seed):
                           capture_output=True, text=True, env=env)
     out = proc.stdout + proc.stderr
     results = {}
-    for m in re.finditer(r'Test "((?:[^"\\]|\\.)+)" (passed|failed|skipped)', out):
+    for m in re.finditer(r'^.*?Test "(.*)" (passed|failed|skipped)\b', out, re.M):
         name, state = m.group(1), m.group(2)
         if state == "failed" or name not in results:
             results[name] = state
