@@ -5,9 +5,9 @@ tier: 2
 owners:
   spec: "@naimchoudhry"
   product: "@naimchoudhry"
-units: [local-files, rendered-pane]
+units: [local-files, rendered-pane, markdown-editing, html-editing]
 evidence: tests/audit/local-files/
-run: "cd units && swift test --filter 'LocalFilesAudit|RenderedPaneAudit'"
+run: "cd units && swift test --filter 'LocalFilesAudit|RenderedPaneAudit|MarkdownEditingAudit|HTMLEditingAudit'"
 setup: none
 ---
 

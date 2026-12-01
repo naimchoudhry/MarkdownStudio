@@ -5,9 +5,9 @@ tier: 2
 owners:
   spec: "@naimchoudhry"
   product: "@naimchoudhry"
-units: [rendered-pane, markdown-format, html-editing, local-files]
+units: [rendered-pane, markdown-format, markdown-editing, html-editing, local-files]
 evidence: tests/audit/web-content-safety/
-run: "cd units && swift test --filter 'RenderedPaneAudit|MarkdownFormatAudit|HTMLEditingAudit|LocalFilesAudit'"
+run: "cd units && swift test --filter 'RenderedPaneAudit|MarkdownFormatAudit|MarkdownEditingAudit|HTMLEditingAudit|LocalFilesAudit'"
 setup: none
 ---
 
