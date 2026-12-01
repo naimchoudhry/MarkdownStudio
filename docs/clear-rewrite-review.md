@@ -14,7 +14,7 @@ summary in Gate 3 order: verdict and flags first, then decisions, then the code.
 | markdown-conversion | 2 | 59 | PASS |
 | rendered-editing | 2 | 50 | PASS · BACKLOG ×6 |
 | policies/web-content-safety | 2 | 14 | PASS |
-| source-pane | 2 | 18 | **BLOCKED by 1.7** (needs your decision, D3) |
+| source-pane | 2 | 18 | PASS |
 | document-window | 3 | 23 | PASS · BACKLOG ×4 |
 | file-path-display | 3 | 14 | PASS · BACKLOG ×4 |
 | help | 3 | 14 | PASS · BACKLOG ×1 |
@@ -22,11 +22,11 @@ summary in Gate 3 order: verdict and flags first, then decisions, then the code.
 | syntax-colouring | 3 | 24 | PASS |
 | view-options | 3 | 20 | PASS · BACKLOG ×1 |
 | window-placement | 3 | 17 | PASS |
-| linked-scrolling | 3 | 31 | **BLOCKED by 7.2** (D1) |
-| outline-folding | 3 | 18 | **BLOCKED by 2.8** (D2) |
+| linked-scrolling | 3 | 31 | PASS · BACKLOG ×5 |
+| outline-folding | 3 | 18 | PASS · BACKLOG ×1 |
 
-14 of 17 specs are CURRENT. The reports are in the `clear-records` branch (`clear/bin/clear status`). The three blocked clauses each wait
-on a decision only you can make; the code and the evidence disagree because the clauses can be read two ways.
+All 17 specs are CURRENT and pass. The reports are in the `clear-records` branch (`clear/bin/clear status`).
+The three that were blocked passed after your decisions D1–D4 (delta REV-1).
 
 **BACKLOG** means a clause whose only evidence is a disabled UI scenario test (125 tests): window, menu and
 toolbar details, and anything that needs a key, visible window. The evidence ran with your screen locked, so web
@@ -54,16 +54,27 @@ screen.
 
 ### Clauses that read two ways (each needs a Decided line)
 
-- **D1. linked-scrolling#7.2 / source-pane#3.4:** scrolling to line 0 goes to the very top (y 0, the test) or to
-  line 0's top edge, 16 pt down, hiding the top inset (the code)?
-- **D2. outline-folding#2.8:** folding the section that holds the caret drops the caret (WebKit can't keep a
-  selection in hidden text). "Must not change the selection" can't hold there. Allow it, or move the caret
-  somewhere visible?
-- **D3. source-pane#1.7:** is the dark paper's "about 14%" the device gray the code draws (0.14) or the
-  displayed sRGB value (measured 0.187)?
-- **D4. source-pane#1.6:** the clause says the text sits 12 pt from the edges; 1.7 actually draws it at 17 pt
-  (inset 12 plus AppKit's 5 pt line padding). To meet the clause the builder removed the padding, so text now
-  sits 5 pt closer than 1.7. **Recommended:** clarify the clause to 1.7's look and restore the padding.
+**Decided on 2026-12-01 (delta REV-1), evidence updated by the auditors, code changed to match:**
+
+- **D1. linked-scrolling#7.2 / source-pane#3.4:** scrolling to line 0 goes to the very top (offset 0), with the
+  16 pt inset showing. Fractions above 0 still measure from the line's top edge.
+- **D2. outline-folding#2.8:** when an outline level hides the rendered pane's selection, it moves to an insertion
+  point at the end of the nearest visible heading above it (the folded section's heading), without taking focus.
+- **D3. source-pane#1.7:** the figures are displayed sRGB values. The 0.187 reading was the test's pixel readback,
+  not the screen: inside a window, AppKit's `cacheDisplay` reads a flat sRGB 0.14 back as 0.188. The auditor now
+  reads pixels through an sRGB-tagged bitmap (with a reference check), and the dark paper measures 0.14. The
+  code's grain is now tagged gamma 2.2 gray so it means the same on any display; **the paper looks as in 1.7.**
+- **D4. source-pane#1.6:** clause now says 17 pt (12 pt inset + 5 pt line padding, `SourcePaneLayout.linePadding`
+  added to the contract); the padding is restored, so the text sits where 1.7 put it.
+
+New open questions from the D2 evidence (none blocks):
+
+- **outline-folding#2.8:** a hidden selection with no visible heading above it (the first heading is a Title 3 and
+  Title 1 Only hides it): the clause gives no target; the code leaves the selection where it is. Also a selection
+  that starts in visible text and ends in hidden text isn't covered.
+
+Still open:
+
 - **D5. markdown-conversion#10.1 vs #5.5:** 10.1 says `data-line` is always the first attribute; 5.5's example
   writes `<li class="task" data-line="0">`. The code and evidence follow 5.5 for task items.
 - **D6. syntax-colouring#1.8:** do Rust number suffixes include digits (`0xFF_u8`)? Implemented as yes.
