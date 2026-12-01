@@ -110,7 +110,8 @@ struct B1FileServerTests {
         #expect(rig.server.load(URL(string: "localfile://file/Users/me/Elsewhere/a.png")!) == .blocked, "clause 1.4: a file outside the allowed folder should be blocked")
         #expect(rig.server.load(URL(string: "localfile://file/Users/me/Docs/../Secret/a.png")!) == .blocked, "clause 1.4: a .. path out of the allowed folder should be blocked")
         #expect(rig.server.load(URL(string: "localfile://file/Users/me/Docs2/a.png")!) == .blocked, "clause 1.4: a sibling folder should be blocked")
-        #expect(rig.readPaths.isEmpty, "clause 1.4: no blocked file may be read, but \(rig.readPaths) were")
+        // only the missing file in the allowed folder may have been read (to find it unreadable); no blocked URL was
+        #expect(rig.readPaths == ["/Users/me/Docs/b.png"], "clause 1.4: only /Users/me/Docs/b.png may be read, but \(rig.readPaths) were")
     }
 
     // clear-clause: local-files#1.4

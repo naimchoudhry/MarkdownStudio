@@ -76,7 +76,7 @@ final class B1Harness {
         const tag = node.tagName;
         if (INLINE[tag] && !(tag === 'CODE' && inPre)) {
           const next = new Set(fmt);
-          next.add(INLINE[tag] + (tag === 'A' ? '[' + node.getAttribute('href') + '|' + (node.getAttribute('title') || '') + ']' : ''));
+          next.add(INLINE[tag] + (tag === 'A' ? '[' + node.getAttribute('href').replace(/ /g, '%20') + '|' + (node.getAttribute('title') || '') + ']' : ''));
           node.childNodes.forEach(c => walk(c, next, inPre));
           return;
         }
