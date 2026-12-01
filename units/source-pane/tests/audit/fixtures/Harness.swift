@@ -69,10 +69,12 @@ final class PaneHarness {
         textView.insertText(s, replacementRange: range ?? textView.selectedRange())
     }
 
-    /// Ends the open undo group, as the run loop does between events.
+    /// Ends the open undo group the way the run loop does between events: by letting the run loop turn (ending it
+    /// by hand would make the run loop's own end crash).
     func closeUndoGroup() {
-        guard let um = textView.undoManager else { return }
-        while um.groupingLevel > 0 { um.endUndoGrouping() }
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.001, repeats: false) { _ in }
+        RunLoop.current.run(mode: .default, before: Date(timeIntervalSinceNow: 0.02))
+        timer.invalidate()
     }
     func undo() { closeUndoGroup(); textView.undoManager?.undo(); closeUndoGroup() }
     func redo() { closeUndoGroup(); textView.undoManager?.redo(); closeUndoGroup() }
@@ -122,3 +124,14 @@ func numberedLines(_ count: Int) -> String { (0..<count).map { "line \($0)" }.jo
 
 /// The font the pane must show at `zoom`.
 func expectedFont(zoom: Double) -> NSFont { NSFont.monospacedSystemFont(ofSize: 13 * zoom, weight: .regular) }
+
+/// What copying the text view's selection puts on a private pasteboard as plain text, or nil when nothing is
+/// written. (A plain-text NSTextView writes the legacy string type, so ask it for the types it offers.)
+@MainActor
+func copiedText(from textView: NSTextView) -> (text: String?, pasteboard: NSPasteboard) {
+    let pb = NSPasteboard(name: NSPasteboard.Name("clear-audit-\(UUID().uuidString)"))
+    pb.clearContents()
+    _ = textView.writeSelection(to: pb, types: textView.writablePasteboardTypes)
+    for t in pb.types ?? [] { if let s = pb.string(forType: t) { return (s, pb) } }
+    return (nil, pb)
+}

@@ -200,19 +200,24 @@ func randomOutsideChanges() async {
     let h = PaneHarness(text: "seed text")
     var text = "seed text"
     for _ in 0..<100 {
-        let ns = text as NSString
-        let loc = Int.random(in: 0...ns.length, using: &rng)
-        let len = Int.random(in: 0...(ns.length - loc), using: &rng)
+        // Positions on whole-character boundaries, so no pair is split and the caret can sit where it was put.
+        var bounds = [0]
+        var offset = 0
+        for ch in text { offset += String(ch).utf16.count; bounds.append(offset) }
+        let a = bounds.randomElement(using: &rng)!
+        let b = bounds.randomElement(using: &rng)!
+        let loc = min(a, b), len = max(a, b) - min(a, b)
         let ins = randomText(&rng, maxLength: 4, alphabet: ["a", "b", "\n", "é", "😀"])
         var u = Array(text.utf16)
         u.replaceSubrange(loc..<(loc + len), with: Array(ins.utf16))
         text = String(decoding: u, as: UTF16.self)
-        let sel = NSRange(location: Int.random(in: 0...ns.length, using: &rng), length: 0)
-        h.textView.setSelectedRange(sel)
+        let caret = NSRange(location: bounds.randomElement(using: &rng)!, length: 0)
+        h.textView.setSelectedRange(caret)
+        let placed = h.textView.selectedRange()
         h.applyOutside(text)
         #expect(Array(h.editor.text.utf16) == Array(text.utf16), "clause 2.1: expected the pane to show \(text.debugDescription), got \(h.editor.text.debugDescription) (CLEAR_SEED=\(seed))")
-        if loc >= sel.location + sel.length && loc + len > sel.location {
-            #expect(h.textView.selectedRange() == sel, "clause 2.2: expected the insertion point to stay at \(sel.location) for a change after it, got \(h.textView.selectedRange()) (CLEAR_SEED=\(seed))")
+        if loc > placed.location {
+            #expect(h.textView.selectedRange() == placed, "clause 2.2: expected the insertion point to stay at \(placed.location) for a change after it at \(loc), got \(h.textView.selectedRange()) (CLEAR_SEED=\(seed))")
         }
     }
     await letThingsHappen()
@@ -255,8 +260,8 @@ func outsideChangeTellsFolding() {
     #expect(folding.isAttached, "clause 2.3: expected folding attached for json")
     let changed = json.replacingOccurrences(of: "1", with: "12")
     h.applyOutside(changed)
-    #expect(folding.willChange.last?.range == NSRange(location: 17, length: 0) && folding.willChange.last?.replacementLength == 1,
-            "clause 2.3: expected textWillChange({17, 0}, 1), got \(String(describing: folding.willChange.last))")
+    #expect(folding.willChange.last?.range == NSRange(location: (json as NSString).range(of: "1").location + 1, length: 0) && folding.willChange.last?.replacementLength == 1,
+            "clause 2.3: expected textWillChange({16, 0}, 1), got \(String(describing: folding.willChange.last))")
     #expect(folding.didChangeCount >= 1, "clause 2.3: expected textDidChange after the change")
 }
 

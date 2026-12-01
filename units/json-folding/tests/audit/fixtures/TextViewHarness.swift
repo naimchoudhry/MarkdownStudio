@@ -81,3 +81,14 @@ func lineRange(_ n: Int, in text: String) -> NSRange {
     let end = lf.location == NSNotFound ? ns.length : lf.location
     return NSRange(location: start, length: end - start)
 }
+
+/// What copying the text view's selection puts on a private pasteboard as plain text, or nil when nothing is
+/// written. (A plain-text NSTextView writes the legacy string type, so ask it for the types it offers.)
+@MainActor
+func copiedText(from textView: NSTextView) -> (text: String?, pasteboard: NSPasteboard) {
+    let pb = NSPasteboard(name: NSPasteboard.Name("clear-audit-\(UUID().uuidString)"))
+    pb.clearContents()
+    _ = textView.writeSelection(to: pb, types: textView.writablePasteboardTypes)
+    for t in pb.types ?? [] { if let s = pb.string(forType: t) { return (s, pb) } }
+    return (nil, pb)
+}
