@@ -62,7 +62,7 @@ struct B2CodeBlockColouringTests {
             document.getElementById('editor').focus();
             const s = getSelection(); s.collapse(code.firstChild, code.firstChild.data.length);
             document.execCommand('insertText', false, ' ');
-            await new Promise(r => requestAnimationFrame(() => r()));
+            await new Promise(r => { setTimeout(r, 100); requestAnimationFrame(() => r()); });
             """)
         let h = try await b2Highlights(page)
         #expect(h.contains("keyword:let"), "clause 4.1: expected let coloured via the language-swift class, got \(h)")
@@ -182,7 +182,7 @@ struct B2CodeBlockColouringTests {
             document.getElementById('editor').focus();
             const s = getSelection(); s.collapse(code.lastChild, code.lastChild.data.length);
             document.execCommand('insertText', false, 'z');
-            await new Promise(r => requestAnimationFrame(() => r()));
+            await new Promise(r => { setTimeout(r, 100); requestAnimationFrame(() => r()); });
             """)
         let h = try await b2Highlights(page)
         #expect(h.contains("comment:// a"), "clause 4.3: the comment must end at the <br>, got \(h)")
@@ -195,7 +195,7 @@ struct B2CodeBlockColouringTests {
         let page = try await B2EditorPage.make()
         let h = try await page.string("""
             setMarkdown(md);
-            await new Promise(r => requestAnimationFrame(() => r()));
+            await new Promise(r => { setTimeout(r, 100); requestAnimationFrame(() => r()); });
             return JSON.stringify(__b2.highlights().map(h => h.kind + ':' + h.text));
             """, ["md": "```swift\nfunc a() {}\n```\n"])
         #expect(h.contains("keyword:func"), "clause 4.4: expected func coloured by the next frame, got \(h)")
@@ -210,7 +210,7 @@ struct B2CodeBlockColouringTests {
         try await page.select(.caret("|name"))
         let h = try await page.string("""
             document.execCommand('insertText', false, 'func ');
-            await new Promise(r => requestAnimationFrame(() => r()));
+            await new Promise(r => { setTimeout(r, 100); requestAnimationFrame(() => r()); });
             return JSON.stringify(__b2.highlights().map(h => h.kind + ':' + h.text));
             """)
         #expect(h.contains("keyword:func"), "clause 4.4: expected func in the keyword colour at the next frame, got \(h)")
@@ -239,7 +239,7 @@ struct B2CodeBlockColouringTests {
                 const s = getSelection(); const t = code.firstChild;
                 s.collapse(t, atStart ? 0 : t.data.length);
                 document.execCommand('insertText', false, piece);
-                await new Promise(r => requestAnimationFrame(() => r()));
+                await new Promise(r => { setTimeout(r, 100); requestAnimationFrame(() => r()); });
                 return __b2.coverage(document.querySelector('#editor pre'));
                 """, ["atStart": atStart, "piece": piece])
             let o = try JSONSerialization.jsonObject(with: Data(cov.utf8)) as! [String: Any]

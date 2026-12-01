@@ -29,7 +29,7 @@ struct B2ColouringHostTests {
     func readOnlyViewColoured() async throws {
         let h = await B2Host.ready(text: "# Guide\n\n```swift\nlet x = 1\n```\n", editable: false)
         let s = try await h.string("""
-            await new Promise(r => requestAnimationFrame(() => r()));
+            await new Promise(r => { setTimeout(r, 100); requestAnimationFrame(() => r()); });
             const out = []; for (const [n, hl] of CSS.highlights) if (n.startsWith('syntax-')) for (const r of hl) out.push(n.slice(7) + ':' + r.toString());
             return JSON.stringify(out);
             """)
@@ -45,14 +45,14 @@ struct B2ColouringHostTests {
     func hostColoursAfterShow() async throws {
         let h = await B2Host.ready(text: "```swift\nlet x = 1\n```\n")
         var s = try await h.string("""
-            await new Promise(r => requestAnimationFrame(() => r()));
+            await new Promise(r => { setTimeout(r, 100); requestAnimationFrame(() => r()); });
             return JSON.stringify([...CSS.highlights].filter(([n]) => n.startsWith('syntax-')).flatMap(([n, hl]) => [...hl].map(r => n.slice(7) + ':' + r.toString())));
             """)
         #expect(s.contains("keyword:let"), "clause 4.4: expected let coloured, got \(s)")
         h.host.show("```swift\nvar y = 2\n```\n")
         await h.host.waitUntilShown()
         s = try await h.string("""
-            await new Promise(r => requestAnimationFrame(() => r()));
+            await new Promise(r => { setTimeout(r, 100); requestAnimationFrame(() => r()); });
             return JSON.stringify([...CSS.highlights].filter(([n]) => n.startsWith('syntax-')).flatMap(([n, hl]) => [...hl].map(r => n.slice(7) + ':' + r.toString())));
             """)
         #expect(s.contains("keyword:var") && !s.contains("keyword:let"), "clause 4.4: expected var coloured and the old colours gone, got \(s)")

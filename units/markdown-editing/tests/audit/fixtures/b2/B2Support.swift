@@ -287,7 +287,8 @@ final class B2EditorPage {
     func editorText() async throws -> String { try await string("return document.getElementById('editor').innerText;") }
     func fromDOM() async throws -> String { try await string("return Markdown.fromDOM(document.getElementById('editor'));") }
     func shape() async throws -> String { try await string("return __b2.shape();") }
-    func frame() async throws { try await js("await new Promise(r => requestAnimationFrame(() => r()));") }
+    /// Waits for the next frame, at most 100 ms: in the test environment the windows are never visible, so frames may not come.
+    func frame() async throws { try await js("await new Promise(r => { setTimeout(r, 100); requestAnimationFrame(() => r()); });") }
 
     // MARK: input
 

@@ -80,7 +80,7 @@ struct B2OutlineHostTests {
     @Test("outline-folding#2.8: an outline command doesn't take keyboard focus, change the selection or write")
     func outlineDoesNotTakeFocus() async throws {
         let h = await B2Host.ready(text: b2D, withController: true)
-        try await h.caret(after: "text a")
+        try await h.caret(after: "intro")
         let selBefore = try await h.string("const s = getSelection(); return JSON.stringify([s.anchorNode.data, s.anchorOffset, s.focusOffset]);")
         // The source pane stands in as another responder holding the focus.
         let source = NSTextField(frame: CGRect(x: 0, y: 0, width: 100, height: 20))

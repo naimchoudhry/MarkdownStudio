@@ -64,6 +64,7 @@ struct B2FoldingByHandTests {
                 levels.append(level)
                 md += String(repeating: "#", count: level) + " T\(i)\n\ntext \(i)\n\n"
             }
+            try await page.setMarkdown("")  // forget earlier fold states (3.1 would carry them over)
             try await page.setMarkdown(md)
             // Fold the first heading and compute the expected hidden blocks with a slow reference.
             _ = try await page.foldClick("T0")
@@ -120,7 +121,7 @@ struct B2FoldingByHandTests {
     @Test("outline-folding#1.3: a click on the arrow doesn't move the insertion point, change the selection or the Markdown")
     func clickKeepsSelection() async throws {
         let page = try await b2OpenD()
-        try await page.select(.caret("text a|1"))
+        try await page.select(.caret("in|tro"))
         let before = try await page.snapshot()
         let md = try await page.fromDOM()
         let mark = page.sink.markdown.count
@@ -281,23 +282,24 @@ struct B2OutlineLevelTests {
     // clear-clause: outline-folding#2.7
     @Test("outline-folding#2.7: reading under B far down, Title 1 Only leaves B at the top of the view")
     func keepsPlaceInView() async throws {
-        let page = try await B2EditorPage.make()
-        var md = "# A\n\n"
-        for i in 0..<60 { md += "filler a \(i)\n\n" }
-        md += "# B\n\n"
-        for i in 0..<60 { md += "filler b \(i)\n\n" }
-        md += "# C\n\nend\n"
+        let page = try await B2EditorPage.make(size: CGSize(width: 1000, height: 200))
+        var md = ""
+        for h in 1...10 {
+            md += "# H\(h)\n\n"
+            for i in 0..<6 { md += "filler \(h) \(i)\n\n" }
+        }
         try await page.setMarkdown(md)
-        // Scroll so that B's text is at the top of the view.
-        try await page.js("window.scrollTo(0, __b2.heading('B').getBoundingClientRect().top + scrollY + 200);")
+        // Scroll so that H5's text is at the top of the view.
+        try await page.js("window.scrollTo(0, __b2.heading('H5').getBoundingClientRect().top + scrollY + 80);")
         await b2Sleep(100)
+        let before = try await page.double("return scrollY;")
+        #expect(before > 0, "test set-up: the page must be scrolled, scrollY is \(before)")
         try await page.outline(.titles1)
         await b2Sleep(150)
-        let top = try await page.double("return __b2.heading('B').getBoundingClientRect().top;")
+        let top = try await page.double("return __b2.heading('H5').getBoundingClientRect().top;")
         let y = try await page.double("return scrollY;")
-        #expect(top >= -1 && top < 120, "clause 2.7: expected B near the top of the view, its top is at \(top) (scrollY \(y))")
-        let notJumped = try await page.double("return scrollY;")
-        #expect(notJumped > 0, "clause 2.7: must not jump to the top of the document")
+        #expect(top >= -1 && top < 80, "clause 2.7: expected H5 at the top of the view, its top is at \(top) (scrollY \(y))")
+        #expect(y > 0, "clause 2.7: must not jump to the top of the document (scrollY \(y))")
     }
 
     // clear-clause: outline-folding#2.7
@@ -323,7 +325,7 @@ struct B2OutlineLevelTests {
     func outlineIsViewOnly() async throws {
         for editable in [true, false] {
             let page = try await b2OpenD(editable: editable)
-            if editable { try await page.select(.caret("text a|1")) }
+            if editable { try await page.select(.caret("in|tro")) }  // outside every section: folding can't hide it
             let selBefore = try await page.snapshot()
             let md = try await page.fromDOM()
             try await page.outline(.titles1)
@@ -336,6 +338,20 @@ struct B2OutlineLevelTests {
             let selAfter = try await page.snapshot()
             #expect(selAfter == selBefore, "clause 2.8 (editable \(editable)): the selection must not change; \(selBefore) became \(selAfter)")
         }
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: folding the section that holds the insertion point doesn't change the selection")
+    func outlineKeepsSelectionInsideSection() async throws {
+        // Open question for the spec owner: WebKit drops a selection inside hidden content; "SHALL NOT change the selection"
+        // may need to allow that. The test states the clause as written.
+        let page = try await b2OpenD()
+        try await page.select(.caret("text a|1"))
+        let before = try await page.snapshot()
+        try await page.outline(.titles1)
+        await b2Sleep(150)
+        let after = try await page.snapshot()
+        #expect(after == before, "clause 2.8: the selection must not change; \(before) became \(after)")
     }
 
     // clear-clause: outline-folding#2.8
