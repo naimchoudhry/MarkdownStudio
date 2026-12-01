@@ -1,0 +1,548 @@
+import Foundation
+import Testing
+import MarkdownEditingContract
+import MarkdownEditing
+
+// outline-folding, the editor page's part (Requirements 1 to 4).
+
+@Suite("outline-folding: sections and folding by hand")
+@MainActor
+struct B2FoldingByHandTests {
+    // clear-clause: outline-folding#1.1
+    @Test("outline-folding#1.1: in D every heading is foldable and intro is in no section (nothing hidden)")
+    func sectionsInD() async throws {
+        let page = try await b2OpenD()
+        let foldable = try await page.string("return [...document.getElementById('editor').children].filter(e => e.classList.contains('md-foldable')).map(e => __b2.label(e)).join(',');")
+        #expect(foldable == "A,A1,A1x,B", "clause 1.1: expected A,A1,A1x,B foldable, got \(foldable)")
+        let shape = try await page.shape()
+        #expect(shape == b2DOpen, "clause 1.1: a fresh D shows everything; expected \(b2DOpen), got \(shape)")
+    }
+
+    // clear-clause: outline-folding#1.1
+    @Test("outline-folding#1.1: A's section runs to B: folding A hides text a, A1, text a1, A1x, x but not intro or B")
+    func sectionRange() async throws {
+        let page = try await b2OpenD()
+        _ = try await page.foldClick("A")
+        let got = try await page.waitShape("intro | A[folded] | (text a) | (A1) | (text a1) | (A1x) | (x) | B | text b")
+        #expect(got == "intro | A[folded] | (text a) | (A1) | (text a1) | (A1x) | (x) | B | text b", "clause 1.1: got \(got)")
+    }
+
+    // clear-clause: outline-folding#1.1
+    @Test("outline-folding#1.1: headings inside lists or quotes don't fold; only A is foldable")
+    func nestedHeadingsNotFoldable() async throws {
+        let page = try await B2EditorPage.make()
+        try await page.setMarkdown("# A\n\n- x\n  # not top\n\n> # quoted\n")
+        let foldable = try await page.string("""
+            return JSON.stringify({ top: [...document.getElementById('editor').querySelectorAll('.md-foldable')].map(e => __b2.label(e)),
+              nested: [...document.querySelectorAll('#editor li h1, #editor blockquote h1, #editor li .md-foldable, #editor blockquote .md-foldable')].length });
+            """)
+        let o = try JSONSerialization.jsonObject(with: Data(foldable.utf8)) as! [String: Any]
+        #expect(o["top"] as? [String] == ["A"], "clause 1.1: expected only A foldable, got \(foldable)")
+    }
+
+    // clear-clause: outline-folding#1.1
+    @Test("outline-folding#1.1: blocks before the first heading are never hidden, however everything is folded")
+    func introNeverHidden() async throws {
+        let page = try await b2OpenD()
+        try await page.outline(.titles1)
+        try await page.command(.outline, "collapse")
+        let hiddenIntro = try await page.bool("return document.getElementById('editor').firstElementChild.classList.contains('md-hidden');")
+        #expect(!hiddenIntro, "clause 1.1: the block before the first heading must stay visible")
+    }
+
+    // clear-clause: outline-folding#1.1
+    @Test("outline-folding#1.1: a section ends at the next heading of the same or a higher level (generated documents)")
+    func sectionsProperty() async throws {
+        let seed = b2Seed()
+        var rng = B2SplitMix64(seed: seed)
+        let page = try await B2EditorPage.make()
+        for round in 0..<100 {
+            var levels: [Int] = []
+            var md = "intro\n\n"
+            for i in 0..<Int.random(in: 1...6, using: &rng) {
+                let level = Int.random(in: 1...4, using: &rng)
+                levels.append(level)
+                md += String(repeating: "#", count: level) + " T\(i)\n\ntext \(i)\n\n"
+            }
+            try await page.setMarkdown(md)
+            // Fold the first heading and compute the expected hidden blocks with a slow reference.
+            _ = try await page.foldClick("T0")
+            var expectedHidden: [String] = []
+            var i = 1
+            while i < levels.count && levels[i] > levels[0] { i += 1 }
+            for k in 0..<i { expectedHidden.append("text \(k)"); if k > 0 { expectedHidden.append("T\(k)") } }
+            let hidden = try await page.string("return JSON.stringify([...document.getElementById('editor').children].filter(e => e.classList.contains('md-hidden')).map(e => __b2.label(e)));")
+            let got = Set(try JSONSerialization.jsonObject(with: Data(hidden.utf8)) as! [String])
+            #expect(got == Set(expectedHidden), "clause 1.1: levels \(levels): expected hidden \(expectedHidden.sorted()), got \(got.sorted()) (seed \(seed), round \(round))")
+        }
+    }
+
+    // clear-clause: outline-folding#1.2
+    @Test("outline-folding#1.2: after folding A the heading text is shown in a muted colour, unlike an open heading")
+    func foldedHeadingMuted() async throws {
+        let page = try await b2OpenD()
+        let open = try await page.string("return getComputedStyle(__b2.heading('B')).color;")
+        _ = try await page.foldClick("A")
+        _ = try await page.waitShape("intro | A[folded] | (text a) | (A1) | (text a1) | (A1x) | (x) | B | text b")
+        let folded = try await page.string("return getComputedStyle(__b2.heading('A')).color;")
+        #expect(folded != open, "clause 1.2: a folded heading must be muted; folded colour \(folded), open colour \(open)")
+    }
+
+    // clear-clause: outline-folding#1.2
+    @Test("outline-folding#1.2: the fold arrow's look and visibility", .disabled("BACKLOG: needs a UI scenario test; the contract names no element or attribute for the arrow, only the heading classes"))
+    func foldArrowLook() async throws {
+        // Scenario: hover an open heading, the arrow points down; fold it, the arrow points right and stays visible
+        // when the pointer leaves; headings that can't fold (inside a list or quote) show no arrow.
+    }
+
+    // clear-clause: outline-folding#1.3
+    @Test("outline-folding#1.3: clicking A1's arrow folds A1")
+    func clickFoldsA1() async throws {
+        let page = try await b2OpenD()
+        _ = try await page.foldClick("A1")
+        let expected = "intro | A | text a | A1[folded] | (text a1) | (A1x) | (x) | B | text b"
+        let got = try await page.waitShape(expected)
+        #expect(got == expected, "clause 1.3: expected \(expected), got \(got)")
+    }
+
+    // clear-clause: outline-folding#1.3
+    @Test("outline-folding#1.3: at Title 1 Only, clicking A's arrow opens A fully, with every sub-section")
+    func clickOpensFully() async throws {
+        let page = try await b2OpenD()
+        try await page.outline(.titles1)
+        _ = try await page.foldClick("A")
+        let expected = "intro | A | text a | A1 | text a1 | A1x | x | B[folded] | (text b)"
+        let got = try await page.waitShape(expected)
+        #expect(got == expected, "clause 1.3: expected \(expected), got \(got)")
+    }
+
+    // clear-clause: outline-folding#1.3
+    @Test("outline-folding#1.3: a click on the arrow doesn't move the insertion point, change the selection or the Markdown")
+    func clickKeepsSelection() async throws {
+        let page = try await b2OpenD()
+        try await page.select(.caret("text a|1"))
+        let before = try await page.snapshot()
+        let md = try await page.fromDOM()
+        let mark = page.sink.markdown.count
+        let mousedownAllowed = try await page.foldClick("A")
+        await b2Sleep(300)
+        let after = try await page.snapshot()
+        #expect(!mousedownAllowed, "clause 1.3: the press must be handled (default prevented) so the insertion point can't move")
+        #expect(after == before, "clause 1.3: the selection moved from \(before) to \(after)")
+        #expect(page.sink.markdown.count == mark, "clause 1.3: folding must not write the Markdown, got \(page.sink.markdown.suffix(from: mark))")
+        let md2 = try await page.fromDOM()
+        #expect(md == md2, "clause 1.3: the Markdown changed from \(md.debugDescription) to \(md2.debugDescription)")
+    }
+
+    // clear-clause: outline-folding#1.4
+    @Test("outline-folding#1.4: folding A1 by hand reports outline -1")
+    func foldByHandReportsMinusOne() async throws {
+        let page = try await b2OpenD()
+        _ = try await page.foldClick("A1")
+        let o = await page.outlineState(-1)
+        #expect(o == -1, "clause 1.4: expected \"outline\":-1, got \(String(describing: o)) in \(page.sink.states)")
+    }
+
+    // clear-clause: outline-folding#1.4
+    @Test("outline-folding#1.4: after Titles 1–2, folding by hand stops reporting the level")
+    func foldByHandAfterLevel() async throws {
+        let page = try await b2OpenD()
+        try await page.outline(.titles2)
+        _ = await page.outlineState(2)
+        _ = try await page.foldClick("B")
+        let o = await page.outlineState(-1)
+        #expect(o == -1, "clause 1.4: expected -1 after folding by hand, got \(String(describing: o))")
+    }
+}
+
+@Suite("outline-folding: outline levels")
+@MainActor
+struct B2OutlineLevelTests {
+    // clear-clause: outline-folding#2.3
+    @Test("outline-folding#2.3: D at Titles 1–2")
+    func titles2() async throws {
+        let page = try await b2OpenD()
+        try await page.outline(.titles2)
+        let expected = "intro | A[titles] | (text a) | A1[folded] | (text a1) | (A1x) | (x) | B[titles] | (text b)"
+        let got = try await page.waitShape(expected)
+        #expect(got == expected, "clause 2.3: expected \(expected), got \(got)")
+    }
+
+    // clear-clause: outline-folding#2.3
+    @Test("outline-folding#2.3: D at Title 1 Only")
+    func title1Only() async throws {
+        let page = try await b2OpenD()
+        try await page.outline(.titles1)
+        let got = try await page.waitShape(b2DAllFolded)
+        #expect(got == b2DAllFolded, "clause 2.3: expected \(b2DAllFolded), got \(got)")
+    }
+
+    // clear-clause: outline-folding#2.3
+    @Test("outline-folding#2.3: D at Titles 1–3 and 1–6 shows every heading (the deepest folded or titles-only), no body text")
+    func deeperLevels() async throws {
+        let page = try await b2OpenD()
+        try await page.outline(.titles3)
+        let t3 = "intro | A[titles] | (text a) | A1[titles] | (text a1) | A1x[folded] | (x) | B[titles] | (text b)"
+        let got3 = try await page.waitShape(t3)
+        #expect(got3 == t3, "clause 2.3: Titles 1–3 expected \(t3), got \(got3)")
+        try await page.outline(.titles6)
+        let t6 = "intro | A[titles] | (text a) | A1[titles] | (text a1) | A1x[titles] | (x) | B[titles] | (text b)"
+        let got6 = try await page.waitShape(t6)
+        #expect(got6 == t6, "clause 2.3: Titles 1–6 expected \(t6), got \(got6)")
+    }
+
+    // clear-clause: outline-folding#2.3
+    @Test("outline-folding#2.3: no body text and no heading deeper than the level is shown (generated documents and levels)")
+    func levelsProperty() async throws {
+        let seed = b2Seed()
+        var rng = B2SplitMix64(seed: seed)
+        let page = try await B2EditorPage.make()
+        for round in 0..<100 {
+            var md = "intro\n\n"
+            var headings: [(String, Int)] = []
+            for i in 0..<Int.random(in: 1...7, using: &rng) {
+                let level = Int.random(in: 1...6, using: &rng)
+                headings.append(("T\(i)", level))
+                md += String(repeating: "#", count: level) + " T\(i)\n\nbody \(i)\n\n"
+            }
+            try await page.setMarkdown(md)
+            let n = Int.random(in: 1...6, using: &rng)
+            try await page.command(.outline, String(n))
+            await b2Sleep(10)
+            let visible = try await page.string("return JSON.stringify([...document.getElementById('editor').children].filter(e => !e.classList.contains('md-hidden')).map(e => __b2.label(e)));")
+            let got = try JSONSerialization.jsonObject(with: Data(visible.utf8)) as! [String]
+            // Reference: a heading is visible when no earlier heading of a smaller level has been seen at level >= n... computed
+            // from the clause: only top-level headings of level n or less, whose enclosing sections aren't folded, plus 'intro'.
+            var expected = ["intro"]
+            for (name, level) in headings where level <= n {
+                // hidden when an enclosing heading is folded: a heading at level n is folded, so it hides deeper ones only.
+                expected.append(name)
+            }
+            #expect(got == expected, "clause 2.3: Titles 1–\(n) on \(headings): expected visible \(expected), got \(got) (seed \(seed), round \(round))")
+        }
+    }
+
+    // clear-clause: outline-folding#2.4
+    @Test("outline-folding#2.4: Show Everything after Titles 1–2 opens everything")
+    func showEverything() async throws {
+        let page = try await b2OpenD()
+        try await page.outline(.titles2)
+        try await page.outline(.showEverything)
+        let got = try await page.waitShape(b2DOpen)
+        #expect(got == b2DOpen, "clause 2.4: expected \(b2DOpen), got \(got)")
+    }
+
+    // clear-clause: outline-folding#2.4
+    @Test("outline-folding#2.4: Show Everything opens sections that were folded by hand too")
+    func showEverythingAfterHand() async throws {
+        let page = try await b2OpenD()
+        _ = try await page.foldClick("A1")
+        _ = try await page.foldClick("B")
+        try await page.outline(.showEverything)
+        let got = try await page.waitShape(b2DOpen)
+        #expect(got == b2DOpen, "clause 2.4: expected \(b2DOpen), got \(got)")
+    }
+
+    // clear-clause: outline-folding#2.5
+    @Test("outline-folding#2.5: Collapse All Sections on D")
+    func collapseAll() async throws {
+        let page = try await b2OpenD()
+        try await page.command(.outline, "collapse")
+        let got = try await page.waitShape(b2DAllFolded)
+        #expect(got == b2DAllFolded, "clause 2.5: expected \(b2DAllFolded), got \(got)")
+    }
+
+    // clear-clause: outline-folding#2.6
+    @Test("outline-folding#2.6: Titles 1–3 reports 3; Collapse All Sections reports -1; Expand All reports 0")
+    func reportedOutline() async throws {
+        let page = try await b2OpenD()
+        try await page.outline(.titles3)
+        var o = await page.outlineState(3)
+        #expect(o == 3, "clause 2.6: Titles 1–3 expected \"outline\":3, got \(String(describing: o))")
+        try await page.command(.outline, "collapse")
+        o = await page.outlineState(-1)
+        #expect(o == -1, "clause 2.6: Collapse All Sections expected -1, got \(String(describing: o))")
+        try await page.outline(.showEverything)
+        o = await page.outlineState(0)
+        #expect(o == 0, "clause 2.6: Expand All expected 0, got \(String(describing: o))")
+    }
+
+    // clear-clause: outline-folding#2.6
+    @Test("outline-folding#2.6: every level 1 to 6 is reported as itself")
+    func everyLevelReported() async throws {
+        let page = try await b2OpenD()
+        for level in 1...6 {
+            try await page.command(.outline, String(level))
+            let o = await page.outlineState(level)
+            #expect(o == level, "clause 2.6: level \(level) expected, got \(String(describing: o))")
+        }
+    }
+
+    // clear-clause: outline-folding#2.7
+    @Test("outline-folding#2.7: reading under B far down, Title 1 Only leaves B at the top of the view")
+    func keepsPlaceInView() async throws {
+        let page = try await B2EditorPage.make()
+        var md = "# A\n\n"
+        for i in 0..<60 { md += "filler a \(i)\n\n" }
+        md += "# B\n\n"
+        for i in 0..<60 { md += "filler b \(i)\n\n" }
+        md += "# C\n\nend\n"
+        try await page.setMarkdown(md)
+        // Scroll so that B's text is at the top of the view.
+        try await page.js("window.scrollTo(0, __b2.heading('B').getBoundingClientRect().top + scrollY + 200);")
+        await b2Sleep(100)
+        try await page.outline(.titles1)
+        await b2Sleep(150)
+        let top = try await page.double("return __b2.heading('B').getBoundingClientRect().top;")
+        let y = try await page.double("return scrollY;")
+        #expect(top >= -1 && top < 120, "clause 2.7: expected B near the top of the view, its top is at \(top) (scrollY \(y))")
+        let notJumped = try await page.double("return scrollY;")
+        #expect(notJumped > 0, "clause 2.7: must not jump to the top of the document")
+    }
+
+    // clear-clause: outline-folding#2.7
+    @Test("outline-folding#2.7: a heading that would move above the view is scrolled to the top")
+    func scrollsHeadingIntoView() async throws {
+        let page = try await B2EditorPage.make()
+        var md = "# A\n\n"
+        for i in 0..<80 { md += "filler a \(i)\n\n" }
+        md += "# B\n\nend\n"
+        try await page.setMarkdown(md)
+        try await page.js("window.scrollTo(0, 1200);")
+        await b2Sleep(100)
+        try await page.outline(.titles1)
+        await b2Sleep(150)
+        let visible = try await page.bool("""
+            const r = __b2.heading('A').getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight;
+            """)
+        #expect(visible, "clause 2.7: A's heading must be in view once its section folded under the view")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: an outline command never changes the selection, the Markdown or writes, and works read-only")
+    func outlineIsViewOnly() async throws {
+        for editable in [true, false] {
+            let page = try await b2OpenD(editable: editable)
+            if editable { try await page.select(.caret("text a|1")) }
+            let selBefore = try await page.snapshot()
+            let md = try await page.fromDOM()
+            try await page.outline(.titles1)
+            let got = try await page.waitShape(b2DAllFolded)
+            #expect(got == b2DAllFolded, "clause 2.8 (editable \(editable)): the command must work; expected \(b2DAllFolded), got \(got)")
+            await b2Sleep(300)
+            #expect(page.sink.markdown.isEmpty, "clause 2.8 (editable \(editable)): must not write Markdown, got \(page.sink.markdown)")
+            let md2 = try await page.fromDOM()
+            #expect(md2 == md, "clause 2.8: the Markdown must not change; \(md.debugDescription) became \(md2.debugDescription)")
+            let selAfter = try await page.snapshot()
+            #expect(selAfter == selBefore, "clause 2.8 (editable \(editable)): the selection must not change; \(selBefore) became \(selAfter)")
+        }
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: an outline command doesn't take keyboard focus")
+    func outlineKeepsFocusElsewhere() async throws {
+        let page = try await b2OpenD()
+        try await page.js("""
+            const i = document.createElement('input'); i.id = 'b2-other'; document.body.appendChild(i); i.focus();
+            """)
+        try await page.outline(.titles1)
+        await b2Sleep(100)
+        let active = try await page.string("return document.activeElement && document.activeElement.id;")
+        #expect(active == "b2-other", "clause 2.8: the focus must stay where it was, active element is \(active.debugDescription)")
+    }
+
+    // clear-clause: outline-folding#2.1
+    @Test("outline-folding#2.1: the toolbar's Outline menu and its check mark", .disabled("BACKLOG: needs a UI scenario test; the contract gives no toolbar model, only FormattingState.outline"))
+    func outlineMenuToolbar() async throws {
+        // Scenario: choose Titles 1–3 in the Outline menu at the right edge of the toolbar; the menu shows
+        // "Titles 1–3" checked and only that one; the menu is absent for HTML pages; help text as in the clause.
+    }
+
+    // clear-clause: outline-folding#2.6
+    @Test("outline-folding#2.6: the Outline button is tinted while the outline isn't 0", .disabled("BACKLOG: needs a UI scenario test; the tint is a view detail"))
+    func outlineButtonTint() async throws {
+        // Scenario: Titles 1–3 → the Outline button has the accent tint; Show Everything → it hasn't.
+    }
+}
+
+@Suite("outline-folding: folding over edits, revealing, hidden content")
+@MainActor
+struct B2FoldingOverEditsTests {
+    // clear-clause: outline-folding#3.1
+    @Test("outline-folding#3.1: D after Collapse All, with a paragraph added at the end: A and B stay folded")
+    func addParagraph() async throws {
+        let page = try await b2OpenD()
+        try await page.command(.outline, "collapse")
+        _ = try await page.waitShape(b2DAllFolded)
+        try await page.setMarkdown(b2D + "\nadded\n")
+        let expected = "intro | A[folded] | (text a) | (A1) | (text a1) | (A1x) | (x) | B[folded] | (text b) | (added)"
+        let got = try await page.waitShape(expected)
+        #expect(got == expected, "clause 3.1: expected \(expected), got \(got)")
+    }
+
+    // clear-clause: outline-folding#3.1
+    @Test("outline-folding#3.1: renaming '# A' to '# A renamed' opens it; A1 stays folded")
+    func renameOpens() async throws {
+        let page = try await b2OpenD()
+        try await page.command(.outline, "collapse")
+        _ = try await page.waitShape(b2DAllFolded)
+        try await page.setMarkdown(b2D.replacingOccurrences(of: "# A\n", with: "# A renamed\n"))
+        let expected = "intro | A renamed | text a | A1[folded] | (text a1) | (A1x) | (x) | B[folded] | (text b)"
+        let got = try await page.waitShape(expected)
+        #expect(got == expected, "clause 3.1: expected \(expected), got \(got)")
+    }
+
+    // clear-clause: outline-folding#3.1
+    @Test("outline-folding#3.1: headings with the same level and text are matched by how many come before")
+    func duplicateHeadings() async throws {
+        let page = try await B2EditorPage.make()
+        let md = "# Same\n\none\n\n# Same\n\ntwo\n\n# Same\n\nthree\n"
+        try await page.setMarkdown(md)
+        _ = try await page.foldClick("Same")  // the first "Same"
+        let before = try await page.shape()
+        #expect(before == "Same[folded] | (one) | Same | two | Same | three", "test set-up: expected only the first Same folded, got \(before)")
+        try await page.setMarkdown(md + "\nmore\n")
+        let expected = "Same[folded] | (one) | Same | two | Same | three | more"
+        let after = try await page.waitShape(expected)
+        #expect(after == expected, "clause 3.1: the first 'Same' must stay folded and the others open; expected \(expected), got \(after)")
+    }
+
+    // clear-clause: outline-folding#3.1
+    @Test("outline-folding#3.1: fold states survive being shown again (generated fold patterns)")
+    func foldStatesSurvive() async throws {
+        let seed = b2Seed()
+        var rng = B2SplitMix64(seed: seed)
+        let page = try await B2EditorPage.make()
+        let md = "# H1\n\na\n\n## H2\n\nb\n\n# H3\n\nc\n\n## H4\n\nd\n\n# H5\n\ne\n"
+        for round in 0..<100 {
+            try await page.setMarkdown(md)
+            try await page.outline(.showEverything)
+            for h in ["H1", "H2", "H3", "H4", "H5"] where Bool.random(using: &rng) { _ = try await page.foldClick(h) }
+            let before = try await page.shape()
+            try await page.setMarkdown(md)
+            let after = try await page.shape()
+            #expect(after == before, "clause 3.1: showing the same text again must keep the folds; before \(before), after \(after) (seed \(seed), round \(round))")
+        }
+    }
+
+    // clear-clause: outline-folding#3.2
+    @Test("outline-folding#3.2: D with A1 folded, typing in 'text a' keeps A1 folded")
+    func typingKeepsFolds() async throws {
+        let page = try await b2OpenD()
+        _ = try await page.foldClick("A1")
+        try await page.select(.caret("text a|"))
+        try await page.type("Z")
+        let expected = "intro | A | text aZ | A1[folded] | (text a1) | (A1x) | (x) | B | text b"
+        let got = try await page.waitShape(expected)
+        #expect(got == expected, "clause 3.2: expected \(expected), got \(got)")
+    }
+
+    // clear-clause: outline-folding#3.2
+    @Test("outline-folding#3.2: D with A1 folded, turning 'intro' into a Title 2 makes a new, open section")
+    func newHeadingStartsOpen() async throws {
+        let page = try await b2OpenD()
+        _ = try await page.foldClick("A1")
+        try await page.select(.caret("in|tro"))
+        try await page.command(.block, "h2")
+        let expected = "intro | A | text a | A1[folded] | (text a1) | (A1x) | (x) | B | text b"
+        let got = try await page.waitShape(expected)
+        #expect(got == expected, "clause 3.2: expected \(expected), got \(got)")
+        let foldable = try await page.bool("return document.getElementById('editor').firstElementChild.classList.contains('md-foldable');")
+        #expect(foldable, "clause 3.2: the new heading must be a foldable section")
+    }
+
+    // clear-clause: outline-folding#3.2
+    @Test("outline-folding#3.2: typing in intro keeps the other folds")
+    func removeHeadingKeepsOthers() async throws {
+        let page = try await b2OpenD()
+        _ = try await page.foldClick("B")
+        _ = try await page.foldClick("A1")
+        try await page.select(.caret("in|tro"))
+        try await page.type("Z")
+        let expected = "inZtro | A | text a | A1[folded] | (text a1) | (A1x) | (x) | B[folded] | (text b)"
+        let got = try await page.waitShape(expected)
+        #expect(got == expected, "clause 3.2: expected \(expected), got \(got)")
+    }
+
+    // clear-clause: outline-folding#3.3
+    @Test("outline-folding#3.3: fold state is never written into the Markdown")
+    func foldNotInMarkdown() async throws {
+        let page = try await b2OpenD()
+        let plain = try await page.fromDOM()
+        try await page.command(.outline, "collapse")
+        let folded = try await page.fromDOM()
+        #expect(folded == plain, "clause 3.3: folding changed the Markdown from \(plain.debugDescription) to \(folded.debugDescription)")
+        #expect(!folded.contains("collapsed") && !folded.contains("md-"), "clause 3.3: no fold state may be in the text, got \(folded.debugDescription)")
+    }
+
+    // clear-clause: outline-folding#3.3
+    @Test("outline-folding#3.3: closing and reopening D (a new page) shows everything")
+    func reopenShowsEverything() async throws {
+        let first = try await b2OpenD()
+        try await first.command(.outline, "collapse")
+        _ = try await first.waitShape(b2DAllFolded)
+        let second = try await b2OpenD()
+        let got = try await second.shape()
+        #expect(got == b2DOpen, "clause 3.3: a reopened window shows everything; expected \(b2DOpen), got \(got)")
+        let o = second.sink.decodedStates.last?.outline ?? 0
+        #expect(o == 0, "clause 3.3: expected outline 0 in a new window, got \(o)")
+    }
+
+    // clear-clause: outline-folding#4.1
+    @Test("outline-folding#4.1: D at Title 1 Only, find revealing 'x' opens what hides it and reports -1")
+    func findReveals() async throws {
+        let page = try await b2OpenD()
+        try await page.outline(.titles1)
+        _ = try await page.waitShape(b2DAllFolded)
+        let result = try await page.string("return findSearch({query:'x', isRegex:false, matchCase:true, mode:'wholeWord'});")
+        #expect(result.contains("\"count\":1") || result.contains("\"count\": 1"), "test set-up: expected one whole-word match for x, got \(result)")
+        let expected = "intro | A | text a | A1 | text a1 | A1x | x | B[folded] | (text b)"
+        let got = try await page.waitShape(expected)
+        #expect(got == expected, "clause 4.1: expected \(expected), got \(got)")
+        let o = await page.outlineState(-1)
+        #expect(o == -1, "clause 4.1: expected outline -1 after revealing, got \(String(describing: o))")
+    }
+
+    // clear-clause: outline-folding#4.1
+    @Test("outline-folding#4.1: revealing a block opens only the headings that hide it")
+    func findRevealsOnlyHiders() async throws {
+        let page = try await b2OpenD()
+        try await page.command(.outline, "collapse")
+        _ = try await page.waitShape(b2DAllFolded)
+        _ = try await page.string("return findSearch({query:'text b', isRegex:false, matchCase:true, mode:'contains'});")
+        let expected = "intro | A[folded] | (text a) | (A1) | (text a1) | (A1x) | (x) | B | text b"
+        let got = try await page.waitShape(expected)
+        #expect(got == expected, "clause 4.1: expected \(expected), got \(got)")
+    }
+
+    // clear-clause: outline-folding#4.2
+    @Test("outline-folding#4.2: deleting a selection from 'text a' to 'B' with A1 folded removes the hidden blocks too, and undo restores them")
+    func deleteAcrossFolded() async throws {
+        let page = try await b2OpenD()
+        _ = try await page.foldClick("A1")
+        let original = try await page.fromDOM()
+        try await page.select(.span("|text a", "|B"))
+        try await page.key("Delete")
+        let after = try await page.fromDOM()
+        for gone in ["A1", "text a1", "A1x"] {
+            #expect(!after.contains(gone), "clause 4.2: '\(gone)' hidden in the folded section must be deleted too, got \(after.debugDescription)")
+        }
+        #expect(!after.split(separator: "\n").contains("x"), "clause 4.2: the hidden paragraph 'x' must be deleted, got \(after.debugDescription)")
+        #expect(after.contains("B") && after.contains("text b") && after.contains("intro"), "clause 4.2: text outside the selection stays, got \(after.debugDescription)")
+        let undone = try await page.bool("return document.execCommand('undo');")
+        let restored = try await page.fromDOM()
+        #expect(undone && restored == original, "clause 4.2: undo must bring the blocks back; expected \(original.debugDescription), got \(restored.debugDescription)")
+    }
+
+    // clear-clause: outline-folding#4.2
+    @Test("outline-folding#4.2: folded blocks stay in the document (the Markdown holds them)")
+    func foldedBlocksStay() async throws {
+        let page = try await b2OpenD()
+        let plain = try await page.fromDOM()
+        try await page.command(.outline, "collapse")
+        let count = try await page.double("return document.getElementById('editor').children.length;")
+        #expect(count == 9, "clause 4.2: all 9 top-level blocks of D must stay in the document, got \(count)")
+        let after = try await page.fromDOM()
+        #expect(after == plain, "clause 4.2: hidden blocks must stay in the Markdown")
+    }
+}
