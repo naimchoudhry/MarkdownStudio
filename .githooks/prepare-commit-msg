@@ -1,0 +1,10 @@
+#!/bin/sh
+# Trailers come from this checkout's settings, never from the model.
+# Enable with: git config core.hooksPath .githooks
+case "$2" in merge|squash) exit 0 ;; esac
+role=$(git config clear.role || echo person)
+tool=$(git config clear.tool || echo none)
+model=$(git config clear.model || echo none)
+git interpret-trailers --in-place --if-exists replace \
+  --trailer "Role: $role" --trailer "Tool: $tool" --trailer "Model: $model" \
+  --trailer "Session: ${CLEAR_SESSION:-none}" "$1"

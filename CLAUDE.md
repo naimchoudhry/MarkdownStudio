@@ -1,5 +1,7 @@
 # Markdown Studio
 
+For any work in this repository, follow clear/rules.md. Run clear/bin/clear status before relying on a spec.
+
 ## Keep the docs in step with the app
 
 Every user-visible change (new feature, changed behaviour, new shortcut, notable fix) must update all of these in the same change, before it's reported as done:
