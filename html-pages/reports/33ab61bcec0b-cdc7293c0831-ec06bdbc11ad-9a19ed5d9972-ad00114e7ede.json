@@ -2,9 +2,9 @@
   "spec": "html-pages",
   "tier": 2,
   "clear": "1.2",
-  "written_at": "2026-12-01T22:05:19Z",
+  "written_at": "2026-12-01T23:27:44Z",
   "written_by": "clear/bin/clear report (local, unsigned)",
-  "head": "c52f66c0146c5f22e84c0c779f328596d09199c9",
+  "head": "a27fbcaabc14cba80d80134f4555c53e2e4d08d6",
   "fingerprints": {
     "spec": "33ab61bcec0b",
     "contract": "cdc7293c0831",
@@ -12,7 +12,7 @@
     "units": "9a19ed5d9972",
     "environment": "ad00114e7ede"
   },
-  "seed": 81561319992241,
+  "seed": 10135864354713,
   "clauses": [
     {
       "id": "1.1",
