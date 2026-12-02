@@ -112,13 +112,14 @@ source folder is deleted and `CLAUDE.md` points at `units/help/src/` (delta PROC
 - No CI. `clear/bin/clear` runs every check locally; reports in `clear-records` are unsigned.
 - Twice an agent wrote role settings into the shared git config; I removed them and `rules.md` now requires
   `--worktree`. Some agent commits carry a duplicate trailer block as a result (cosmetic).
-- The first skeleton commit tracked 156 MB of `units/.build`. It's untracked now but still in local history:
-  strip it before anything is pushed.
+- The first skeleton commit tracked 156 MB of `units/.build`. On 2026-12-02 the history of every `clear-rewrite*`
+  branch was rewritten without it, with your approval. The same rewrite relabelled one builder commit whose trailer
+  wrongly said auditor, and split the 2.0 docs commit into a builder part and a README part, so `check-pr` passes
+  all five checks. The old refs are kept under `refs/backup/pre-rewrite/` until you say they can go.
 
 ## What's left before merging
 
 1. New README screenshots of 2.0 (light and dark, demo documents only), taken with the release build per
    `CLAUDE.md`. The visual check itself is done.
-2. Rewrite the branch history to drop the 156 MB build output from the first skeleton commit.
-3. Merge `clear-rewrite` into `develop` (only with your approval), then a release build per `CLAUDE.md` if you want
+2. Merge `clear-rewrite` into `develop` (only with your approval), then a release build per `CLAUDE.md` if you want
    one.
