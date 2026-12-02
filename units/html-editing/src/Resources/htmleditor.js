@@ -1,4 +1,4 @@
-// clear-implements: html-pages#1.3, html-pages#1.4, html-pages#2.1, html-pages#2.2, html-pages#2.3, html-pages#2.4, html-pages#2.5, html-pages#2.6, html-pages#2.7, html-pages#2.8, html-pages#2.9, html-pages#3.2
+// clear-implements: html-pages#1.3, html-pages#1.4, html-pages#2.1, html-pages#2.2, html-pages#2.3, html-pages#2.4, html-pages#2.5, html-pages#2.6, html-pages#2.7, html-pages#2.8, html-pages#2.9, html-pages#2.10, html-pages#3.2
 // clear-implements: html-pages#4.1, html-pages#4.2, html-pages#4.3, html-pages#5.2, html-pages#5.3, html-pages#5.4, html-pages#5.5, html-pages#5.6, html-pages#5.7, local-files#3.3, web-content-safety#1.3
 // clear-implements: find-replace#9.1, find-replace#9.2, find-replace#9.3, find-replace#9.4, find-replace#9.5, find-replace#9.6, find-replace#9.7, find-replace#9.9, find-replace#10.1, find-replace#10.2, find-replace#10.4, find-replace#10.5
 // clear-implements: find-replace#11.1, find-replace#11.3, find-replace#11.5, find-replace#11.6, find-replace#11.7, find-replace#11.8, find-replace#12.2
@@ -11,10 +11,14 @@
 //
 // How: the source is tokenized with the position of every element. Each element in the page is matched to the
 // tag it came from. Edits are tracked with a MutationObserver; the smallest element around an edit has its
-// content written again, reusing the original source for every part that didn't change.
+// content written again, reusing the original source for every part that didn't change. Where tags overlap instead
+// of nesting (`<b><p>x</b>y</p>`), the browser repairs the page so its elements no longer match the source; there,
+// only the source of the text and elements that changed is replaced, found by each text node's own place in it.
 
 (() => {
   const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes', 'template']);
+  // Raw text elements whose content is one text node in the page.
+  const RAW_TEXT_NODE = new Set(['style', 'textarea', 'title', 'xmp']);
   const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr', 'keygen']);
   // Elements the browser adds when the source leaves them out.
   const IMPLIED = new Set(['html', 'head', 'body', 'tbody', 'colgroup']);
@@ -45,6 +49,13 @@
     const roots = [];
     const all = [];
     const stack = [];
+    const texts = []; // runs of text and comments between the tags, as the page's text and comment nodes come from
+    let textFrom = 0;
+    let strayEndTags = false;
+    const addText = to => {
+      if (to > textFrom) texts.push({ start: textFrom, end: to });
+      textFrom = to;
+    };
     const top = () => stack[stack.length - 1]?.name;
     // Ends the elements from `k` up, where something else starts at `at` (their end tags were left out).
     const closeFrom = (k, at) => {
@@ -93,16 +104,23 @@
       if (src.startsWith('<!--', lt)) {
         const e = src.indexOf('-->', lt + 4);
         i = e < 0 ? n : e + 3;
+        addText(lt);
+        texts.push({ start: lt, end: i, comment: src.slice(lt + 4, e < 0 ? n : e) });
+        textFrom = i;
         continue;
       }
       if (src.startsWith('<![CDATA[', lt) && stack[stack.length - 1]?.foreign) {
         const e = src.indexOf(']]>', lt);
         i = e < 0 ? n : e + 3;
+        addText(lt);
+        textFrom = i;
         continue;
       }
       if (next === 33 || next === 63) { // <!DOCTYPE …> or <?…>
         const e = src.indexOf('>', lt + 2);
         i = e < 0 ? n : e + 1;
+        addText(lt);
+        textFrom = i;
         continue;
       }
       if (next === 47) { // end tag
@@ -119,8 +137,11 @@
           el.contentEnd = lt;
           el.end = end;
           el.explicitEnd = true;
+        } else {
+          strayEndTags = true;
         }
-        i = end;
+        addText(lt);
+        i = textFrom = end;
         continue;
       }
       if (!((next >= 65 && next <= 90) || (next >= 97 && next <= 122))) { i = lt + 1; continue; }
@@ -147,6 +168,8 @@
         j++;
       }
       const inForeign = !!stack[stack.length - 1]?.foreign;
+      addText(lt);
+      textFrom = j;
       if (!inForeign) closeImplicitly(name, lt);
       const parent = stack[stack.length - 1] ?? null;
       const el = {
@@ -170,16 +193,22 @@
           el.end = i = gt < 0 ? n : gt + 1;
           el.explicitEnd = true;
         }
+        // Scripts are left out of the page, and templates and frames keep their content elsewhere.
+        if (RAW_TEXT_NODE.has(name)) texts.push({ start: j, end: el.contentEnd, raw: name !== 'title' && name !== 'textarea' });
+        textFrom = i;
         continue;
       }
       if (!el.foreign && name === 'plaintext') {
         el.contentEnd = el.end = i = n;
+        texts.push({ start: j, end: n, raw: true });
+        textFrom = n;
         continue;
       }
       stack.push(el);
     }
     closeFrom(0, n);
-    return { roots, all };
+    addText(n);
+    return { roots, all, texts, strayEndTags };
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -196,6 +225,9 @@
   let lineStarts = [0];
   let anchors = []; // block elements with their source lines, for linked scrolling
   let anchorCache = null;
+  let misnested = false; // the page's elements don't match its tags everywhere (tags overlap, or end tags are stray)
+  let rangeOf = new WeakMap(); // text and comment node → where it is in the source
+  let clean = new WeakSet(); // elements whose source, start tag to end, holds exactly what they hold on the page
 
   const isElement = node => node?.nodeType === Node.ELEMENT_NODE;
   const isImplied = node => isElement(node) && !tokOf.has(node) && IMPLIED.has(node.localName);
@@ -225,12 +257,15 @@
     source = src;
     lineStarts = [0];
     for (let k = src.indexOf('\n'); k >= 0; k = src.indexOf('\n', k + 1)) lineStarts.push(k + 1);
-    const { roots, all } = tokenize(src);
+    const { roots, all, texts, strayEndTags } = tokenize(src);
     tokOf = new WeakMap();
     safe = new WeakSet();
     kidsAtMap = new WeakMap();
     attrsAtMap = new WeakMap();
     dirty = new WeakSet();
+    rangeOf = new WeakMap();
+    clean = new WeakSet();
+    misnested = strayEndTags;
     rootToken = { children: roots, contentStart: 0, contentEnd: src.length, start: 0, end: src.length };
 
     // Elements appear in the same order as their start tags, apart from those the browser adds or moves.
@@ -247,6 +282,8 @@
         tokOf.set(el, all[k]);
         mapped.push(el);
         t = k + 1;
+      } else if (!IMPLIED.has(name)) {
+        misnested = true; // an element the browser made, such as the copy of a <b> it closed and opened again
       }
     }
 
@@ -266,6 +303,7 @@
       check(el, tokOf.get(el));
       attrsAtMap.set(el, attributesText(el));
     }
+    if (misnested) mapMisnested(texts);
 
     anchors = mapped
       .filter(el => BLOCK.has(el.localName) && document.body?.contains(el))
@@ -385,6 +423,192 @@
   }
 
   // -------------------------------------------------------------------------------------------------------------
+  // Pages with misnested tags: the browser closes, reopens or copies elements to repair overlapping tags, so its
+  // elements no longer match the source's. Each text and comment node is matched to the run of source it came from
+  // instead, and an edit replaces only the source of the nodes that changed (html-pages#2.10).
+  // -------------------------------------------------------------------------------------------------------------
+
+  const decoder = document.createElement('textarea');
+
+  // The text a run of source makes, with its entities and line endings as the browser reads them.
+  function runText(run) {
+    if (run.text === undefined) {
+      const text = source.slice(run.start, run.end);
+      if (run.raw || !/[&\r]/.test(text)) {
+        run.text = text.replace(/\r\n?/g, '\n');
+      } else {
+        decoder.innerHTML = text;
+        run.text = decoder.value;
+      }
+    }
+    return run.text;
+  }
+
+  function matchRun(node, run) {
+    if (node.nodeType === Node.COMMENT_NODE) return run.comment === node.data ? { start: run.start, end: run.end } : null;
+    if (run.comment !== undefined) return null;
+    const text = runText(run);
+    if (text === node.data) return { start: run.start, end: run.end };
+    // The line break straight after <pre> or <textarea> isn't part of the page.
+    if (text.startsWith('\n') && text.slice(1) === node.data && source[run.start] === '\n') return { start: run.start + 1, end: run.end };
+    return null;
+  }
+
+  function mapMisnested(texts) {
+    // Text and comments appear in the same order as in the source, apart from runs the browser drops or joins.
+    let r = 0;
+    const walker = document.createTreeWalker(document, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_COMMENT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (let k = r; k < Math.min(texts.length, r + 16); k++) {
+        const range = matchRun(node, texts[k]);
+        if (range) {
+          rangeOf.set(node, range);
+          r = k + 1;
+          break;
+        }
+      }
+    }
+    // An element is clean when its children match its tag's and each is clean or its text lies within it.
+    const isClean = el => {
+      const token = tokOf.get(el);
+      if (!token || !safe.has(el)) return false;
+      return effectiveChildren(el).every(kid => {
+        if (isElement(kid)) return clean.has(kid);
+        const range = rangeOf.get(kid);
+        return range ? range.start >= token.contentStart && range.end <= token.contentEnd : !kid.data;
+      });
+    };
+    const elements = [];
+    const all = document.createTreeWalker(document, NodeFilter.SHOW_ELEMENT);
+    for (let el = all.nextNode(); el; el = all.nextNode()) {
+      elements.push(el);
+      if (!kidsAtMap.has(el)) kidsAtMap.set(el, effectiveChildren(el));
+    }
+    for (const el of elements.reverse()) if (isClean(el)) clean.add(el);
+  }
+
+  // Where a node's source was when the page was last matched to it, if it can be written back from there.
+  function sourceRange(node) {
+    if (isElement(node)) {
+      const token = tokOf.get(node);
+      return token && clean.has(node) ? { start: token.start, end: token.end } : null;
+    }
+    return rangeOf.get(node) ?? null;
+  }
+
+  // A node's source, reusing what was written for it and for each part of it that didn't change.
+  function sourceOf(node) {
+    const range = sourceRange(node);
+    if (range && !dirty.has(node)) return source.slice(range.start, range.end);
+    if (!isElement(node)) return serialize(node);
+    if (isImplied(node)) return effectiveChildren(node).map(sourceOf).join('');
+    const open = startTag(node);
+    if (VOID.has(node.localName)) return open;
+    return open + [...node.childNodes].map(sourceOf).join('') + `</${node.localName}>`;
+  }
+
+  // The source to replace for the changes to one element's (or the document's) children: from the first to the last
+  // child that changed, written again from the children now in their place.
+  function childrenEdit(parent) {
+    // WebKit removes white space it finds insignificant next to typed text; its source stays.
+    const blank = node => node.nodeType === Node.TEXT_NODE && /^[ \t\n\r\f]*$/.test(node.data);
+    const before = kidsAtMap.get(parent)?.filter(node => !(blank(node) && node.parentNode !== parent));
+    if (!before) return null;
+    const after = effectiveChildren(parent);
+    const same = (a, b) => a === b && (isElement(a) || !dirty.has(a));
+    let p = 0;
+    while (p < before.length && p < after.length && same(before[p], after[p])) p++;
+    let s = 0;
+    while (s < before.length - p && s < after.length - p && same(before[before.length - 1 - s], after[after.length - 1 - s])) s++;
+    const removed = before.slice(p, before.length - s);
+    const added = after.slice(p, after.length - s);
+    if (!removed.length && !added.length) return { from: 0, to: 0, text: '', added, none: true };
+
+    let from;
+    let to;
+    let text = '';
+    if (removed.length) {
+      const ranges = removed.map(sourceRange);
+      if (ranges.some((range, k) => !range || (k > 0 && range.start < ranges[k - 1].end))) return null;
+      from = ranges[0].start;
+      to = ranges[ranges.length - 1].end;
+    } else {
+      // Only added: after the child before them, or before the one after them.
+      const previous = p > 0 ? before[p - 1] : null;
+      const following = s > 0 ? before[before.length - s] : null;
+      const at = (previous && sourceRange(previous)) ?? null;
+      const next = !at && following ? sourceRange(following) : null;
+      if (!at && !next) return null;
+      from = to = at ? at.end : next.start;
+      // New blocks go on their own line, indented like the block before them.
+      let lastWasBlock = !!at && isBlock(previous);
+      const indent = indentAt(at ? at.start : next.start);
+      for (const node of added) {
+        if (isBlock(node) && lastWasBlock) text += '\n' + indent;
+        text += sourceOf(node);
+        lastWasBlock = isBlock(node);
+      }
+      if (next && lastWasBlock && isBlock(following)) text += '\n' + indent;
+      return { from, to, text, added };
+    }
+    text = added.map(sourceOf).join('');
+    return { from, to, text, added };
+  }
+
+  // The new source after `records`, changing only what they changed, or null when that can't be found exactly.
+  function misnestedResult(records) {
+    const parents = new Set();
+    const tags = new Set();
+    for (const record of records) {
+      if (record.type === 'characterData') parents.add(record.target.parentNode);
+      else if (record.type === 'childList') parents.add(record.target);
+      else if (clean.has(record.target)) tags.add(record.target);
+      else if (kidsAtMap.has(record.target)) return null; // a tag the page doesn't match closely enough
+    }
+    const edits = [];
+    const written = new Set();
+    const unknown = [];
+    for (const parent of parents) {
+      if (!parent || !(parent === document || parent.isConnected)) continue;
+      if (!kidsAtMap.has(parent)) { unknown.push(parent); continue; }
+      const edit = childrenEdit(parent);
+      if (!edit) return null;
+      edit.parent = parent;
+      for (const node of edit.added) written.add(node);
+      if (!edit.none) edits.push(edit);
+    }
+    for (const el of tags) {
+      if (!el.isConnected) continue;
+      const token = tokOf.get(el);
+      edits.push({ from: token.start, to: token.contentStart, text: startTag(el), parent: el });
+    }
+    // Changes inside nodes written again are already in their source.
+    const inWritten = node => {
+      for (let n = node; n; n = n.parentNode) if (written.has(n)) return true;
+      return false;
+    };
+    if (unknown.some(parent => !inWritten(parent))) return null;
+    const kept = edits.filter(edit => !inWritten(edit.parent)).sort((a, b) => b.from - a.from || b.to - a.to);
+    let result = source;
+    let limit = Infinity;
+    for (const { from, to, text } of kept) {
+      if (to > limit) return null;
+      result = result.slice(0, from) + text + result.slice(to);
+      limit = from;
+    }
+    return showsPageText(result) ? result : null;
+  }
+
+  // Whether `src` shows the page's text as it is now, checking the source found for the changes. (Not its elements
+  // or white space: how the browser repairs overlapping tags depends on the text around them, white space WebKit
+  // drops stays in the source, and new blocks get line breaks.)
+  function showsPageText(src) {
+    const parsed = new DOMParser().parseFromString(withoutScripts(src), 'text/html');
+    const text = node => (node?.textContent ?? '').replace(/[ \t\n\r\f]+/g, '');
+    return text(parsed.head) === text(document.head) && text(parsed.body) === text(document.body);
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
   // Tracking edits and sending the new source to the app
   // -------------------------------------------------------------------------------------------------------------
 
@@ -432,6 +656,14 @@
         markDirty(record.target);
         starts.push(record.type === 'attributes' ? record.target.parentNode : record.target);
       }
+    }
+
+    const repaired = misnested ? misnestedResult(records) : null;
+    if (repaired !== null) {
+      if (repaired === source) return;
+      map(repaired);
+      send('markdown', repaired);
+      return;
     }
 
     let roots = [];

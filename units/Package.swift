@@ -33,6 +33,7 @@ let package = Package(
     .target(name: "HTMLEditingContract", dependencies: ["FindReplaceContract", "LinkedScrollingContract"], path: "html-editing/contract", swiftSettings: settings),
     .target(name: "HTMLEditing", dependencies: ["HTMLEditingContract", "FindReplaceContract", "LinkedScrollingContract"], path: "html-editing/src", resources: [.process("Resources")], swiftSettings: settings),
     .testTarget(name: "HTMLEditingAudit", dependencies: ["HTMLEditingContract", "HTMLEditing", "FindReplaceContract", "LinkedScrollingContract"], path: "html-editing/tests/audit", swiftSettings: settings),
+    .testTarget(name: "HTMLEditingUnitTests", dependencies: ["HTMLEditingContract", "HTMLEditing"], path: "html-editing/tests/unit", swiftSettings: settings),
     .target(name: "FindReplaceContract", dependencies: [], path: "find-replace/contract", swiftSettings: settings),
     .target(name: "FindReplace", dependencies: ["FindReplaceContract"], path: "find-replace/src", swiftSettings: settings),
     .testTarget(name: "FindReplaceAudit", dependencies: ["FindReplaceContract", "FindReplace"], path: "find-replace/tests/audit", swiftSettings: settings),
