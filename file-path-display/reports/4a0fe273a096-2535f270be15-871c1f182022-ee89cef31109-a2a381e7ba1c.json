@@ -1,0 +1,120 @@
+{
+  "spec": "file-path-display",
+  "tier": 3,
+  "clear": "1.2",
+  "written_at": "2026-12-02T07:51:11Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "fddc9cde5fabe711c944a6b93b6da99ab54cd387",
+  "fingerprints": {
+    "spec": "4a0fe273a096",
+    "contract": "2535f270be15",
+    "evidence": "871c1f182022",
+    "units": "ee89cef31109",
+    "environment": "a2a381e7ba1c"
+  },
+  "seed": 58346952541013,
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": "3 tests for 4 lines"
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "2.4",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 4,
+      "notes": "disabled: BACKLOG"
+    },
+    {
+      "id": "2.5",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "disabled: BACKLOG"
+    },
+    {
+      "id": "2.6",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "disabled: BACKLOG"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "4.2",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "disabled: BACKLOG"
+    },
+    {
+      "id": "4.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "4.4",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    }
+  ],
+  "findings": [
+    "clear-rewrite-b1.md"
+  ],
+  "verdict": "PASS \u00b7 BACKLOG \u00d74"
+}
