@@ -1,4 +1,5 @@
 // clear-implements: view-options#1.1, view-options#2.5, view-options#2.6, view-options#3.4, view-options#4.3, view-options#4.4, view-options#4.5
+import AppKit
 import SwiftUI
 import ViewOptionsContract
 
@@ -22,21 +23,53 @@ struct ZoomButtons: View {
 }
 
 /// View menu: Zoom In, Zoom Out and Actual Size, always enabled (at a limit they leave the zoom as it is).
+/// Zoom In also answers ⌘=, which has no menu item of its own.
 struct ZoomMenuItems: View {
     let zoom: any ViewZoomControlling
+    /// Kept for as long as the menu, so the alternate keys work with or without a window open.
+    @State private var alternateKeys: ZoomAlternateKeys
+
+    init(zoom: any ViewZoomControlling) {
+        self.zoom = zoom
+        _alternateKeys = State(initialValue: ZoomAlternateKeys(zoom: zoom))
+    }
 
     var body: some View {
         ForEach(ZoomCommand.allCases, id: \.self) { command in
-            Button(command.title) { perform(command) }
+            Button(command.title) { zoom.perform(command) }
                 .keyboardShortcut(KeyEquivalent(command.keyEquivalent))
         }
     }
+}
 
-    private func perform(_ command: ZoomCommand) {
+/// Performs a zoom command for its `alternateKeyEquivalent` with ⌘. A menu item can have only one key, and
+/// SwiftUI leaves hidden menu items out altogether, so these keys are caught before the menu sees them.
+final class ZoomAlternateKeys {
+    private var monitor: Any?
+
+    init(zoom: any ViewZoomControlling) {
+        let commands = ZoomCommand.allCases.compactMap { command in
+            command.alternateKeyEquivalent.map { (key: String($0), command: command) }
+        }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak zoom] event in
+            guard let zoom, event.modifierFlags.intersection([.command, .option, .control]) == .command,
+                  let match = commands.first(where: { $0.key == event.charactersIgnoringModifiers }) else { return event }
+            zoom.perform(match.command)
+            return nil
+        }
+    }
+
+    isolated deinit {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+    }
+}
+
+extension ViewZoomControlling {
+    func perform(_ command: ZoomCommand) {
         switch command {
-        case .zoomIn: zoom.zoomIn()
-        case .zoomOut: zoom.zoomOut()
-        case .actualSize: zoom.actualSize()
+        case .zoomIn: zoomIn()
+        case .zoomOut: zoomOut()
+        case .actualSize: actualSize()
         }
     }
 }
@@ -47,10 +80,7 @@ public enum ViewOptionsUnit: ViewOptionsEntryPoint {
     }
 
     public static func makePinchToZoom(zoom: any ViewZoomControlling) -> any PinchToZooming {
-        // The settled zoom is stored through the app's `ViewZoom`, made by `makeZoom`.
-        PinchToZoom(zoom: zoom) { settled in
-            (zoom as? ViewZoom)?.set(settled)
-        }
+        PinchToZoom(zoom: zoom)
     }
 
     public static func makeAppearance(defaults: UserDefaults, apply: @escaping (AppAppearance) -> Void) -> any AppAppearanceControlling {

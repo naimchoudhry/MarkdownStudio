@@ -46,21 +46,33 @@ content types, Info.plist document types) is in `units/document-files/contract/D
   - Must not: open an empty document in its place.
   - Example: `decodeText(nil)` → throws `.noFileContents`.
   - Decided: 2026-12-01. Adopted from release 1.7.
-- [1.5] WHEN a file starts with the UTF-8 byte order mark (`EF BB BF`), THE Document_Files SHALL drop the mark
-  from the document's text (today's behaviour; see Open questions in `deltas/adopt.md`).
-  - Must not: refuse the file.
-  - Example: bytes `EF BB BF 61` → text "a".
+- [1.5] WHEN a file starts with the UTF-8 byte order mark (`EF BB BF`), THE Document_Files SHALL leave the mark
+  out of the document's text and remember that the file had it (`DecodedDocumentText.hasByteOrderMark` from
+  `decodeFile`), so that saving writes it back (2.4). Only the one leading mark is the byte order mark; anything
+  after it is text (1.1).
+  - Must not: refuse the file; show the mark in the document's text.
+  - Example: bytes `EF BB BF 61` → text "a", `hasByteOrderMark` true; `decodeText` gives "a" too.
+  - Example: bytes `61` → text "a", `hasByteOrderMark` false.
+  - Example: bytes `EF BB BF` → text "", `hasByteOrderMark` true, and the document opens.
+  - Example: bytes `EF BB BF EF BB BF 61` → text "\u{FEFF}a" (the second mark is a character of the text),
+    `hasByteOrderMark` true.
   - Decided: 2026-12-01. Adopted from release 1.7.
+  - Decided: 2026-12-02. The mark is kept: the text never shows it, but the document remembers it so that the file
+    is saved back as it was (2.4); release 1.7 lost it on the first save (delta REV-2).
 
 ### Requirement 2: Saving files
 
 - [2.1] WHEN a document is saved, THE Document_Files SHALL write its text as UTF-8 bytes, exactly, with nothing
-  added.
-  - Must not: add a byte order mark, change line endings, or add a final newline.
+  added but the byte order mark that 2.4 puts back.
+  - Must not: add a byte order mark to a document that 2.4 doesn't cover, change line endings, or add a final
+    newline.
   - Example: "a\r\nb" → bytes `61 0D 0A 62`.
   - Example: "" → 0 bytes.
   - Example: for any text that doesn't start with U+FEFF, `decodeText(encodeText(text)) == text`.
+  - Example: `encodeText("a\r\nb", byteOrderMark: false)` → `61 0D 0A 62`, the same bytes as `encodeText("a\r\nb")`.
   - Decided: 2026-12-01. Adopted from release 1.7.
+  - Decided: 2026-12-02. The only thing ever added is the byte order mark of a file that had one (2.4)
+    (delta REV-2).
 - [2.2] WHEN a document opened from a file is saved, THE Document_Files SHALL save it back to the same file name
   and type.
   - Must not: change its extension (to `.md` or `.txt`) or its contents' type.
@@ -72,6 +84,19 @@ content types, Info.plist document types) is in `units/document-files/contract/D
   - Must not: offer any other type for a new document.
   - Example: a new document saved with the name "Notes" and the default type → `Notes.md`.
   - Decided: 2026-12-01. Adopted from release 1.7.
+- [2.4] WHEN a document read from a file that started with the UTF-8 byte order mark (1.5) is saved, THE
+  Document_Files SHALL write the mark (`EF BB BF`, `DocumentTextEncoding.byteOrderMark`) and then the text's UTF-8
+  bytes (`encodeText(_:byteOrderMark:)` with true); a document read from a file without the mark, and a new
+  document, SHALL be saved without one.
+  - Must not: drop the mark on save, write it twice, or give the mark to a file that didn't have it.
+  - Example: a file `EF BB BF 61` opened, "b" typed at the end, saved → bytes `EF BB BF 61 62`.
+  - Example: a file `61` opened, saved → bytes `61`. A new document "x" saved → bytes `78`.
+  - Example: `encodeText("a", byteOrderMark: true)` → `EF BB BF 61`; `encodeText("", byteOrderMark: true)` →
+    `EF BB BF`.
+  - Example: for any bytes `d` that `decodeFile` accepts, with result `r`,
+    `encodeText(r.text, byteOrderMark: r.hasByteOrderMark) == d`.
+  - Decided: 2026-12-02. A file is saved back with or without its byte order mark, as it was opened, so files are
+    saved back exactly as they were (delta REV-2).
 
 ### Requirement 3: Files the app opens
 
@@ -219,6 +244,15 @@ content types, Info.plist document types) is in `units/document-files/contract/D
   - Example: front tab unchanged since opening, ⌥⌘Z → a beep, outcome `.unavailable`, no sheet.
   - Example: status bar hidden, front tab changed, ⌥⌘Z → the confirmation of 5.3.
   - Decided: 2026-12-01. Adopted from release 1.7.
+- [5.5] WHEN Revert to Last Opened asks for confirmation (5.3) and the tab has no window, THE app SHALL ask with an
+  application-modal alert instead of a sheet, with the same message, text and buttons, and act on the answer as
+  5.3 says.
+  - Must not: revert without asking, or treat the missing window as Cancel without asking.
+  - Example: opened "a", current "abc", the tab's window gone (the host has no window), Revert to Last Opened → an
+    application-modal alert "Revert to the version you opened?" with Revert and Cancel; Revert → text "a",
+    outcome `.reverted`; Cancel → text "abc", outcome `.cancelled`.
+  - Decided: 2026-12-02. Adopted from the rebuild (backward-check flag): with no window to hold a sheet, the
+    confirmation is still shown, as an app-modal alert (delta REV-2).
 
 ### Requirement 6: Revert to Last Saved and Browse All Versions
 

@@ -202,6 +202,104 @@ func percentageProperty() {
     }
 }
 
+// MARK: - 1.5 setZoom
+
+// clear-clause: view-options#1.5
+@Test("view-options#1.5: setZoom(1.23) gives zoom 1.23, \"ViewZoom\" 1.23 and \"123%\"")
+func setZoomStoresAsGiven() {
+    withSuite { defaults in
+        let zoom = makeZoom(defaults, storing: 1.0)
+        zoom.setZoom(1.23)
+        #expect(zoom.zoom == 1.23, "clause 1.5: expected zoom 1.23, got \(zoom.zoom)")
+        #expect(storedZoom(defaults) == 1.23, "clause 1.5: expected 1.23 stored, got \(String(describing: storedZoom(defaults)))")
+        #expect(zoom.percentageText() == "123%", "clause 1.5: expected 123%, got \(zoom.percentageText())")
+        #expect(Unit.makeZoom(defaults: defaults).zoom == 1.23, "clause 1.1: another controller expected 1.23")
+    }
+}
+
+// clear-clause: view-options#1.5
+@Test("view-options#1.5: setZoom clamps: 5 to 3.0, 0.5 to 0.7, 0 to 0.7, -1 to 0.7, infinity to 3.0")
+func setZoomClampExamples() {
+    for (given, expected) in [(5.0, 3.0), (0.5, 0.7), (0.0, 0.7), (-1.0, 0.7), (Double.infinity, 3.0), (-Double.infinity, 0.7)] {
+        withSuite { defaults in
+            let zoom = makeZoom(defaults, storing: 1.0)
+            zoom.setZoom(given)
+            #expect(zoom.zoom == expected, "clause 1.5: setZoom(\(given)) expected \(expected), got \(zoom.zoom)")
+            #expect(storedZoom(defaults) == expected, "clause 1.5: setZoom(\(given)) expected \(expected) stored, got \(String(describing: storedZoom(defaults)))")
+        }
+    }
+}
+
+// clear-clause: view-options#1.5
+@Test("view-options#1.5: setZoom(0.7) gives 0.7 and setZoom(3.0) gives 3.0, exactly at the limits")
+func setZoomAtLimits() {
+    for value in [0.7, 3.0] {
+        withSuite { defaults in
+            let zoom = makeZoom(defaults, storing: 1.0)
+            zoom.setZoom(value)
+            #expect(zoom.zoom == value, "clause 1.5: setZoom(\(value)) expected \(value), got \(zoom.zoom)")
+            #expect(storedZoom(defaults) == value, "clause 1.5: setZoom(\(value)) expected \(value) stored, got \(String(describing: storedZoom(defaults)))")
+        }
+    }
+}
+
+// clear-clause: view-options#1.5
+@Test("view-options#1.5: setZoom(.nan) leaves the zoom (1.5) and the stored value unchanged")
+func setZoomNaNUnchanged() {
+    withSuite { defaults in
+        let zoom = makeZoom(defaults, storing: 1.5)
+        zoom.setZoom(.nan)
+        #expect(zoom.zoom == 1.5, "clause 1.5: expected 1.5 after setZoom(.nan), got \(zoom.zoom)")
+        #expect(storedZoom(defaults) == 1.5, "clause 1.5: expected 1.5 stored, got \(String(describing: storedZoom(defaults)))")
+    }
+    withSuite { defaults in
+        let zoom = makeZoom(defaults)
+        zoom.setZoom(.nan)
+        #expect(zoom.zoom == 1.0, "clause 1.5: expected 1.0 with nothing stored, got \(zoom.zoom)")
+        #expect(defaults.object(forKey: "ViewZoom") == nil, "clause 1.5: expected nothing stored after setZoom(.nan), got \(String(describing: defaults.object(forKey: "ViewZoom")))")
+    }
+}
+
+// clear-clause: view-options#1.5
+@Test("view-options#1.5: setZoom(1.13) then Zoom In gives 1.25 (stepping from the stored value)")
+func setZoomThenZoomIn() {
+    withSuite { defaults in
+        let zoom = makeZoom(defaults, storing: 1.0)
+        zoom.setZoom(1.13)
+        #expect(zoom.zoom == 1.13, "clause 1.5: expected 1.13 (not moved to a level), got \(zoom.zoom)")
+        zoom.zoomIn()
+        #expect(zoom.zoom == 1.25, "clause 1.5: expected 1.25 after Zoom In, got \(zoom.zoom)")
+    }
+}
+
+// clear-clause: view-options#1.5
+@Test("view-options#1.5: setZoom notifies observers of zoom, canZoomIn and percentageText")
+func setZoomIsObservable() {
+    withSuite { defaults in
+        let zoom = makeZoom(defaults, storing: 1.0)
+        #expect(observationFires(read: { _ = zoom.zoom }, change: { zoom.setZoom(1.23) }), "clause 1.5: observers of zoom must be notified by setZoom")
+        #expect(observationFires(read: { _ = zoom.percentageText() }, change: { zoom.setZoom(1.5) }), "clause 1.5: observers of percentageText() must be notified by setZoom")
+        #expect(observationFires(read: { _ = zoom.canZoomIn }, change: { zoom.setZoom(3.0) }), "clause 1.5: observers of canZoomIn must be notified by setZoom")
+    }
+}
+
+// clear-clause: view-options#1.5
+@Test("view-options#1.5: property: setZoom stores the value as given within 0.7...3.0, clamps outside, never rounds or snaps")
+func setZoomProperty() {
+    var rng = AuditSeed.generator(salt: 15)
+    for iteration in 0 ..< 300 {
+        let given = Double.random(in: -2 ... 6, using: &rng)
+        withSuite { defaults in
+            let zoom = makeZoom(defaults, storing: ZoomOracle.levels.randomElement(using: &rng)!)
+            zoom.setZoom(given)
+            let expected = min(max(given, 0.7), 3.0)
+            #expect(zoom.zoom == expected, "clause 1.5: iteration \(iteration): setZoom(\(given)) expected \(expected), got \(zoom.zoom). \(AuditSeed.note)")
+            #expect(storedZoom(defaults) == expected, "clause 1.5: iteration \(iteration): setZoom(\(given)) expected \(expected) stored, got \(String(describing: storedZoom(defaults))). \(AuditSeed.note)")
+            #expect(zoom.percentageText() == ZoomOracle.percentage(expected), "clause 1.5: iteration \(iteration): expected \(ZoomOracle.percentage(expected)), got \(zoom.percentageText()). \(AuditSeed.note)")
+        }
+    }
+}
+
 // MARK: - 2.1 Zoom In
 
 // clear-clause: view-options#2.1
@@ -374,6 +472,25 @@ func zoomCommandList() {
     #expect(ZoomCommand.allCases == [.zoomIn, .zoomOut, .actualSize], "clause 2.5: order, got \(ZoomCommand.allCases)")
     #expect(ZoomCommand.allCases.map(\.title) == ["Zoom In", "Zoom Out", "Actual Size"], "clause 2.5: titles, got \(ZoomCommand.allCases.map(\.title))")
     #expect(ZoomCommand.allCases.map(\.keyEquivalent) == ["+", "-", "0"], "clause 2.5: keys, got \(ZoomCommand.allCases.map(\.keyEquivalent))")
+}
+
+// clear-clause: view-options#2.5
+@Test("view-options#2.5: Zoom In's alternate key is \"=\"; Zoom Out and Actual Size have none (nil)")
+func zoomAlternateKeys() {
+    #expect(ZoomCommand.zoomIn.keyEquivalent == "+", "clause 2.5: Zoom In key expected +, got \(ZoomCommand.zoomIn.keyEquivalent)")
+    #expect(ZoomCommand.zoomIn.alternateKeyEquivalent == "=", "clause 2.5: Zoom In alternate expected =, got \(String(describing: ZoomCommand.zoomIn.alternateKeyEquivalent))")
+    #expect(ZoomCommand.zoomOut.alternateKeyEquivalent == nil, "clause 2.5: Zoom Out alternate expected nil, got \(String(describing: ZoomCommand.zoomOut.alternateKeyEquivalent))")
+    #expect(ZoomCommand.actualSize.alternateKeyEquivalent == nil, "clause 2.5: Actual Size alternate expected nil, got \(String(describing: ZoomCommand.actualSize.alternateKeyEquivalent))")
+    #expect(ZoomCommand.allCases.count == 3, "clause 2.5: expected no second Zoom In item, got \(ZoomCommand.allCases)")
+}
+
+// clear-clause: view-options#2.5
+@Test("view-options#2.5: ⌘= performs Zoom In: at 100% to 110%, at 300% still 300%; ⌘= is never Zoom Out or Actual Size", .disabled("BACKLOG: needs a UI scenario test"))
+func commandEqualsZoomsIn() {
+    // The key handling is in the View menu (AnyView from makeZoomMenuItems), so it can only be seen in the running
+    // app. Scenario: at 100%, ⌘= -> 110%, then ⌘+ -> 125%; at 300% ⌘= -> still 300%, no error; the View menu has
+    // exactly one Zoom In item (⌘+) and ⌘= does nothing else. The contract names the key
+    // (ZoomCommand.alternateKeyEquivalent, tested above); the stepping is Zoom In (2.1).
 }
 
 // clear-clause: view-options#2.5

@@ -12,6 +12,22 @@ nonisolated public enum DocumentTextEncoding {
     public static let encoding: String.Encoding = .utf8
     /// A NUL byte in this many leading bytes marks a file as binary.
     public static let binaryProbeLength = 8192
+    /// The UTF-8 byte order mark. It is never part of a document's text; a file that starts with it is saved
+    /// back with it (document-files#1.5, #2.4).
+    public static let byteOrderMark: [UInt8] = [0xEF, 0xBB, 0xBF]
+}
+
+/// A file's text, and whether its bytes started with the UTF-8 byte order mark (left out of `text`).
+nonisolated public struct DecodedDocumentText: Equatable, Sendable {
+    /// The file's text, exactly, without the leading byte order mark.
+    public let text: String
+    /// True when the file started with `DocumentTextEncoding.byteOrderMark`.
+    public let hasByteOrderMark: Bool
+
+    public init(text: String, hasByteOrderMark: Bool) {
+        self.text = text
+        self.hasByteOrderMark = hasByteOrderMark
+    }
 }
 
 /// Why a file can't be opened as a text document.
@@ -83,6 +99,9 @@ nonisolated public struct DocumentTypeDeclaration: Equatable, Sendable {
 /// The document the app's `DocumentGroup` edits: the file's whole text.
 public protocol TextFileDocument: FileDocument {
     var text: String { get set }
+    /// Whether the file this document was read from started with the UTF-8 byte order mark; saving writes the
+    /// mark back when true (document-files#2.4). False for a document made with `init(text:)`.
+    var hasByteOrderMark: Bool { get }
     init(text: String)
 }
 
@@ -149,8 +168,9 @@ public protocol DocumentRevertHost: AnyObject {
     func currentText() -> String
     /// Replaces the document's text through the editor, as one change Edit ▸ Undo can undo.
     func replaceText(with text: String)
-    /// Asks the user to confirm Revert to Last Opened (a sheet on the tab's window, with
-    /// `DocumentRevertText`'s message and buttons). True when they chose Revert.
+    /// Asks the user to confirm Revert to Last Opened (a sheet on the tab's window, or an application-modal
+    /// alert when the tab has no window, document-files#5.5; with `DocumentRevertText`'s message and buttons).
+    /// True when they chose Revert.
     func confirmRevertToLastOpened() async -> Bool
     /// Whether the document has been saved to a file.
     var hasFile: Bool { get }
@@ -193,10 +213,17 @@ public protocol DocumentRevertModel: AnyObject {
 public protocol DocumentFilesEntryPoint {
     associatedtype Document: TextFileDocument
 
-    /// The text of a file's bytes, exactly: UTF-8, with every character kept.
+    /// The text of a file's bytes, exactly: UTF-8, with every character kept. The same as `decodeFile(data).text`.
     static func decodeText(_ data: Data?) throws(DocumentReadFailure) -> String
-    /// The bytes a document's text is saved as.
+    /// The bytes a document's text is saved as, with no byte order mark. The same as
+    /// `encodeText(text, byteOrderMark: false)`.
     static func encodeText(_ text: String) -> Data
+    /// The text of a file's bytes, exactly, and whether they started with the byte order mark, which is left out
+    /// of the text (document-files#1.5). Fails as `decodeText` does.
+    static func decodeFile(_ data: Data?) throws(DocumentReadFailure) -> DecodedDocumentText
+    /// The bytes a document's text is saved as: `DocumentTextEncoding.byteOrderMark` first when `byteOrderMark`
+    /// is true, then the text as UTF-8 (document-files#2.1, #2.4).
+    static func encodeText(_ text: String, byteOrderMark: Bool) -> Data
     /// `DocumentContentTypes.readableIdentifiers` as types, for the open panel.
     static var readableContentTypes: [UTType] { get }
 
