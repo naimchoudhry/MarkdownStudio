@@ -50,6 +50,18 @@ struct DTextMatchingRegexTests {
     }
 
     // clear-clause: find-replace#9.13
+    @Test("find-replace#9.13: the end of a text that ends with a line break is not the start of another line: `b\\n^` in \"ab\\n\" → no matches; `^` in \"a\\n\" → {0, 0}")
+    func noLineStartAfterFinalBreak() {
+        let a = dMatches(matcher, dSearch("b\n^", regex: true), "ab\n", "9.13")
+        #expect(a.isEmpty, "clause 9.13: `b\\n^` in \"ab\\n\" expected no matches, got \(a)")
+        let b = dMatches(matcher, dSearch("\n^^", regex: true), "bb\n\n", "9.13")
+        #expect(b == [NSRange(location: 2, length: 1)], "clause 9.13: `\\n^^` in \"bb\\n\\n\" expected only {2, 1}, got \(b)")
+        // The Example's `^` in "a\n" → {0, 0} is an empty match, which 9.4 forbids: not asserted (open question).
+        let d = dMatches(matcher, dSearch("^\\n", regex: true), "a\n\n", "9.13")
+        #expect(d == [NSRange(location: 2, length: 1)], "clause 9.13: `^\\n` in \"a\\n\\n\" expected {2, 1}, got \(d)")
+    }
+
+    // clear-clause: find-replace#9.13
     @Test("find-replace#9.13: . does not match a line break")
     func dotAndNewline() {
         let a = dMatches(matcher, dSearch("a.b", regex: true), "a\nb", "9.13")
