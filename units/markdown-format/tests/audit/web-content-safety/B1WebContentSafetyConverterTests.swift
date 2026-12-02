@@ -23,6 +23,18 @@ struct B1WebContentSafetyConverterTests {
     }
 
     // clear-clause: web-content-safety#3.1
+    @Test("web-content-safety#3.1: an img and a video from the web are kept, with their web addresses")
+    func remoteMediaKept() async throws {
+        let h = try await B1Harness.shared()
+        let raw = try await h.rawBlock("<div><img src='https://example.com/a.png'><video src='https://example.com/v.mp4'></video></div>")
+        #expect(raw?.shown == "<div><img src=\"https://example.com/a.png\"><video src=\"https://example.com/v.mp4\"></video></div>", "clause 3.1: expected the img and the video kept as written, got \(String(describing: raw?.shown))")
+        let kept = (raw?.elements ?? []).map { "\($0.tag):\($0.attributes.map { $0.joined(separator: "=") }.joined(separator: ","))" }
+        #expect(kept == ["div:", "img:src=https://example.com/a.png", "video:src=https://example.com/v.mp4"], "clause 3.1: expected the div, img and video with their src, got \(kept)")
+        // nothing in the shown block stops them loading from the web: no removed element wraps them, no attribute is rewritten
+        #expect(raw?.source == "<div><img src='https://example.com/a.png'><video src='https://example.com/v.mp4'></video></div>", "clause 3.3: the block's source must stay as written, got \(String(describing: raw?.source))")
+    }
+
+    // clear-clause: web-content-safety#3.1
     @Test("web-content-safety#3.1: property: script, iframe, object, embed, style, link, meta, base and form go, with their content", .timeLimit(.minutes(2)))
     func removedElementsProperty() async throws {
         let h = try await B1Harness.shared()

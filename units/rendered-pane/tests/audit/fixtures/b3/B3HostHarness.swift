@@ -31,6 +31,13 @@ final class B3FileLog {
     init(contents: [String: String] = [:]) { self.contents = contents }
 }
 
+/// A link opener that opens nothing, so no test opens a real address or file.
+@MainActor
+final class B3RecordingOpener: RenderedLinkOpening {
+    var opened: [RenderedLinkDestination] = []
+    func open(_ destination: RenderedLinkDestination) { opened.append(destination) }
+}
+
 /// One rendered editor for an HTML document, driven directly through `RenderedPaneUnit.makeEditorHost`.
 @MainActor
 final class B3Host {
@@ -57,7 +64,7 @@ final class B3Host {
         let configuration = RenderedEditorConfiguration(
             content: content, isEditable: true, zoom: zoom, documentURL: documentURL, resources: resources,
             localFiles: RenderedPaneLocalFiles(access: B3Access(), server: server), controller: controller,
-            find: nil, scroll: nil)
+            find: nil, scroll: nil, opener: B3RecordingOpener())
         let changeLog = self.log
         host = RenderedPaneUnit.makeEditorHost(configuration: configuration, onTextChange: { text in
             MainActor.assumeIsolated { changeLog.changes.append((text, .now)) }

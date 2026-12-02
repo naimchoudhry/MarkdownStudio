@@ -5,7 +5,7 @@ import RenderedPaneContract
 import RenderedPane
 
 // web-content-safety, Requirements 1 (the policy functions) and 2: scripts, navigation and links; local-files,
-// Requirement 4: links to local files.
+// Requirement 4: links to local files (4.2, 4.3).
 
 @MainActor
 struct B1NavigationPolicyTests {
@@ -168,39 +168,93 @@ struct B1NavigationPolicyTests {
         }
     }
 
-    // clear-clause: web-content-safety#2.4
-    @Test("web-content-safety#2.4: a followed link is cancelled and opened with the system")
-    func followedLinks() {
-        let https = URL(string: "https://example.com/docs")!
-        for content in [RenderedContent.markdown] + Self.htmlContents {
-            #expect(decide(nav("https://example.com/docs", .main, link: true), content) == .cancelAndOpen(https), "clause 2.4: a web link should open as it is (\(content))")
-            let local = decide(nav("localfile://file/Users/me/Docs/other.html", .main, link: true), content)
-            #expect(local == .cancelAndOpen(URL(string: "file:///Users/me/Docs/other.html")!), "clause 2.4: a local link should open the file, got \(local) (\(content))")
-            #expect(decide(nav("localfile://file/Users/me/Docs/#intro", .main, link: true), content) == .cancel, "clause 2.4: a link to #intro in this document should do nothing (\(content))")
-            #expect(decide(nav("https://example.com/", .newWindow, link: true), content) == .cancelAndOpen(URL(string: "https://example.com/")!), "clause 2.4: target=_blank should open the address with the system (\(content))")
-        }
-        let spaced = decide(nav("localfile://file/Users/me/Docs/My%20File.html", .main, link: true), .markdown)
-        if case .cancelAndOpen(let url) = spaced {
-            #expect(url.isFileURL && url.path == "/Users/me/Docs/My File.html", "clause 2.4: expected the file /Users/me/Docs/My File.html, got \(url)")
-        } else {
-            Issue.record("clause 2.4: a local link with an encoded space should open the file, got \(spaced)")
+    static let allContents: [RenderedContent] = [.markdown] + htmlContents
+
+    // clear-clause: web-content-safety#2.7
+    @Test("web-content-safety#2.7: a followed http, https or mailto address is cancelled and handed to the system")
+    func followedWebLinks() {
+        let cases: [(String, RenderedNavigationFrame)] = [
+            ("https://example.com/docs", .main), ("MAILTO:me@example.com", .main), ("https://example.com/", .newWindow),
+            ("HTTPS://Example.com/a", .main), ("http://example.com/a?b=1#c", .main),
+        ]
+        for content in Self.allContents {
+            for (address, frame) in cases {
+                let expected = RenderedNavigationDecision.cancelAndOpen(.system(URL(string: address)!))
+                let actual = decide(nav(address, frame, link: true), content)
+                #expect(actual == expected, "clause 2.7: (\(address), \(frame), link) expected \(expected), got \(actual) (\(content))")
+            }
         }
     }
 
-    // clear-clause: web-content-safety#2.4, local-files#4.1
-    @Test("web-content-safety#2.4: property: a followed link never navigates the pane away; web links open unchanged")
+    // clear-clause: web-content-safety#2.7, local-files#4.3
+    @Test("web-content-safety#2.7: a followed localfile: address is handed on as a document; a #fragment link to the folder is only cancelled")
+    func followedLocalLinks() {
+        for content in Self.allContents {
+            let other = decide(nav("localfile://file/Users/me/Docs/other.html", .main, link: true), content)
+            #expect(other == .cancelAndOpen(.document(URL(string: "file:///Users/me/Docs/other.html")!)), "clause 2.7: other.html should open as a document, got \(other) (\(content))")
+            let part = decide(nav("localfile://file/Users/me/Docs/other.md#part", .main, link: true), content)
+            #expect(part == .cancelAndOpen(.document(URL(string: "file:///Users/me/Docs/other.md")!)), "clause 2.7: other.md#part should open other.md without the fragment, got \(part) (\(content))")
+            let intro = decide(nav("localfile://file/Users/me/Docs/#intro", .main, link: true), content)
+            #expect(intro == .cancel, "clause 2.7: a link to #intro in this page should only be cancelled, got \(intro) (\(content))")
+            let command = decide(nav("localfile://file/Users/me/Docs/tools/run.command", .main, link: true), content)
+            #expect(command == .cancelAndOpen(.document(URL(string: "file:///Users/me/Docs/tools/run.command")!)), "clause 2.7: a .command file is handed on as a document, never to the system, got \(command) (\(content))")
+            let spaced = decide(nav("localfile://file/Users/me/Docs/My%20File.html", .main, link: true), content)
+            if case .cancelAndOpen(.document(let url)) = spaced {
+                #expect(url.isFileURL && url.path == "/Users/me/Docs/My File.html", "clause 2.7: expected the file /Users/me/Docs/My File.html, got \(url) (\(content))")
+            } else {
+                Issue.record("clause 2.7: a local link with an encoded space should open the file as a document, got \(spaced) (\(content))")
+            }
+        }
+    }
+
+    // clear-clause: web-content-safety#2.7
+    @Test("web-content-safety#2.7: a followed file:, javascript:, ftp:, tel: or app-scheme address is only cancelled")
+    func followedOtherSchemes() {
+        let ignored = ["file:///Applications/Calculator.app", "file:///Users/me/Docs/run.command", "javascript:alert(1)", "ftp://example.com/f", "tel:123",
+                       "x-apple.systempreferences:", "data:text/html,hi", "about:blank", "vbscript:x"]
+        for content in Self.allContents {
+            for address in ignored {
+                let actual = decide(nav(address, .main, link: true), content)
+                #expect(actual == .cancel, "clause 2.7: (\(address), main, link) expected cancel, got \(actual) (\(content))")
+            }
+            let hosts = decide(nav("file:///etc/hosts", .newWindow, link: true), content)
+            #expect(hosts == .cancel, "clause 2.7: (file:///etc/hosts, new window, link) expected cancel, got \(hosts) (\(content))")
+        }
+    }
+
+    // clear-clause: web-content-safety#2.7, local-files#4.3
+    @Test("web-content-safety#2.7: property: a followed link never navigates the pane; only http, https, mailto (any case) go to the system, only localfile: opens as a document")
     func followedLinksProperty() {
         let seed = b1Seed()
         var rng = B1SplitMix64(seed: seed)
-        let webLinks = ["https://example.com/docs", "http://example.com/a?b=1&c=2#x", "mailto:me@example.com", "tel:+15551234", "https://例え.example/パス", "https://example.com/a%20b"]
+        func mixed(_ text: String) -> String { String(text.map { rng.b1Chance(50) ? Character($0.uppercased()) : $0 }) }
+        let rest = ["//example.com/a?b=1&c=2#x", "//example.com", "//user@example.com:8080/p", "//例え.example/パス", "//example.com/a%20b"]
+        let files = ["other.html", "a.md", "sub/b.md", "tools/run.command", "My%20File.html", "x.md#part", "x.html#a-b"]
+        let junk = ["javascript", "file", "ftp", "data", "tel", "about", "x-other", "sms", "vbscript", "blob", "ssh", "x-apple.systempreferences"]
         for _ in 0..<150 {
-            let url = rng.b1Pick(Self.urls + webLinks)
-            let content = rng.b1Pick([RenderedContent.markdown] + Self.htmlContents)
+            let content = rng.b1Pick(Self.allContents)
             let frame = rng.b1Pick([RenderedNavigationFrame.main, .newWindow])
-            let decision = decide(nav(url, frame, link: true), content)
-            #expect(decision != .allow, "clause 2.4 (seed \(seed)): following \(url) was allowed to navigate the pane (\(content), \(frame))")
-            if webLinks.contains(url), let expected = URL(string: url) {
-                #expect(decision == .cancelAndOpen(expected), "clause 2.4 (seed \(seed)): \(url) expected to open as it is, got \(decision)")
+            switch rng.b1Int(0...2) {
+            case 0:
+                let scheme = mixed(rng.b1Pick(["http", "https", "mailto"]))
+                let address = scheme.lowercased() == "mailto" ? "\(scheme):me@example.com" : "\(scheme):\(rng.b1Pick(rest))"
+                let decision = decide(nav(address, frame, link: true), content)
+                #expect(decision == .cancelAndOpen(.system(URL(string: address)!)), "clause 2.7 (seed \(seed)): \(address) expected to go to the system as it is, got \(decision) (\(content), \(frame))")
+            case 1:
+                let file = rng.b1Pick(files)
+                let address = "localfile://file/Users/me/Docs/\(file)"
+                let decision = decide(nav(address, frame, link: true), content)
+                let path = "/Users/me/Docs/" + (file.split(separator: "#").first.map(String.init) ?? file).removingPercentEncoding!
+                #expect(decision == .cancelAndOpen(.document(URL(fileURLWithPath: path))), "clause 2.7 (seed \(seed)): \(address) expected to open \(path) as a document, got \(decision) (\(content), \(frame))")
+            default:
+                let address = "\(mixed(rng.b1Pick(junk))):\(rng.b1Pick(rest))"
+                let decision = decide(nav(address, frame, link: true), content)
+                #expect(decision == .cancel, "clause 2.7 (seed \(seed)): \(address) expected to be only cancelled, got \(decision) (\(content), \(frame))")
+            }
+        }
+        for address in Self.urls {
+            for content in Self.allContents {
+                #expect(decide(nav(address, .main, link: true), content) != .allow, "clause 2.7 (seed \(seed)): following \(address) was allowed to navigate the pane (\(content))")
             }
         }
     }
@@ -261,15 +315,22 @@ struct B1NavigationPolicyTests {
         #expect(host.webView.url?.scheme == "localfile", "clause 2.6: the pane must stay on its page, now \(String(describing: host.webView.url))")
     }
 
-    // clear-clause: local-files#4.1
-    @Test("local-files#4.1: following a link to a local file opens it with the default app; a #fragment link to this document does nothing")
+    // clear-clause: local-files#4.3
+    @Test("local-files#4.3: following a link to a local file opens it as a document; a #fragment link to this document does nothing")
     func localLinks() {
-        for content in [RenderedContent.markdown] + Self.htmlContents {
-            let open = decide(nav("localfile://file/Users/me/Docs/other.html", .main, link: true), content)
-            #expect(open == .cancelAndOpen(URL(string: "file:///Users/me/Docs/other.html")!), "clause 4.1: <a href=\"other.html\"> should open /Users/me/Docs/other.html, got \(open) (\(content))")
-            let fragment = decide(nav("localfile://file/Users/me/Docs/#intro", .main, link: true), content)
-            #expect(fragment == .cancel, "clause 4.1: <a href=\"#intro\"> should do nothing, got \(fragment) (\(content))")
-            #expect(open != .allow && fragment != .allow, "clause 4.1: the pane must stay on its page")
+        for content in Self.allContents {
+            let cases: [(String, RenderedNavigationDecision)] = [
+                ("localfile://file/Users/me/Docs/other.html", .cancelAndOpen(.document(URL(string: "file:///Users/me/Docs/other.html")!))),
+                ("localfile://file/Users/me/Docs/notes.md#part", .cancelAndOpen(.document(URL(string: "file:///Users/me/Docs/notes.md")!))),
+                ("localfile://file/Users/me/Docs/tools/run.command", .cancelAndOpen(.document(URL(string: "file:///Users/me/Docs/tools/run.command")!))),
+                ("localfile://file/Users/me/Docs/#intro", .cancel),
+            ]
+            for (address, expected) in cases {
+                let actual = decide(nav(address, .main, link: true), content)
+                #expect(actual == expected, "clause 4.3: \(address) expected \(expected), got \(actual) (\(content))")
+                #expect(actual != .allow, "clause 4.3: the pane must stay on its page")
+                if case .cancelAndOpen(.system) = actual { Issue.record("clause 4.3: a local file must never be handed to the system: \(address)") }
+            }
         }
     }
 
