@@ -292,6 +292,45 @@ func typingRunIsUndoable() {
 }
 
 // clear-clause: source-pane#1.4
+@Test("source-pane#1.4: two typing runs split by moving the insertion point are two steps: `a` + `bc`, click to 0, `x` → xabc; Undo → abc; Undo → a; Redo twice")
+func twoTypingRunsAreTwoSteps() {
+    let h = PaneHarness(text: "a")
+    h.focus()
+    h.textView.setSelectedRange(NSRange(location: 1, length: 0))
+    for s in ["b", "c"] { h.type(s) }
+    h.closeUndoGroup()
+    h.textView.setSelectedRange(NSRange(location: 0, length: 0))   // the click
+    h.closeUndoGroup()
+    h.type("x")
+    h.closeUndoGroup()
+    #expect(h.editor.text == "xabc", "test set-up: expected xabc, got \(h.editor.text)")
+    h.undo()
+    #expect(h.editor.text == "abc", "clause 1.4: expected the second run undone alone (abc), got \(h.editor.text)")
+    h.undo()
+    #expect(h.editor.text == "a", "clause 1.4: expected the first run undone as one step (a), got \(h.editor.text)")
+    h.redo()
+    #expect(h.editor.text == "abc", "clause 1.4: expected the first run redone as one step (abc), got \(h.editor.text)")
+    h.redo()
+    #expect(h.editor.text == "xabc", "clause 1.4: expected the second run redone (xabc), got \(h.editor.text)")
+}
+
+// clear-clause: source-pane#1.4
+@Test("source-pane#1.4: a longer typing run, 40 characters typed one after another, is one Undo step and one Redo step")
+func longTypingRunIsOneStep() {
+    let h = PaneHarness(text: "start")
+    h.focus()
+    h.textView.setSelectedRange(NSRange(location: 5, length: 0))
+    let typed = String((0..<40).map { Character(UnicodeScalar(97 + $0 % 26)!) })
+    for c in typed { h.type(String(c)) }
+    h.closeUndoGroup()
+    #expect(h.editor.text == "start" + typed, "test set-up: expected the typed text after start, got \(h.editor.text)")
+    h.undo()
+    #expect(h.editor.text == "start", "clause 1.4: expected one Undo to remove the whole run, got \(h.editor.text)")
+    h.redo()
+    #expect(h.editor.text == "start" + typed, "clause 1.4: expected one Redo to restore the whole run, got \(h.editor.text)")
+}
+
+// clear-clause: source-pane#1.4
 @Test("source-pane#1.4: zoom, background and language changes don't lose the undo history")
 func undoHistorySurvivesSettingChanges() {
     let h = PaneHarness(text: "x")

@@ -1,10 +1,11 @@
-// clear-implements: find-replace#9.1, find-replace#9.2, find-replace#9.3, find-replace#9.4, find-replace#9.5, find-replace#9.6, find-replace#9.7, find-replace#9.8, find-replace#9.10, find-replace#9.11, find-replace#9.12
+// clear-implements: find-replace#9.1, find-replace#9.2, find-replace#9.3, find-replace#9.4, find-replace#9.6, find-replace#9.7, find-replace#9.8, find-replace#9.10, find-replace#9.11, find-replace#9.12, find-replace#9.13, find-replace#9.14
 import Foundation
 import FindReplaceContract
 
 extension FindSearch {
     /// The search as an ICU regular expression: the query (escaped unless it's a regular expression), wrapped in
-    /// word-boundary lookarounds for the mode. Letters and numbers of any script and `_` count as word characters.
+    /// word-boundary lookarounds for the mode. Letters and numbers of any script and `_` count as word characters;
+    /// `^` and `$` are line anchors.
     nonisolated func regularExpression() throws(FindError) -> NSRegularExpression {
         var pattern = isRegex ? query : NSRegularExpression.escapedPattern(for: query)
         // ICU rejects an empty pattern; an empty group matches only empty ranges, which are never reported.
@@ -13,7 +14,7 @@ extension FindSearch {
         if mode == .startsWith || mode == .wholeWord { pattern = "(?<!\(word))(?:\(pattern))" }
         if mode == .endsWith || mode == .wholeWord { pattern = "(?:\(pattern))(?!\(word))" }
         do {
-            return try NSRegularExpression(pattern: pattern, options: matchCase ? [] : [.caseInsensitive])
+            return try NSRegularExpression(pattern: pattern, options: matchCase ? [.anchorsMatchLines] : [.anchorsMatchLines, .caseInsensitive])
         } catch {
             throw .invalidPattern
         }
@@ -75,6 +76,7 @@ nonisolated struct FindTextMatcher: TextMatching {
         guard search.isRegex else { return replacement }
         // Transparent bounds, so lookarounds and anchors see the text around the match as they did when it was found.
         guard let match = regex.firstMatch(in: text, options: [.withTransparentBounds, .withoutAnchoringBounds], range: range)
+        // No match inside the range: the replacement as typed, unexpanded (find-replace#9.14).
         else { return replacement }
         return search.expandedReplacement(replacement, for: match, in: text)
     }

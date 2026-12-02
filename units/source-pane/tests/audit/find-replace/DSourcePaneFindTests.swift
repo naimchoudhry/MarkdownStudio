@@ -1,4 +1,4 @@
-// find-replace#4.4, 4.6, 6.1, 6.3, 6.5, 8.1, 10.1-10.3, 10.5, 11.7, 12.1: the source pane as a FindEngine (off-screen editor).
+// find-replace#4.4, 4.6, 6.1, 6.3, 6.5, 8.1, 9.13, 10.1-10.3, 10.5, 11.7, 12.1: the source pane as a FindEngine (off-screen editor).
 import AppKit
 import Foundation
 import Testing
@@ -289,6 +289,25 @@ struct DSourcePaneFindTests {
         _ = await r.editor.find(dSearch("(\\w)(\\d)", regex: true))
         let result = await r.editor.replaceAll(with: "$2$1")
         #expect(r.editor.text == "1a 2b" && result.replaced == 2, "clause 6.3/9.8: expected \"1a 2b\", got \(r.editor.text.debugDescription) \(result)")
+    }
+
+    // clear-clause: find-replace#9.13
+    @Test("find-replace#9.13: the source pane's regular-expression search uses line anchors")
+    func lineAnchors() async {
+        for (text, pattern, expected) in [("a\nb", "^b", 1), ("a\nb", "a$", 1), ("a\nb", "a.b", 0), ("# A\n### B\n### C", "^#{3} ", 2), ("ab", "^b", 0)] {
+            let r = rig(text); defer { r.close() }
+            let result = await r.editor.find(dSearch(pattern, regex: true))
+            #expect(result.count == expected, "clause 9.13: `\(pattern)` in \(text.debugDescription) expected \(expected) matches, got \(result)")
+        }
+    }
+
+    // clear-clause: find-replace#9.13
+    @Test("find-replace#9.13: Replace All with ` +$` removes trailing spaces on every line")
+    func lineAnchorsReplaceAll() async {
+        let r = rig("a  \nb \n"); defer { r.close() }
+        _ = await r.editor.find(dSearch(" +$", regex: true))
+        let result = await r.editor.replaceAll(with: "")
+        #expect(r.editor.text == "a\nb\n" && result.replaced == 2, "clause 9.13: expected \"a\\nb\\n\" and 2 replaced, got \(r.editor.text.debugDescription) \(result)")
     }
 
     // clear-clause: find-replace#6.5

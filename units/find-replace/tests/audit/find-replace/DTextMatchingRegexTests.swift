@@ -1,4 +1,4 @@
-// find-replace#9.5, 9.6, 9.8, 9.10, 9.11: regular-expression rules of the source pane's TextMatching.
+// find-replace#9.6, 9.8, 9.10, 9.11, 9.13, 9.14: regular-expression rules of the source pane's TextMatching.
 import Foundation
 import Testing
 import FindReplace
@@ -16,26 +16,138 @@ struct DTextMatchingRegexTests {
         catch { Issue.record("clause 9.8: replacementText threw \(error)"); return nil }
     }
 
-    // clear-clause: find-replace#9.5
-    @Test("find-replace#9.5: ^ and $ anchor the whole text, not lines")
+    // clear-clause: find-replace#9.13
+    @Test("find-replace#9.13: ^ and $ are line anchors")
     func anchors() {
-        let a = dMatches(matcher, dSearch("^b", regex: true), "a\nb", "9.5")
-        #expect(a.isEmpty, "clause 9.5: `^b` in \"a\\nb\" expected no matches, got \(a)")
-        let b = dMatches(matcher, dSearch("b$", regex: true), "b\na", "9.5")
-        #expect(b.isEmpty, "clause 9.5: `b$` in \"b\\na\" expected no matches, got \(b)")
-        let c = dMatches(matcher, dSearch("b$", regex: true), "b\n", "9.5")
-        #expect(c == [NSRange(location: 0, length: 1)], "clause 9.5: `b$` in \"b\\n\" expected one match {0, 1}, got \(c)")
-        let d = dMatches(matcher, dSearch("^a", regex: true), "a\na", "9.5")
-        #expect(d == [NSRange(location: 0, length: 1)], "clause 9.5: `^a` in \"a\\na\" expected only the first, got \(d)")
+        let table: [(String, String, [NSRange])] = [
+            ("^b", "a\nb", [NSRange(location: 2, length: 1)]),
+            ("a$", "a\nb", [NSRange(location: 0, length: 1)]),
+            ("b$", "b\na", [NSRange(location: 0, length: 1)]),
+            ("b$", "b\n", [NSRange(location: 0, length: 1)]),
+            ("^a", "a\na", [NSRange(location: 0, length: 1), NSRange(location: 2, length: 1)]),
+            ("^#{3} ", "# A\n### B\n### C", [NSRange(location: 4, length: 4), NSRange(location: 10, length: 4)]),
+            ("^b", "ab", []),
+            ("a$", "ab", []),
+            ("^a$", "b\na\nb", [NSRange(location: 2, length: 1)]),
+            ("^.*$", "ab\ncd", [NSRange(location: 0, length: 2), NSRange(location: 3, length: 2)]),
+        ]
+        for (pattern, text, expected) in table {
+            let got = dMatches(matcher, dSearch(pattern, regex: true), text, "9.13")
+            #expect(got == expected, "clause 9.13: `\(pattern)` in \(text.debugDescription) expected \(expected), got \(got)")
+        }
     }
 
-    // clear-clause: find-replace#9.5
-    @Test("find-replace#9.5: . does not match a line break")
+    // clear-clause: find-replace#9.13
+    @Test("find-replace#9.13: other line breaks the ICU multi-line option recognises anchor too (CR, U+2028)")
+    func anchorsOtherLineBreaks() {
+        for lineBreak in ["\r", "\u{2028}"] {
+            let text = "a\(lineBreak)b"
+            let first = dMatches(matcher, dSearch("^b", regex: true), text, "9.13")
+            #expect(first == [NSRange(location: 2, length: 1)], "clause 9.13: `^b` after \(lineBreak.debugDescription) expected {2, 1}, got \(first)")
+            let second = dMatches(matcher, dSearch("a$", regex: true), text, "9.13")
+            #expect(second == [NSRange(location: 0, length: 1)], "clause 9.13: `a$` before \(lineBreak.debugDescription) expected {0, 1}, got \(second)")
+        }
+    }
+
+    // clear-clause: find-replace#9.13
+    @Test("find-replace#9.13: . does not match a line break")
     func dotAndNewline() {
-        let a = dMatches(matcher, dSearch("a.b", regex: true), "a\nb", "9.5")
-        #expect(a.isEmpty, "clause 9.5: `a.b` in \"a\\nb\" expected no matches, got \(a)")
-        let b = dMatches(matcher, dSearch("a.*", regex: true), "ab\ncd", "9.5")
-        #expect(b == [NSRange(location: 0, length: 2)], "clause 9.5: `a.*` expected {0, 2}, got \(b)")
+        let a = dMatches(matcher, dSearch("a.b", regex: true), "a\nb", "9.13")
+        #expect(a.isEmpty, "clause 9.13: `a.b` in \"a\\nb\" expected no matches, got \(a)")
+        let b = dMatches(matcher, dSearch("a.*", regex: true), "ab\ncd", "9.13")
+        #expect(b == [NSRange(location: 0, length: 2)], "clause 9.13: `a.*` expected {0, 2}, got \(b)")
+    }
+
+    // clear-clause: find-replace#9.13
+    @Test("find-replace#9.13: Replace All with a line anchor, ` +$` → \"\" in \"a  \\nb \\n\"")
+    func anchorsReplaceAll() throws {
+        let r = try matcher.replacingAll(of: dSearch(" +$", regex: true), in: "a  \nb \n", with: "")
+        #expect(r.text == "a\nb\n" && r.count == 2, "clause 9.13: expected (\"a\\nb\\n\", 2), got \(r)")
+        let h = try matcher.replacingAll(of: dSearch("^#{3} ", regex: true), in: "# A\n### B\n### C", with: "## ")
+        #expect(h.text == "# A\n## B\n## C" && h.count == 2, "clause 9.13: expected (\"# A\\n## B\\n## C\", 2), got \(h)")
+    }
+
+    // clear-clause: find-replace#9.13
+    @Test("find-replace#9.13: property, matches agree with a line-based oracle over 300 generated texts")
+    func anchorsProperty() {
+        let seed = DSeed.current()
+        var g = DSeededGenerator(seed: seed)
+        for i in 0..<300 {
+            let text = g.string(from: ["a", "b", "\n", "a", "b"], length: 0...10)
+            let items = DLineAnchorOracle.randomItems(&g, allowNewline: true)
+            let pattern = DLineAnchorOracle.pattern(items)
+            let got = dMatches(matcher, dSearch(pattern, regex: true, matchCase: true), text, "9.13")
+            let expected = DLineAnchorOracle.matches(items, in: text)
+            #expect(got == expected, "clause 9.13 (seed \(seed), case \(i)): `\(pattern)` in \(text.debugDescription) expected \(expected), got \(got)")
+        }
+    }
+
+    // clear-clause: find-replace#9.14
+    @Test("find-replace#9.14: no match inside the range gives the replacement exactly as typed")
+    func noMatchInRange() throws {
+        let typed = "[$1]\\n"   // $1 and backslash-n, as typed
+        let a = try matcher.replacementText(forMatchAt: NSRange(location: 0, length: 1), in: "xyz",
+                                            search: dSearch("(a)", regex: true), replacement: typed)
+        #expect(a == typed, "clause 9.14: pattern (a) in xyz, range {0, 1} expected \(typed.debugDescription), got \(a.debugDescription)")
+        let search = dSearch("(c)at", regex: true, matchCase: true)
+        let outside = try matcher.replacementText(forMatchAt: NSRange(location: 4, length: 3), in: "cat dog", search: search, replacement: "<$1>")
+        #expect(outside == "<$1>", "clause 9.14: range {4, 3} in \"cat dog\" expected \"<$1>\", got \(outside.debugDescription)")
+        let inside = try matcher.replacementText(forMatchAt: NSRange(location: 0, length: 3), in: "cat dog", search: search, replacement: "<$1>")
+        #expect(inside == "<c>", "clause 9.14/9.8: range {0, 3} in \"cat dog\" expected \"<c>\", got \(inside.debugDescription)")
+    }
+
+    // clear-clause: find-replace#9.14
+    @Test("find-replace#9.14: never throws, empty or expands against a match outside the range")
+    func noMatchMustNot() {
+        // The only match, {0, 3}, lies outside every one of these ranges, or only partly inside.
+        let search = dSearch("(c)at", regex: true, matchCase: true)
+        for range in [NSRange(location: 3, length: 4), NSRange(location: 1, length: 2), NSRange(location: 0, length: 2), NSRange(location: 7, length: 0), NSRange(location: 1, length: 6)] {
+            for replacement in ["$1", "$0|$&", "\\$1", "", "x\\"] {
+                do {
+                    let got = try matcher.replacementText(forMatchAt: range, in: "cat dog", search: search, replacement: replacement)
+                    #expect(got == replacement, "clause 9.14: range \(range), replacement \(replacement.debugDescription) expected as typed, got \(got.debugDescription)")
+                } catch { Issue.record("clause 9.14: range \(range) threw \(error)") }
+            }
+        }
+    }
+
+    // clear-clause: find-replace#9.14
+    @Test("find-replace#9.14: the pattern sees the text around the range (lookarounds and line anchors)")
+    func noMatchSeesAround() throws {
+        func text(_ pattern: String, _ text: String, _ range: NSRange) throws -> String {
+            try matcher.replacementText(forMatchAt: range, in: text, search: dSearch(pattern, regex: true, matchCase: true), replacement: "[$1]")
+        }
+        #expect(try text("(?<=c)(a)", "cat", NSRange(location: 1, length: 1)) == "[a]", "clause 9.14: lookbehind sees the text before the range")
+        #expect(try text("(?<=x)(a)", "xa ca", NSRange(location: 4, length: 1)) == "[$1]", "clause 9.14: lookbehind failing outside the range expected as typed")
+        #expect(try text("(a)(?=t)", "cat", NSRange(location: 1, length: 1)) == "[a]", "clause 9.14: lookahead sees the text after the range")
+        #expect(try text("^(b)", "a\nb", NSRange(location: 2, length: 1)) == "[b]", "clause 9.14/9.13: line anchor at the range start")
+        #expect(try text("^(b)", "ab", NSRange(location: 1, length: 1)) == "[$1]", "clause 9.14/9.13: `^` is not satisfied inside a line")
+        #expect(try text("(a)$", "a\nb", NSRange(location: 0, length: 1)) == "[a]", "clause 9.14/9.13: `$` before a line break outside the range")
+    }
+
+    // clear-clause: find-replace#9.14
+    @Test("find-replace#9.14: property, replacementText for any range agrees with an oracle over 300 generated ranges")
+    func noMatchProperty() {
+        let seed = DSeed.current()
+        var g = DSeededGenerator(seed: seed)
+        let patterns = ["(a)", "(c)at", "(?<=c)(a)", "^(b)", "(b)$", "(a)(b)?", "x(y)", "(a)(?=t)", "b(?!c)"]
+        let pieces = ["a", "b", "c", "t", "x", "y", "\n", " ", "a", "b"]
+        let replacements = ["$1", "$0", "<$&>", "[$1][$2]", "\\$1", "x", ""]
+        for i in 0..<300 {
+            let pattern = g.pick(patterns)
+            let text = g.string(from: pieces, length: 0...10)
+            let length = (text as NSString).length
+            let location = g.int(0...length)
+            let range = NSRange(location: location, length: g.int(0...(length - location)))
+            let replacement = g.pick(replacements)
+            let search = dSearch(pattern, regex: true, matchCase: true)
+            let expected = DMatchOracle.groupsOfFirstMatch(of: search, inside: range, in: text)
+                .map { DMatchOracle.expandSource(replacement, groups: $0) } ?? replacement
+            do {
+                let got = try matcher.replacementText(forMatchAt: range, in: text, search: search, replacement: replacement)
+                #expect(got == expected, "clause 9.14 (seed \(seed), case \(i)): `\(pattern)` in \(text.debugDescription), range \(range), replacement \(replacement.debugDescription) expected \(expected.debugDescription), got \(got.debugDescription)")
+            } catch { Issue.record("clause 9.14 (seed \(seed), case \(i)): replacementText threw \(error)") }
+        }
     }
 
     // clear-clause: find-replace#9.6
@@ -159,7 +271,7 @@ struct DTextMatchingRegexTests {
                 let length = (text as NSString).length
                 #expect(r.allSatisfy { $0.length > 0 && NSMaxRange($0) <= length }, "clause 9.4 (seed \(seed), case \(i)): bad ranges \(r)")
                 if search.mode == .contains, let expected = DMatchOracle.regex(search, in: text) {
-                    #expect(r == expected, "clause 9.5 (seed \(seed), case \(i)): \(pattern.debugDescription) over \(text.debugDescription) expected \(expected), got \(r)")
+                    #expect(r == expected, "clause 9.13 (seed \(seed), case \(i)): \(pattern.debugDescription) over \(text.debugDescription) expected \(expected), got \(r)")
                 }
             } catch {
                 #expect(!DMatchOracle.isValidICU(pattern) || search.mode != .contains,

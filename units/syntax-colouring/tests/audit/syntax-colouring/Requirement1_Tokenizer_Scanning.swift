@@ -490,6 +490,74 @@ func rustTokens() async {
 }
 
 // clear-clause: syntax-colouring#1.8
+@Test("syntax-colouring#1.8: Rust `0xFF_u8 1u32 2.5f64` → number {0, 7}, number {8, 4}, number {13, 6}, suffix included")
+func rustNumberSuffixExample() async {
+    let code = "0xFF_u8 1u32 2.5f64"
+    let got = await toks(code, "rust")
+    let want = [SyntaxToken(range: NSRange(location: 0, length: 7), kind: .number), SyntaxToken(range: NSRange(location: 8, length: 4), kind: .number),
+                SyntaxToken(range: NSRange(location: 13, length: 6), kind: .number)]
+    #expect(got == want, "clause 1.8: expected number {0, 7}, {8, 4}, {13, 6}, got [\(describe(got, in: code))]")
+}
+
+/// The languages whose 1.8 entry lists plain "numbers": they share one number rule.
+private let plainNumberLanguages = ["swift", "python", "javascript", "c", "cpp", "objc", "java", "kotlin", "csharp", "go", "rust", "ruby", "sql", "yaml"]
+
+private func numberContext(_ number: String, _ language: String) -> String { language == "yaml" ? "v: \(number)" : "v = \(number)" }
+
+/// A problem if `number` inside `code` is not covered by exactly one number token with exactly its range.
+private func numberProblem(_ number: String, in code: String, _ tokens: [SyntaxToken]) -> String? {
+    let start = (code as NSString).range(of: number, options: .backwards).location
+    let want = NSRange(location: start, length: (number as NSString).length)
+    let overlapping = tokens.filter { NSIntersectionRange($0.range, want).length > 0 }
+    if overlapping.count == 1, overlapping[0].range == want, overlapping[0].kind == .number { return nil }
+    return "expected one number token \(want), got [\(describe(overlapping, in: code))]"
+}
+
+// clear-clause: syntax-colouring#1.8
+@Test("syntax-colouring#1.8: a number's suffix (a letter, then letters and digits) is part of the one number token in every language with plain numbers")
+func numberSuffixInEveryLanguage() async {
+    for language in plainNumberLanguages {
+        for number in ["0xFF_u8", "1u32", "2.5f64", "7i128", "0b101_u8", "0o17usize", "1_000u64", "1e3f32"] {
+            let code = numberContext(number, language)
+            let got = await toks(code, language)
+            if let problem = numberProblem(number, in: code, got) { Issue.record("clause 1.8: \(language) `\(code)`: \(problem)") }
+        }
+    }
+}
+
+// clear-clause: syntax-colouring#1.8
+@Test("syntax-colouring#1.8: a suffix without digits stays one number, and the digits of a suffix never end the number early")
+func numberSuffixMustNotSplit() async {
+    for language in plainNumberLanguages {
+        for number in ["1u", "10UL", "3f", "1u8", "1u8x9"] {
+            let code = numberContext(number, language)
+            let got = await toks(code, language)
+            if let problem = numberProblem(number, in: code, got) { Issue.record("clause 1.8: \(language) `\(code)`: \(problem)") }
+        }
+    }
+}
+
+// clear-clause: syntax-colouring#1.8
+@Test("syntax-colouring#1.8: property: 120 generated numbers with a suffix are one number token each (Rust and the shared rule)")
+func numberSuffixProperty() async {
+    let seed = auditSeed()
+    var rng = SplitMix64(seed: seed)
+    let bodies = ["7", "42", "0xFF", "0xdead_beef", "0b1010", "0o17", "1_000", "2.5", "3.14", "1e3", "2.5e3"]
+    let firstLetters = Array("gijklmnpqrsuvwyzGIJKLMNPQRSUVWYZ")   // not a digit of any base, not e, x, b, o
+    let rest = Array("abcdefghijklmnopqrstuvwxyz0123456789ABCDEFXYZ")
+    for i in 0..<120 {
+        let suffix = String(firstLetters.randomElement(using: &rng)!) + String((0..<Int.random(in: 0...4, using: &rng)).map { _ in rest.randomElement(using: &rng)! })
+        let body = bodies.randomElement(using: &rng)!
+        let separator = ["1e3", "2.5e3"].contains(body) ? "" : (Bool.random(using: &rng) ? "_" : "")   // no `_` after an exponent: the clause is silent there
+        let number = body + separator + suffix
+        let language = i % 2 == 0 ? "rust" : plainNumberLanguages.randomElement(using: &rng)!
+        let code = numberContext(number, language)
+        let got = await toks(code, language)
+        if let problem = numberProblem(number, in: code, got) { Issue.record("clause 1.8: \(language) `\(code)`: \(problem) (CLEAR_SEED=\(seed), case \(i))") }
+    }
+}
+
+// clear-clause: syntax-colouring#1.8
 @Test("syntax-colouring#1.8: ruby: comments, strings, symbols, variables, numbers")
 func rubyTokens() async {
     await expectExactly("1.8", "# c", "ruby", [("# c", .comment)])

@@ -45,8 +45,12 @@ struct TextMatcherTests {
     }
 
     @Test func anchors() throws {
-        #expect(try locations(search("^b", regex: true), "a\nb").isEmpty)
-        #expect(try locations(search("b$", regex: true), "b\na").isEmpty)
+        // Line anchors (9.13); `.` doesn't cross a line break.
+        #expect(try matcher.matches(of: search("^b", regex: true), in: "a\nb") == [NSRange(location: 2, length: 1)])
+        #expect(try matcher.matches(of: search("a$", regex: true), in: "a\nb") == [NSRange(location: 0, length: 1)])
+        #expect(try locations(search("a.b", regex: true), "a\nb").isEmpty)
+        #expect(try locations(search("^#{3} ", regex: true), "# A\n### B\n### C") == [4, 10])
+        #expect(try matcher.replacingAll(of: search(" +$", regex: true), in: "a  \nb \n", with: "") == ("a\nb\n", 2))
         #expect(try locations(search("b$", regex: true), "b\n").count == 1)
         #expect(try locations(search(#"a\_b"#, regex: true), "a_b").count == 1)
         #expect(try locations(search("(?i)A", regex: true), "a_b a").count == 2)
@@ -66,6 +70,18 @@ struct TextMatcherTests {
         #expect(try replaced("(a)|(b)", "b", "[$1][$2]") == "[][b]")
         #expect(try replaced("a", "a", "$01") == "a1")
         #expect(try replaced("a(?=b)", "ab", "<$0>") == "<a>")
+    }
+
+    @Test func replacementWithoutMatchInRange() throws {
+        // No match inside the range: the replacement as typed (9.14).
+        let none = search("(a)", regex: true, matchCase: true)
+        #expect(try matcher.replacementText(forMatchAt: NSRange(location: 0, length: 1), in: "xyz", search: none,
+                                            replacement: #"[$1]\n"#) == #"[$1]\n"#)
+        let cat = search("(c)at", regex: true, matchCase: true)
+        #expect(try matcher.replacementText(forMatchAt: NSRange(location: 4, length: 3), in: "cat dog", search: cat,
+                                            replacement: "<$1>") == "<$1>")
+        #expect(try matcher.replacementText(forMatchAt: NSRange(location: 0, length: 3), in: "cat dog", search: cat,
+                                            replacement: "<$1>") == "<c>")
     }
 
     @Test func literalReplacement() throws {

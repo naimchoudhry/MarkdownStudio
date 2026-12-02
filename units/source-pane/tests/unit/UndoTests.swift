@@ -67,3 +67,58 @@ struct UndoTests {
         #expect(editor.text == "ab **x**")
     }
 }
+
+/// Undo with the run loop's own event grouping, as in the app: typing runs merge, a caret move splits them.
+@MainActor
+struct TypingRunUndoTests {
+    let editor: any SourceEditorControlling
+    let window: NSWindow
+
+    init() {
+        editor = SourcePaneUnit.makeSourceEditor(
+            text: "a", settings: SourcePaneSettings(background: .plain),
+            dependencies: SourcePaneDependencies(scrollCoordinator: HoldRecorder(), textMatcher: LiteralMatcher(), tokenizer: LetTokenizer()),
+            onTextChange: { _ in })
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = editor.scrollView
+        window.makeFirstResponder(editor.textView)
+    }
+
+    /// Lets the run loop turn, which closes the open undo group.
+    func turnRunLoop() {
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.001, repeats: false) { _ in }
+        RunLoop.current.run(mode: .default, before: Date(timeIntervalSinceNow: 0.02))
+        timer.invalidate()
+    }
+    func type(_ s: String) {
+        editor.textView.insertText(s, replacementRange: editor.textView.selectedRange())
+        turnRunLoop()
+    }
+    func undo() { editor.textView.undoManager?.undo(); turnRunLoop() }
+    func redo() { editor.textView.undoManager?.redo(); turnRunLoop() }
+
+    @Test func typingRunIsOneStep() {
+        editor.textView.setSelectedRange(NSRange(location: 1, length: 0))
+        for s in ["b", "c", "d"] { type(s) }
+        #expect(editor.text == "abcd")
+        undo()
+        #expect(editor.text == "a")
+        redo()
+        #expect(editor.text == "abcd")
+    }
+
+    @Test func caretMoveSplitsRuns() {
+        editor.textView.setSelectedRange(NSRange(location: 1, length: 0))
+        type("b")
+        type("c")
+        editor.textView.setSelectedRange(NSRange(location: 0, length: 0))
+        turnRunLoop()
+        type("x")
+        #expect(editor.text == "xabc")
+        undo()
+        #expect(editor.text == "abc")
+        undo()
+        #expect(editor.text == "a")
+    }
+}

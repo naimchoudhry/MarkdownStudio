@@ -1,6 +1,6 @@
 // clear-implements: html-pages#1.3, html-pages#1.4, html-pages#2.1, html-pages#2.2, html-pages#2.3, html-pages#2.4, html-pages#2.5, html-pages#2.6, html-pages#2.7, html-pages#2.8, html-pages#2.9, html-pages#3.2
 // clear-implements: html-pages#4.1, html-pages#4.2, html-pages#4.3, html-pages#5.2, html-pages#5.3, html-pages#5.4, html-pages#5.5, html-pages#5.6, html-pages#5.7, local-files#3.3, web-content-safety#1.3
-// clear-implements: find-replace#9.1, find-replace#9.2, find-replace#9.3, find-replace#9.4, find-replace#9.5, find-replace#9.6, find-replace#9.7, find-replace#9.9, find-replace#10.1, find-replace#10.2, find-replace#10.4, find-replace#10.5
+// clear-implements: find-replace#9.1, find-replace#9.2, find-replace#9.3, find-replace#9.4, find-replace#9.6, find-replace#9.7, find-replace#9.9, find-replace#9.13, find-replace#10.1, find-replace#10.2, find-replace#10.4, find-replace#10.5
 // clear-implements: find-replace#11.1, find-replace#11.3, find-replace#11.5, find-replace#11.6, find-replace#11.7, find-replace#11.8, find-replace#12.2
 // clear-implements: linked-scrolling#6.4, linked-scrolling#8.2, linked-scrolling#8.3, linked-scrolling#8.4
 'use strict';
@@ -762,7 +762,8 @@
     let pattern = search.isRegex ? search.query : search.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (search.mode === 'startsWith' || search.mode === 'wholeWord') pattern = `(?<!${WORD_CHAR})(?:${pattern})`;
     if (search.mode === 'endsWith' || search.mode === 'wholeWord') pattern = `(?:${pattern})(?!${WORD_CHAR})`;
-    return new RegExp(pattern, 'gu' + (search.matchCase ? '' : 'i'));
+    // 'm': ^ and $ are line anchors, at every "\n" (including those between blocks).
+    return new RegExp(pattern, 'gmu' + (search.matchCase ? '' : 'i'));
   }
 
   function textIndex() {

@@ -2,7 +2,7 @@
 // clear-implements: rendered-editing#5.1, rendered-editing#5.2, rendered-editing#5.3, rendered-editing#5.4, rendered-editing#5.5, rendered-editing#5.6, rendered-editing#5.7, rendered-editing#5.8, rendered-editing#5.9, rendered-editing#5.10, rendered-editing#5.11, rendered-editing#5.12, rendered-editing#5.13
 // clear-implements: rendered-editing#6.1, rendered-editing#6.2, rendered-editing#6.3, rendered-editing#6.4, rendered-editing#7.1, rendered-editing#7.2, rendered-editing#7.3, rendered-editing#7.4, rendered-editing#7.5, rendered-editing#8.1, rendered-editing#9.1
 // clear-implements: outline-folding#1.1, outline-folding#1.2, outline-folding#1.3, outline-folding#1.4, outline-folding#2.3, outline-folding#2.4, outline-folding#2.5, outline-folding#2.6, outline-folding#2.7, outline-folding#2.8, outline-folding#3.1, outline-folding#3.2, outline-folding#3.3, outline-folding#4.1, outline-folding#4.2
-// clear-implements: find-replace#9.1, find-replace#9.2, find-replace#9.3, find-replace#9.4, find-replace#9.5, find-replace#9.6, find-replace#9.7, find-replace#9.9, find-replace#10.1, find-replace#10.2, find-replace#10.4, find-replace#10.5
+// clear-implements: find-replace#9.1, find-replace#9.2, find-replace#9.3, find-replace#9.4, find-replace#9.6, find-replace#9.7, find-replace#9.9, find-replace#9.13, find-replace#10.1, find-replace#10.2, find-replace#10.4, find-replace#10.5
 // clear-implements: find-replace#11.1, find-replace#11.2, find-replace#11.4, find-replace#11.5, find-replace#11.7, find-replace#11.8, find-replace#12.2
 // clear-implements: linked-scrolling#6.4, linked-scrolling#8.1, linked-scrolling#8.3, linked-scrolling#8.4, linked-scrolling#8.5
 // clear-implements: syntax-colouring#4.1, syntax-colouring#4.2, syntax-colouring#4.3, syntax-colouring#4.4, syntax-colouring#4.5, syntax-colouring#4.6, local-files#1.2, local-files#3.3, web-content-safety#3.4
@@ -452,7 +452,8 @@ function buildRegExp(search) {
   let pattern = search.isRegex ? search.query : search.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (search.mode === 'startsWith' || search.mode === 'wholeWord') pattern = `(?<!${WORD_CHAR})(?:${pattern})`;
   if (search.mode === 'endsWith' || search.mode === 'wholeWord') pattern = `(?:${pattern})(?!${WORD_CHAR})`;
-  return new RegExp(pattern, 'gu' + (search.matchCase ? '' : 'i'));
+  // 'm': ^ and $ are line anchors, at every "\n" (including those between blocks).
+  return new RegExp(pattern, 'gmu' + (search.matchCase ? '' : 'i'));
 }
 
 // The editor's text as one string (blocks separated by newlines), with a map back to text nodes.
