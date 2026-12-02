@@ -197,10 +197,13 @@ struct B1FolderAccessLinksTests {
         let folders = ["Docs", "Docs/latest", "linkToDocs", "Docs/images", "outside", "Docs/out", "Docs2", "Docs/up/Docs"].map { tree.path($0) }
         let names = ["Docs", "Docs2", "outside", "out", "latest", "v2", "images", "up", "sib", "linkToDocs", "a.png", "b.png", "hosts", "secret.txt", "missing.png", "..", ".."]
         var checked = 0, inside = 0
-        for _ in 0..<150 {
+        // at least 150 cases, and go on until both answers have turned up 20 times, whatever the seed
+        while (checked < 150 || inside < 20 || checked - inside < 20) && checked < 3000 {
             let folder = rng.b1Pick(folders)
-            var file = tree.root
-            for _ in 0..<rng.b1Int(1...5) {
+            // half the paths start in the allowed folder, the others at the root of the tree
+            var file = rng.b1Chance(50) ? B1Oracle.realPath(folder) : tree.root
+            if file != tree.root, rng.b1Chance(30) { file = folder }
+            for _ in 0..<rng.b1Int(1...4) {
                 let name = rng.b1Pick(names)
                 // keep away from '..' after a name that doesn't exist: the clause doesn't say how that resolves
                 if name == ".." && B1Oracle.existingRealPath(file) == nil { continue }
@@ -213,6 +216,6 @@ struct B1FolderAccessLinksTests {
             if expected { inside += 1 }
             #expect(actual == expected, "clause 2.1 (seed \(seed)): file \(file) in folder \(folder): expected \(expected), got \(actual)")
         }
-        #expect(inside > 5 && inside < checked - 5, "the generator should produce both inside and outside files (seed \(seed)): \(inside) of \(checked) inside")
+        #expect(inside >= 20 && checked - inside >= 20, "the generator should produce both inside and outside files (seed \(seed)): \(inside) of \(checked) inside")
     }
 }
