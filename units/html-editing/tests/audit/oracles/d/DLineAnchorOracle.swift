@@ -21,23 +21,27 @@ enum DLineAnchorOracle {
 
     /// The ranges (UTF-16 offsets; the alphabets used are ASCII) of the non-empty, non-overlapping matches of
     /// `items` in `text`, scanning from the start. A line break is "\n" only.
-    static func matches(_ items: [Item], in text: String) -> [NSRange] {
+    /// `startMatchesAfterFinalBreak` is false for the Text_Matcher (ICU: the end of a text that ends with a line
+    /// break is not the start of another line, 9.13) and may be either for the rendered page.
+    static func matches(_ items: [Item], in text: String, startMatchesAfterFinalBreak: Bool = false) -> [NSRange] {
         let t = Array(text)
         var out: [NSRange] = []
         var i = 0
         while i <= t.count {
-            if let end = match(items, at: i, in: t), end > i {
+            if let end = match(items, at: i, in: t, startAfterFinalBreak: startMatchesAfterFinalBreak), end > i {
                 out.append(NSRange(location: i, length: end - i)); i = end
             } else { i += 1 }
         }
         return out
     }
 
-    private static func match(_ items: [Item], at start: Int, in t: [Character]) -> Int? {
+    private static func match(_ items: [Item], at start: Int, in t: [Character], startAfterFinalBreak: Bool) -> Int? {
         var i = start
         for item in items {
             switch item {
-            case .lineStart: if !(i == 0 || t[i - 1] == "\n") { return nil }
+            case .lineStart:
+                let atLineStart = i == 0 || (t[i - 1] == "\n" && (i < t.count || startAfterFinalBreak))
+                if !atLineStart { return nil }
             case .lineEnd: if !(i == t.count || t[i] == "\n") { return nil }
             case .any:
                 guard i < t.count, t[i] != "\n" else { return nil }
