@@ -1,0 +1,14 @@
+# Risk tiers for Markdown Studio. A spec takes the tier of its most critical clause.
+# No regulated standard applies; this mapping is the process owner's judgement.
+mapping: {}
+overrides:
+  - spec: document-files
+    tier: 2
+    reason: reads and saves the user's files; a fault loses or corrupts data
+  - spec: web-content-safety
+    tier: 2
+    reason: >-
+      controls what web content and scripts can do inside the app. A candidate for Tier 1
+      once a second reviewer exists (Tier 1 needs two people).
+minimum: 3
+team: one person      # the owner holds spec owner and product owner; Tier 1 isn't available yet

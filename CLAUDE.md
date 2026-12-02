@@ -1,10 +1,12 @@
 # Markdown Studio
 
+For any work in this repository, follow clear/rules.md. Run clear/bin/clear status before relying on a spec.
+
 ## Keep the docs in step with the app
 
 Every user-visible change (new feature, changed behaviour, new shortcut, notable fix) must update all of these in the same change, before it's reported as done:
 
-1. **Version history:** `MarkdownStudio/Guide/VersionHistory.swift`. Add the change to the newest release section, or start a new section at the top (`## 1.x — Month Year`) for a new release.
+1. **Version history:** `units/help/src/VersionHistory.swift`. Add the change to the newest release section, or start a new section at the top (`## 1.x — Month Year`) for a new release. Help clauses (`specs/help/`) cover what the Help windows show; a change there needs a delta.
 
 2. **App version:** before changing it, **ask the user** whether the change is:
 
@@ -14,9 +16,9 @@ Every user-visible change (new feature, changed behaviour, new shortcut, notable
 
    Then set `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `MarkdownStudio.xcodeproj/project.pbxproj` (both configurations). The build number goes up by one for each new version. Help ▸ Version History and About Markdown Studio read these.
 
-3. **In-app guide:** `MarkdownStudio/Guide/GuideContent.swift`. Update the section that covers the feature, or add one (and list it in `chapters`), plus the Keyboard Shortcuts section for any new shortcut.
+3. **In-app guide:** `units/help/src/GuideContent.swift`. Update the section that covers the feature, or add one (and list it in `chapters`), plus the Keyboard Shortcuts section for any new shortcut.
 
-4. **Help menu:** `HelpCommands` in `MarkdownStudio/AppCommands.swift`, if the change adds a new guide page or help window worth linking.
+4. **Help menu:** `HelpUnit.makeHelpMenuItems` in `units/help/src/HelpUnit.swift` (wired in `app/AppCommands.swift`), if the change adds a new guide page or help window worth linking.
 
 5. **README:** `README.md`. Update What's new, Features, Keyboard shortcuts and How it works (including the file tree for new source files) as relevant.
 

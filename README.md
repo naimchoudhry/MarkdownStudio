@@ -19,6 +19,14 @@ A 77-second tour: Markdown edited on either side, outline, find, linked scrollin
 
 ## What's new
 
+**2.0** — December 2026
+- **Rebuilt from the ground up.** Every feature is written down as precise rules (`specs/`) and checked by more than 1,400 automatic tests written separately from the code, which found and fixed many small faults along the way.
+- **Safer links.** Clicked links in Help and in HTML pages with scripts running open only web and mail links; a link to a file opens it in Markdown Studio, never runs it. `javascript:` links never run, and an image folder you allowed no longer gives access through symbolic links pointing elsewhere.
+- Editing an HTML page with overlapping tags no longer duplicates text or loses end tags in the saved file. Smart quotes, dashes and text replacement are off in the rendered pane.
+- Files with a byte order mark keep it when saved. In regular-expression find, `^` and `$` match at every line.
+- Link Scrolling is one setting for all windows, ⌘= zooms in too, and the header says "1 word".
+- Many editing fixes: Code Block → Body, Return in code blocks, ⇧Tab in nested lists, `&quot;` in HTML pages and more (see Help ▸ Version History).
+
 **1.7** — November 2026
 - **Edit HTML pages side by side.** `.html` files open with their source (on the Markdown pane's paper-textured gray) next to the page as a browser shows it, and both are editable. Edits on the page change only the part of the source you edited, so indentation, comments and everything else stay as written.
 - The formatting toolbar works on HTML pages, and **Run Scripts** shows the page with its scripts running (editing on the page pauses meanwhile).
@@ -61,10 +69,10 @@ A 77-second tour: Markdown edited on either side, outline, find, linked scrollin
 - **Copy and paste that understands Markdown.** Copy from the rendered pane and get Markdown as plain text, plus rich text for other apps. Paste plain-text Markdown into the rendered pane and it's formatted.
 - **Text and code files too.** Open any text file, such as `.txt`, `.swift`, `.py`, `.json`, `.zshrc` or a file with no extension, for quick editing: it gets a single coloured source pane headed with its format, and is saved back exactly as it was.
 - **Syntax colouring.** Fenced code blocks with a language name are coloured in the rendered pane in Xcode's colours: Swift, Python, JavaScript/TypeScript, JSON, shell, HTML, CSS, C/C++/Objective-C, Java, Kotlin, C#, Go, Rust, Ruby, SQL, YAML and diffs.
-- **Find & Replace.** Search either pane, with match case, whole word / starts with / ends with, wrap around, and regular expressions with `$1`-style replacements.
-- **Linked scrolling.** Keep both panes aligned as you scroll, line for line, even inside long lists and tables, or scroll them independently.
+- **Find & Replace.** Search either pane, with match case, whole word / starts with / ends with, wrap around, and regular expressions (with `^` and `$` matching at every line) and `$1`-style replacements.
+- **Linked scrolling.** Keep both panes aligned as you scroll, line for line, even inside long lists and tables, or scroll them independently. One setting for all windows.
 - **Collapsible sections and outline view.** Fold any section from its title, or show only Titles 1–N to see the document's outline.
-- **Zoom, Dark Mode and file paths.** Scale the text in both panes (toolbar, ⌘+/⌘−, or pinch on the trackpad), choose light, dark or system appearance, and see where each file lives in the window title, tabs and status bar.
+- **Zoom, Dark Mode and file paths.** Scale the text in both panes (toolbar, ⌘+ or ⌘=, ⌘−, or pinch on the trackpad), choose light, dark or system appearance, and see where each file lives in the window title, tabs and status bar.
 - **Hideable Markdown pane.** Hide the source to see only the formatted document, separately in each tab. The Markdown pane has a soft, paper-textured background.
 - **Revert and version history.** Go back to the document as it was when opened in each tab, to the last save, or browse every earlier version.
 - **Tabs or windows.** Choose whether opened files go in a new tab, a new window, or ask each time. The tab bar's **+** button offers a new document or opening existing ones.
@@ -130,7 +138,7 @@ The script builds into `build/`, quits the app if it's running, replaces `/Appli
 | Block quote | ⌘' |
 | Show or hide Find / Find and Replace | ⌘F / ⌥⌘F |
 | Find next / previous | ⌘G / ⇧⌘G |
-| Zoom in / out / actual size | ⌘+ / ⌘− / ⌘0 |
+| Zoom in / out / actual size | ⌘+ or ⌘= / ⌘− / ⌘0 |
 | Show everything / titles 1–N | ⌃⌘0 / ⌃⌘1–⌃⌘6 |
 | Link or unlink scrolling | ⌥⌘L |
 | Show or hide the Markdown pane | ⌃⌘M |
@@ -141,31 +149,41 @@ The script builds into `build/`, quits the app if it's running, replaces `/Appli
 
 ## How it works
 
-The left pane is an `NSTextView` holding the Markdown source, which is the document that's saved. The right pane is a `WKWebView` running a small, dependency-free Markdown engine (`Editor/markdown.js`) that converts Markdown to HTML for display and converts the edited HTML back to Markdown. Every rendered block records the source line it came from, which is what keeps linked scrolling aligned.
+The left pane is an `NSTextView` holding the source, which is the document that's saved. The right pane is a `WKWebView` running a small, dependency-free Markdown engine (`markdown.js`) that converts Markdown to HTML for display and converts the edited HTML back to Markdown. Every rendered block records the source line it came from, which is what keeps linked scrolling aligned.
 
-HTML pages are shown as themselves, loaded from the document's text with their scripts off. `Editor/htmleditor.js` runs in its own JavaScript world: it tokenizes the source with the position of every element, matches each element on the page to the tag it came from, and watches edits with a `MutationObserver`. After an edit, it writes again only the content of the smallest element around it, reusing the original source for every child, gap and comment that didn't change.
+HTML pages are shown as themselves, loaded from the document's text with their scripts off. `htmleditor.js` runs in its own JavaScript world: it tokenizes the source with the position of every element, matches each element on the page to the tag it came from, and watches edits with a `MutationObserver`. After an edit, it writes again only the source of what changed, reusing the original source for every child, gap and comment that didn't, even where the page's tags overlap.
 
-Other files that aren't Markdown open with only the source pane. `DocumentFormat` recognises the format from the file's extension or name, and `SyntaxHighlighter` colours it by running the same `syntax.js` tokenizer in Apple's built-in JavaScriptCore. The text itself is never changed, so files are saved exactly as they were.
+Other files that aren't Markdown open with only the source pane, coloured by the same `syntax.js` tokenizer running in Apple's built-in JavaScriptCore. The text itself is never changed, so files are saved exactly as they were.
+
+### Built under CLEAR
+
+Since 2.0 the app follows the CLEAR process (`clear/rules.md`). Each feature has a spec of numbered clauses (`specs/<feature>/requirements.md`, changed only through deltas in `specs/<feature>/deltas/`), a unit in the `units/` Swift package with a narrow contract, an implementation, and audit tests written from the spec and contract alone. `app/` only wires the units together. `clear/bin/clear` runs the checks and records each spec's verdict in the `clear-records` branch.
 
 ```
-MarkdownStudio/
-├── MarkdownStudioApp.swift      App entry, document group, menus
-├── ContentView.swift            Window layout and title-bar controls
-├── SourceEditorView.swift       Source pane (NSTextView)
-├── DocumentFormat.swift         Markdown, or which kind of text/code file
-├── SyntaxHighlighter.swift      Colours code files with syntax.js via JavaScriptCore
-├── CodeFolding.swift            Folds JSON objects and arrays (layout manager + margin arrows)
-├── RenderedEditorView.swift     Rendered pane (WKWebView)
-├── DocumentRevert.swift         Revert to last opened / last saved, per tab
-├── LocalImages.swift            Images next to the document (folder access, file loading)
-├── Editor/                      editor.html, editor.js, markdown.js, syntax.js, htmleditor.js (HTML pages)
-├── FormattingToolbar.swift      Toolbar above the rendered pane
-├── FindController.swift, FindBar.swift
-├── ScrollSync.swift             Linked scrolling
-├── Guide/                       In-app Help guide
-└── …
-docs/                            README screenshots, demo video and Demo.md
-Design/                          App icon sources
+app/                         App entry, scenes, menus and wiring (no feature logic)
+specs/                       One spec per feature: requirements.md (clauses), deltas/, findings/
+units/                       Swift package: one folder per feature unit
+├── Package.swift
+├── markdown-format/         markdown.js: Markdown ⇄ HTML
+├── markdown-editing/        editor.html, editor.js: the editable rendered page, outline folding
+├── html-editing/            htmleditor.js: editing HTML pages in place
+├── rendered-pane/           The WKWebView pane, navigation and link safety
+├── source-pane/             The NSTextView source pane
+├── syntax-colouring/        syntax.js tokenizer and colours
+├── json-folding/            Folding JSON objects and arrays
+├── find-replace/            Find bar, matching and replacing in both panes
+├── linked-scrolling/        Keeping the panes aligned
+├── local-files/             Images next to the document (folder access, localfile: serving)
+├── document-files/          Reading, saving and reverting documents
+├── document-window/         Window layout, pane header, front-window registry
+├── view-options/            Zoom, pinch to zoom, appearance
+├── file-path-display/       File paths in titles, tabs and the status bar
+├── window-placement/        Tabs or windows for opened files
+└── help/                    Guide and Version History
+    each unit: contract/ (its API), src/ (the implementation), tests/audit/ (evidence), tests/unit/
+clear/                       Rules, roles and the clear command
+docs/                        README screenshots, demo video and Demo.md
+Design/                      App icon sources
 ```
 
 Try it with [`docs/Demo.md`](docs/Demo.md) and [`docs/Code Samples.md`](docs/Code%20Samples.md).

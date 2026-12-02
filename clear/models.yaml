@@ -1,0 +1,13 @@
+pin: exact
+qualify: { set: clear/qualification/, min: "45/50" }   # qualification set not built yet: see clear/deltas/PROC-1-adopt.md
+approved:
+  - tool: "Claude Code (desktop app)"
+    models: ["claude-opus-5-5"]
+    roles: [drafter, builder]
+    data: { agreement: "Anthropic consumer terms", retention: "per account settings", region: "n/a" }
+  - tool: "Claude Code (desktop app), separate sub-agent session"
+    models: ["claude-sonnet-5-5"]
+    roles: [auditor]
+    qualified: { caught: "not yet measured", on: null }
+    data: { agreement: "Anthropic consumer terms", retention: "per account settings", region: "n/a" }
+# Limitation: builder and auditor are the same vendor, different models. CLEAR prefers another vendor.

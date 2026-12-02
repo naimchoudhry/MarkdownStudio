@@ -1,0 +1,5 @@
+# The app uses only Apple frameworks (SwiftUI, AppKit, WebKit, JavaScriptCore, UniformTypeIdentifiers)
+# and Swift Testing. Any third-party package needs an Add delta with an approval.
+third_party: none
+policy:
+  apple_sdk_updates: approved-by-policy   # when the evidence still passes
