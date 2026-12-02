@@ -109,7 +109,8 @@ nonisolated public enum FindError: Error, Equatable, Sendable {
 nonisolated public protocol TextMatching: Sendable {
     func matches(of search: FindSearch, in text: String) throws(FindError) -> [NSRange]
     /// The text that replaces the match at `range`, with `$0`, `$1`… (and `$&`) expanded when the search is a
-    /// regular expression, or `replacement` literally when it isn't.
+    /// regular expression, or `replacement` literally when it isn't. A regular expression that finds no match
+    /// inside `range` also gives `replacement` literally (find-replace#9.14).
     func replacementText(forMatchAt range: NSRange, in text: String, search: FindSearch,
                          replacement: String) throws(FindError) -> String
     /// `text` with every match replaced, and how many were.

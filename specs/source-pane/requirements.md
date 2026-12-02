@@ -47,10 +47,18 @@ Offsets are UTF-16 units, as `NSString` counts them. Lines count from 0.
     `teh` unchanged).
 
 - [1.4] THE Source_Pane SHALL support Undo (⌘Z) and Redo (⇧⌘Z) of every change to its text, including changes that
-  arrived from elsewhere (2.2).
+  arrived from elsewhere (2.2). A typing run (characters typed one after another in the pane, with no pause,
+  insertion-point move or other command between them) SHALL be undone, and redone, as one step.
   - Must not: lose the undo history when the zoom, background or colouring language changes (1.8).
+  - Must not: undo a typing run one keystroke at a time.
   - Example: `one two`; the rendered pane bolds `two`, so the pane shows `one **two**`; with the source pane
     focused, ⌘Z → the pane and the document text are `one two` again, and ⇧⌘Z → `one **two**`.
+  - Example: text `a`, insertion point at 1; the user types `b`, `c`, `d` → `abcd`; ⌘Z → `a` (not `abc`);
+    ⇧⌘Z → `abcd`.
+  - Example: text `a`, insertion point at 1; the user types `bc`, clicks to put the insertion point at 0 and types
+    `x` → `xabc`; ⌘Z → `abc`; ⌘Z again → `a`.
+  - Decided: 2026-12-02. Undo removes a typing run as one step, as release 1.7 did (AppKit's typing undo), not one
+    step per keystroke (delta REV-2).
 
 - [1.5] THE Source_Pane SHALL show its text in the monospaced system font, regular weight, at 13 pt × the zoom
   factor (`SourcePaneLayout.baseFontSize`), and WHEN the zoom changes it SHALL show all of the text, and text typed

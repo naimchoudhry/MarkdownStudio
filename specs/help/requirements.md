@@ -85,14 +85,21 @@ sections, ids), not its wording. Markdown is shown read-only by a renderer the a
   - Must not: search outside the sidebar.
   - Example: an empty search field shows "Search the Guide" in gray.
   - Decided: 2026-12-01. Adopted from release 1.7.
-- [3.2] WHEN the search text, trimmed of spaces and tabs at either end, is empty, THE Guide_Search SHALL list every
-  chapter and section; otherwise it SHALL list only the sections whose title or Markdown contains the text,
-  ignoring case, keeping chapter and section order and leaving out chapters with no such section.
+- [3.2] WHEN the search text, trimmed at either end of white space (the tab and every Unicode space separator:
+  space, no-break space U+00A0, em space U+2003, ideographic space U+3000 and the others), is empty, THE
+  Guide_Search SHALL list every chapter and section; otherwise it SHALL list only the sections whose title or
+  Markdown contains the trimmed text, ignoring case, keeping chapter and section order and leaving out chapters
+  with no such section.
   - Must not: match ignoring accents, or reorder sections by relevance.
+  - Must not: remove white space from inside the search text.
   - Example (chapters A [s1 "Links" / "Use brackets", s2 "Tables" / "Pipes"], B [s3 "Code" / "Fenced links"]):
     "links" → A [s1], B [s3]; "  PIPES " → A [s2]; "zzz" → []; "" → both chapters, all sections.
   - Example: "cafe" doesn't match "café"; "CAFÉ" does.
+  - Example: "\u{00A0}pipes\u{3000}" → A [s2]; "\u{2003}\t" → both chapters, all sections; "use  brackets" (two
+    spaces) → [].
   - Decided: 2026-12-01. Adopted from release 1.7.
+  - Decided: 2026-12-02. Trimming removes the tab and every Unicode space separator, not only spaces and tabs, as
+    the rebuild already does (delta REV-2).
 - [3.3] WHILE a search hides the selected section, THE Guide SHALL keep showing it.
   - Must not: change the selection or clear the detail because of a search.
   - Example: showing Tables, search "links" → Tables still shown, though not listed.

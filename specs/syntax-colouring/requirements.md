@@ -160,8 +160,10 @@ Offsets are UTF-16 units. "Word" means a run matched by a language's identifier 
   - diff: lines starting `+` → inserted, `-` → deleted, `@@` → attribute, `diff ` or `index ` → comment.
 
   Numbers (where listed without detail) are decimal, `0x` hex, `0b` binary and `0o` octal, with `_` separators,
-  a fraction, an exponent and letter suffixes, as one token.
+  a fraction, an exponent and a suffix (a letter followed by any letters and digits, such as Rust's `u8`, `u32`
+  and `f64`), as one token.
   - Must not: colour text that none of 1.5–1.8 covers.
+  - Must not: end a number before a suffix's digits, so that `u8` or `f64` is split from its number.
   - Example: JSON `{"a": [1, -2.5e3, true, null], "b": "x"}` → `"a"` property, `1` number, `-2.5e3` number,
     `true` literal, `null` literal, `"b"` property, `"x"` string.
   - Example: diff `--- a`, `+++ b`, `@@ -1 +1 @@`, `-old`, `+new` (one per line) → deleted, inserted, attribute,
@@ -169,6 +171,11 @@ Offsets are UTF-16 units. "Word" means a run matched by a language's identifier 
   - Example: Rust `println!("hi")` → `println!` function, `"hi"` string.
   - Example: CSS `#add { color: #fff }` → `#add` number (it looks like a hex colour), `color` property, `#fff`
     number.
+  - Example: Rust `0xFF_u8 1u32 2.5f64` → number {0, 7}, number {8, 4}, number {13, 6}: one token each, suffix
+    included.
+  - Decided: 2026-12-02. A number's suffix may contain digits after its first letter, as Rust's integer and float
+    suffixes do, so `0xFF_u8`, `1u32` and `2.5f64` are one number each, as the rebuild already colours them
+    (delta REV-2).
 
 - [1.9] THE Tokenizer SHALL produce the same tokens from the Swift side (`makeTokenizer()`) as the rendered page
   produces from `tokenizerScriptSource` for the same text and language, and the kinds' order in `Syntax.TYPES`
@@ -279,6 +286,10 @@ Offsets are UTF-16 units. "Word" means a run matched by a language's identifier 
   - Must not: leave colours on the wrong characters after an edit.
   - Example: typing `func` into a ```` ```swift ```` block in the rendered pane → `func` is keyword-coloured as soon
     as the next frame is drawn.
+  - Example: a page edited while its window is hidden and draws no frames → its code blocks keep their old colours
+    until the window is shown and draws its next frame, which recolours them.
+  - Decided: 2026-12-02. Recolouring is tied to the next frame drawn, with no timer fallback: a hidden window that
+    draws no frame isn't recoloured until it draws (delta REV-2).
 
 - [4.5] THE Rendered_Pane SHALL colour code blocks on every Markdown page it shows, including the read-only Help
   guide and Version History, and SHALL NOT colour code on HTML pages, which keep the page's own styles.

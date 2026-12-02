@@ -210,9 +210,7 @@ rendered pages' by `findSearch` (subject Rendered_Page). Ranges in `TextMatching
 - [9.4] THE Text_Matcher and THE Rendered_Page SHALL never report an empty match, and SHALL report matches without overlap, scanning from the start of the text.
   - Must not: count zero-length matches of patterns like `a*`, or count overlapping matches.
   - Example: regular expression `a*` in "baa" → one match {1, 2}. `x?` in "abc" → "No matches". Query "aa" in "aaaa" → offsets 0 and 2.
-- [9.5] WHILE Regular Expression is on, THE Text_Matcher and THE Rendered_Page SHALL match without the multi-line option: `^` and `$` match only at the start and end of the whole searched text (in the source pane `$` also matches just before a line break that ends the text), and `.` doesn't match a line break.
-  - Must not: treat `^` and `$` as line anchors (the guide says they are; see the adopt delta's open questions).
-  - Example: `^b` in "a\nb" → "No matches". `b$` in "b\na" → "No matches". Source pane, `b$` in "b\n" → 1 match.
+- [9.5] SUPERSEDED by 9.13 on 2026-12-02 (delta REV-2)
 - [9.6] WHILE Regular Expression is on, THE Text_Matcher SHALL use ICU regular-expression syntax (as `NSRegularExpression`), and THE Rendered_Page SHALL use JavaScript syntax with the Unicode flag, so a pattern valid in one pane may be invalid in the other.
   - Must not: report a pattern valid in the pane's own syntax as invalid.
   - Example: `a\_b` in "a_b" → 1 match in the source pane; in the rendered pane → "Invalid regular expression: invalid escaped character for Unicode pattern". `(?i)A` in "a_b a" → 2 matches in the source pane; invalid in the rendered pane.
@@ -235,6 +233,17 @@ rendered pages' by `findSearch` (subject Rendered_Page). Ranges in `TextMatching
 - [9.12] WHILE Regular Expression is off, THE Text_Matcher SHALL never throw, whatever characters the query holds.
   - Must not: fail on a query of pattern syntax such as "(" or "[".
   - Example: literal query "(" in "f(x)" → [{1, 1}].
+- [9.13] WHILE Regular Expression is on, THE Text_Matcher and THE Rendered_Page SHALL match with line anchors (the multi-line option): `^` matches at the start of the searched text and just after every line break, and `$` at its end and just before every line break. Line breaks are those the pane's syntax (9.6) recognises in multi-line mode; a line feed is one in both panes, and in the rendered pane so is the "\n" between blocks (11.1). `.` still doesn't match a line break.
+  - Must not: match `^` and `$` only at the start and end of the whole searched text; let `.` match a line break.
+  - Example: `^b` in "a\nb" → 1 match {2, 1}. `a$` in "a\nb" → 1 match {0, 1}. `a.b` in "a\nb" → "No matches".
+  - Example: source pane, `^#{3} ` in "# A\n### B\n### C" → 2 matches, {4, 4} and {10, 4}; ` +$` replaced with "" by Replace All in "a  \nb \n" → "a\nb\n", "Replaced 2 matches".
+  - Example: rendered pane, two paragraphs "a" and "b" → `^b` 1 match, `a$` 1 match, `^a$` 1 match.
+  - Decided: 2026-12-02. `^` and `$` are line anchors in both panes, as the guide promises (`^#{3} `, `\s+$`); they used to match only at the ends of the whole text (delta REV-2).
+- [9.14] WHILE Regular Expression is on, WHEN `replacementText(forMatchAt:in:search:replacement:)` is given a range inside which the pattern finds no match (seeing the text around the range for lookarounds and anchors, as when the matches were found), THE Text_Matcher SHALL return the Replace field's text exactly as typed, with no `$` or `\` expanded.
+  - Must not: throw, return an empty text, or expand the replacement against a match outside the range.
+  - Example: pattern `(a)`, text "xyz", range {0, 1}, replacement `[$1]\n` (backslash, n) → `[$1]\n`, unchanged.
+  - Example: pattern `(c)at`, text "cat dog", replacement `<$1>`: range {4, 3} → `<$1>`; range {0, 3} → `<c>` (9.8).
+  - Decided: 2026-12-02. Adopted from the rebuild (backward-check flag): with no match to expand against, the replacement is used as typed. The source pane searches again after every change (12.1), so the ranges it passes normally hold a match (delta REV-2).
 
 ### Requirement 10: Highlights and revealing matches
 
