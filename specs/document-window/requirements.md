@@ -109,18 +109,27 @@ Markdown or HTML source of a two-pane document, or the only pane of any other te
   - Example: `data.json` → "JSON" … [Fold All] [Unfold All] "40 lines".
   - Decided: 2026-12-01. Adopted from release 1.7.
 - [3.2] WHEN the document is Markdown, THE header SHALL count words, as runs of characters between whitespace
-  (Unicode White_Space, including no-break spaces and newlines), shown as "<N> words", updated as the text changes.
+  (Unicode White_Space, including no-break spaces and newlines), shown as "1 word" for exactly one and "<N> words"
+  otherwise (zero included), updated as the text changes.
   - Must not: count words for HTML or any other format, or count Markdown syntax characters joined to a word separately.
+  - Must not: say "1 words", or "0 word".
   - Example: "Hello  world\n" → "2 words"; "" → "0 words"; "**bold** text" → "2 words"; "a\u{00A0}b" → "2 words".
-  - Example: "one" → "1 words" (today's wording; see Open questions).
+  - Example: "one" → "1 word"; "  one\n" → "1 word"; "one two" → "2 words".
+  - Example: `headerCountText("one", kind: .markdown)` → "1 word"; `headerCountText("", kind: .markdown)` →
+    "0 words".
   - Decided: 2026-12-01. Adopted from release 1.7.
-- [3.3] WHEN the document is anything but Markdown (HTML included), THE header SHALL count lines, shown as "<N>
-  lines", updated as the text changes: none for empty text, otherwise the number of line feeds plus one, less one
-  when the text ends with a line feed.
+  - Decided: 2026-12-02. Singular for exactly one word, replacing 1.7's "1 words" (delta REV-2).
+- [3.3] WHEN the document is anything but Markdown (HTML included), THE header SHALL count lines, shown as "1
+  line" for exactly one and "<N> lines" otherwise (zero included), updated as the text changes: none for empty
+  text, otherwise the number of line feeds plus one, less one when the text ends with a line feed.
   - Must not: count a final line feed as starting another line.
+  - Must not: say "1 lines", or "0 line".
   - Example: "" → "0 lines"; "a" → 1; "a\n" → 1; "a\nb" → 2; "\n" → 1; "a\n\n" → 2.
   - Example: "a\r\nb" → 2; "a\rb" → 1 (a lone carriage return doesn't end a line).
+  - Example: `headerCountText("a", kind: .text)` → "1 line"; `headerCountText("\n", kind: .json)` → "1 line";
+    `headerCountText("a\nb", kind: .html)` → "2 lines"; `headerCountText("", kind: .text)` → "0 lines".
   - Decided: 2026-12-01. Adopted from release 1.7.
+  - Decided: 2026-12-02. Singular for exactly one line, replacing 1.7's "1 lines" (delta REV-2).
 - [3.4] WHEN the document is JSON, THE header SHALL show icon buttons Fold All ("Collapse every object and array
   inside the top level") and Unfold All ("Expand every collapsed object and array") before the count, which fold
   and unfold the source (json-folding).
@@ -148,11 +157,19 @@ Markdown or HTML source of a two-pane document, or the only pane of any other te
   - Decided: 2026-12-01. Adopted from release 1.7.
 - [5.2] WHEN a document window becomes key, THE Document_Registry SHALL make its document the front one; WHEN a
   document window closes, it SHALL forget it, and if it was the key window there is no front document until
-  another becomes key. It SHALL publish a change only when the front document (or 5.4's focus) actually changes.
+  another becomes key. It SHALL publish a change only when the front document (or 5.4's focus) actually changes,
+  through its `objectWillChange`, which is the standard `ObservableObjectPublisher` for every registry the contract
+  can return, so menus observe it without a cast.
   - Must not: keep a closed window's document as the front one.
+  - Must not: publish changes through any other publisher than `objectWillChange`.
   - Example: register A and B; B becomes key → `front` is B; B closes while key → `front` nil.
   - Example: A becomes key twice → one change published.
+  - Example: `let publisher: ObservableObjectPublisher = registry.objectWillChange` on the
+    `any DocumentWindowRegistering<Entry>` that `makeRegistry` returns compiles with no cast; a subscriber to it
+    receives one value when B becomes key.
   - Decided: 2026-12-01. Adopted from release 1.7.
+  - Decided: 2026-12-02. The registry is observable through the contract without a downcast; no behaviour
+    change (delta REV-2).
 - [5.3] THE Document_Registry SHALL give the frontmost other visible registered document window as the one a new
   document can join as a tab (window-placement#1.3).
   - Must not: return the new window itself, a hidden window, or a window that isn't a document window.

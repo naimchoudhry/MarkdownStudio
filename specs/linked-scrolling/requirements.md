@@ -36,9 +36,11 @@ on the clock the controller was made with.
 - [1.4] THE View_Menu SHALL contain, in order, "Toggle Linked Scrolling" (⌥⌘L), "Align Rendered to <source name>" and "Align <source name> to Rendered" (no shortcuts), named for the document in front ("Markdown" when there is none), acting on the window in front. `LinkedScrollingUnit.viewMenuItems(sourceName:)` lists them.
   - Must not: add "Now" to the View menu titles (the toolbar menu has it).
   - Example: `viewMenuItems(sourceName: "HTML")` → toggleLinking "Toggle Linked Scrolling" key "l"; alignRenderedToSource "Align Rendered to HTML" nil; alignSourceToRendered "Align HTML to Rendered" nil.
-- [1.5] WHILE the document in front has no rendered pane, THE View_Menu SHALL keep the linked-scrolling items: Toggle Linked Scrolling changes the stored setting (2.1) and the Align items do nothing.
-  - Must not: scroll anything or fail.
+- [1.5] WHILE the document in front has no rendered pane, THE View_Menu SHALL keep the linked-scrolling items: Toggle Linked Scrolling changes the setting for every window (2.1, 2.4) and the Align items do nothing.
+  - Must not: scroll anything in the window in front, or fail.
   - Example: a `.txt` file in front, ⌥⌘L → nothing visible; a Markdown file opened afterwards starts linked.
+  - Example: a `.txt` file in front and an unlinked Markdown window open behind it, ⌥⌘L → the Markdown window is linked and aligns once (3.1).
+  - Decided: 2026-12-02. The toggle changes the one app-wide setting (2.4), so open two-pane windows follow it too (delta REV-2).
 
 ### Requirement 2: Stored settings
 
@@ -48,15 +50,30 @@ on the clock the controller was made with.
 - [2.2] THE Linked_Scrolling controller SHALL read the anchor from the user default "ScrollSyncAnchor" when it is made and write it there on every change, storing the source pane as "markdown" (for HTML pages too) and the rendered pane as "rendered"; a missing or unrecognised value means the source pane.
   - Must not: store "source", or fail on an unknown value.
   - Example: stored "rendered" → anchor `.rendered`. Stored "html" → `.source`. Choose "HTML Pane" → stored "markdown".
-- [2.3] THE Linked_Scrolling controller of each window SHALL keep its own linked state and anchor once made: a change in one window is stored for windows opened later but doesn't change windows already open.
-  - Must not: crash or misbehave when two windows disagree.
-  - Example: windows A and B open unlinked; link A → B stays unlinked; a new window C opens linked.
+- [2.3] SUPERSEDED by 2.4 and 2.5 on 2026-12-02 (delta REV-2)
+- [2.4] THE Linked_Scrolling setting (linked or not) SHALL be one for the whole app: WHEN linking is turned on or off in any window (its toolbar toggle, ⌥⌘L or the View menu, including in a window with no rendered pane, 1.5), every open window's controller made from the same user defaults SHALL report the new `isLinked` at once (before `setLinked` or `toggleLinked` returns) and show it in its toolbar control, windows opened later SHALL start with it, and it SHALL be remembered across launches (2.1).
+  - Must not: leave an open window with the old setting, or wait for that window to be reopened, clicked or brought to the front.
+  - Must not: keep a closed window's controller alive, or fail, because of the shared setting.
+  - Example: windows A and B open unlinked; link A → B is linked too; a new window C opens linked.
+  - Example: A, B and C linked; ⌥⌘L in B → A, B and C are all unlinked; "ScrollSyncLinked" is false.
+  - Example: controllers A and B made from the same defaults; `A.setLinked(true)` → `B.isLinked` is true as soon as the call returns; `B.toggleLinked()` → `A.isLinked` false.
+  - Example: a `.txt` window in front and a Markdown window behind it, both unlinked; ⌥⌘L → the Markdown window is linked.
+  - Example: link, close window A, then unlink in B → no failure; B and new windows are unlinked.
+  - Example: link, quit and relaunch → every window opens linked.
+  - Decided: 2026-12-02. The guide says the choice "is remembered for all documents"; every window now follows it, replacing 1.7's per-window state (delta REV-2).
+- [2.5] THE Linked_Scrolling controller of each window SHALL keep its own anchor once made: a change of anchor in one window is stored for windows opened later (2.2) but doesn't change windows already open.
+  - Must not: crash or misbehave when two windows' anchors disagree.
+  - Example: windows A and B open anchored to the source pane; choose "Rendered Pane" in A → B stays anchored to the source pane; a new window C opens anchored to the rendered pane.
+  - Decided: 2026-12-02. Only the linked setting became app-wide (2.4); the anchor keeps the per-window rule of 2.3 (delta REV-2).
 
 ### Requirement 3: Turning linking on and aligning once
 
-- [3.1] WHEN linking is turned on (from off), THE Linked_Scrolling controller SHALL align once: scroll the pane that isn't the anchor to the anchor pane's current line (3.3).
+- [3.1] WHEN linking is turned on (from off), in this window or in another (2.4), THE Linked_Scrolling controller SHALL align once: scroll the pane that isn't its own anchor to its anchor pane's current line (3.3). Each window aligns to its own anchor, and `settle()` on a controller waits for that controller's alignment.
   - Must not: align when linking is turned off, or when it was already on.
   - Example: anchor source, source pane at line 40, rendered pane at line 3, turn linking on → the rendered pane scrolls to line 40.
+  - Example: windows A (anchor source, source pane at line 40, rendered at 3) and B (anchor rendered, rendered pane at line 90, source at 0), both unlinked; link in A → A's rendered pane scrolls to line 40 and B's source pane to line 90.
+  - Example: A and B both linked; ⌥⌘L in A, then again → both are unlinked, then linked, and each aligns once, when linked again.
+  - Decided: 2026-12-02. With one setting for all windows (2.4), every window that becomes linked aligns, as if linked in that window (delta REV-2).
 - [3.2] WHEN the anchor changes, THE Linked_Scrolling controller SHALL store it (2.2) without scrolling either pane.
   - Must not: align on an anchor change.
   - Example: linked, choose "Rendered Pane" → nothing scrolls.

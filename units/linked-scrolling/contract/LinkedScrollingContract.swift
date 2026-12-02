@@ -95,7 +95,8 @@ nonisolated public struct LinkedScrollingMenuItem: Hashable, Sendable {
 /// `ScrollCoordinating`; the toolbar control and the View menu drive it. Alignments read the leading pane's
 /// position asynchronously; `settle()` waits for them.
 public protocol LinkedScrollingControlling: ScrollCoordinating, Observable {
-    /// Turning linking on aligns the other pane to `anchor` once. Stored under `LinkedScrollingDefaults.linkedKey`.
+    /// Turning linking on aligns the other pane to `anchor` once. Stored under `LinkedScrollingDefaults.linkedKey`,
+    /// and applied to every controller made from the same defaults.
     func setLinked(_ linked: Bool)
     func toggleLinked()
     /// The pane the other one aligns to when linking is turned on. Stored under `LinkedScrollingDefaults.anchorKey`.
@@ -110,7 +111,10 @@ public protocol LinkedScrollingControlling: ScrollCoordinating, Observable {
 /// The entry point the evidence and `app/` call. The builder's `public enum LinkedScrollingUnit: LinkedScrollingEntryPoint`.
 public protocol LinkedScrollingEntryPoint {
     /// A controller for one document window. It reads its settings from `defaults` when made and writes them on
-    /// every change. `now` is the clock for the leader windows (300 ms, 500 ms, 1 s); `isPinching` is true while
+    /// every change. Controllers made from the same `defaults` share the linked setting: `setLinked` or
+    /// `toggleLinked` on one changes `isLinked` on every other one before it returns, and each that becomes linked
+    /// aligns once to its own anchor (linked-scrolling#2.4, #3.1). Each keeps its own `anchor` (#2.5). A
+    /// controller isn't kept alive by the others. `now` is the clock for the leader windows (300 ms, 500 ms, 1 s); `isPinching` is true while
     /// a trackpad pinch is zooming the window (from view-options, wired by `app/`).
     static func makeController(defaults: UserDefaults, now: @escaping () -> ContinuousClock.Instant,
                                isPinching: @escaping () -> Bool) -> any LinkedScrollingControlling
