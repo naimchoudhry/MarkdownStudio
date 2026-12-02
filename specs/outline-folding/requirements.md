@@ -117,16 +117,29 @@ Outline menu), THE View_Outline_Menu (View ▸ Outline).
   - Example: reading text under "B" far down D-like long document, choosing Title 1 Only leaves "B" at the top.
 
 - [2.8] WHEN an outline command runs, THE Rendered_Pane SHALL NOT take keyboard focus, change the selection or
-  change the Markdown, and it SHALL work while the pane is read-only. The one exception: WHEN the command hides
-  the rendered pane's selection inside a folded section, THE Markdown_Editor SHALL move it to an insertion point
-  at the end of that section's heading, the nearest visible heading above it.
+  change the Markdown, and it SHALL work while the pane is read-only. The exceptions, WHEN the command hides part
+  of the rendered pane's selection:
+  - WHEN the start of the selection is hidden, THE Markdown_Editor SHALL move the selection to an insertion point
+    at the end of the nearest visible heading above it (the heading of the folded section that hid it), or, WHEN
+    no heading above it is visible, to an insertion point at the start of the document.
+  - WHEN the selection starts in visible text and only its end is hidden, THE Markdown_Editor SHALL collapse it to
+    an insertion point at its start.
   - Must not: write Markdown, add an undo step or move focus to the rendered pane.
   - Must not: leave the rendered pane's selection inside hidden text, or drop it.
   - Example: typing in the source pane and pressing ⌃⌘1 keeps the insertion point in the source pane.
   - Example: D, the caret in "text a1" in the rendered pane, Title 1 Only → the caret is at the end of "A"; Show
     Everything → it stays at the end of "A".
+  - Example: `"intro\n\n### C\n\ntext c\n\n# A\n\ntext a"` (the first heading is a Title 3), the caret in
+    "text c", Title 1 Only → C and "text c" are hidden and no heading above them is visible, so the caret is at
+    the start of the document, before the "i" of "intro".
+  - Example: D, a selection from after "in" in "intro" to the middle of "text a", Title 1 Only → an insertion point
+    after "in" in "intro" (the start of the selection, still visible).
+  - Example: D, a selection from the middle of "A1" to the middle of "text a1", Titles 1–2 → an insertion point
+    where the selection started in "A1".
   - Decided: 2026-12-01. WebKit can't keep a selection in hidden text, so the caret moves somewhere visible: the
     heading of the folded section that hid it (delta REV-1).
+  - Decided: 2026-12-02. With no visible heading above the hidden selection, the caret goes to the start of the
+    document; a selection whose start stays visible collapses to its start (delta REV-2).
 
 - [2.9] WHILE the document is an HTML page, THE Outline_Menu SHALL not be shown and View ▸ Outline commands SHALL do
   nothing.
