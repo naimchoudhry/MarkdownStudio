@@ -30,12 +30,30 @@ func wordCountExamples() {
 }
 
 // clear-clause: document-window#3.2
-@Test("document-window#3.2: header shows \"<N> words\" for Markdown, including \"1 words\"")
+@Test("document-window#3.2: header shows \"<N> words\" for Markdown, \"1 word\" for exactly one")
 func wordHeaderText() {
-    let cases: [(String, String)] = [("Hello  world\n", "2 words"), ("", "0 words"), ("**bold** text", "2 words"), ("one", "1 words")]
+    let cases: [(String, String)] = [
+        ("Hello  world\n", "2 words"), ("", "0 words"), ("**bold** text", "2 words"), ("a\u{00A0}b", "2 words"),
+        ("one", "1 word"), ("  one\n", "1 word"), ("one two", "2 words"),
+    ]
     for (text, expected) in cases {
         let actual = DocumentWindowUnit.headerCountText(text, kind: .markdown)
         #expect(actual == expected, "clause 3.2: header for \(text.debugDescription) expected \(expected), got \(actual)")
+    }
+}
+
+// clear-clause: document-window#3.2
+@Test("document-window#3.2: never \"1 words\" or \"0 word\"; the header text agrees with the oracle on generated text (property)")
+func wordHeaderProperty() {
+    var rng = SeededGenerator()
+    let seed = rng.seed
+    for _ in 0..<300 {
+        let text = randomText(&rng)
+        let count = oracleWordCount(text)
+        let expected = count == 1 ? "1 word" : "\(count) words"
+        let actual = DocumentWindowUnit.headerCountText(text, kind: .markdown)
+        #expect(actual == expected, "clause 3.2: header for \(text.debugDescription) expected \(expected), got \(actual) (CLEAR_SEED=\(seed))")
+        #expect(actual != "1 words" && actual != "0 word", "clause 3.2: forbidden text \(actual) for \(text.debugDescription) (CLEAR_SEED=\(seed))")
     }
 }
 
@@ -73,7 +91,7 @@ func wordCountProperty() {
 func wordsOnlyForMarkdown() {
     for kind in [WindowContentKind.html, .json, .text] {
         let actual = DocumentWindowUnit.headerCountText("a b c", kind: kind)
-        #expect(actual == "1 lines", "clause 3.2/3.3: \(kind) expected 1 lines, got \(actual)")
+        #expect(actual == "1 line", "clause 3.2/3.3: \(kind) expected 1 line, got \(actual)")
         #expect(!actual.hasSuffix("words"), "clause 3.2: \(kind) must not count words, got \(actual)")
     }
 }
@@ -110,13 +128,33 @@ func lineCountExamples() {
 }
 
 // clear-clause: document-window#3.3
-@Test("document-window#3.3: header shows \"<N> lines\" for HTML, JSON and text, including \"1 lines\"")
+@Test("document-window#3.3: header shows \"<N> lines\" for HTML, JSON and text, \"1 line\" for exactly one")
 func lineHeaderText() {
-    let cases: [(String, String)] = [("", "0 lines"), ("a", "1 lines"), ("a\nb", "2 lines"), ("a\n", "1 lines"), ("a\n\n", "2 lines")]
+    let cases: [(String, String)] = [
+        ("", "0 lines"), ("a", "1 line"), ("a\nb", "2 lines"), ("a\n", "1 line"), ("a\n\n", "2 lines"), ("\n", "1 line"),
+        ("a\r\nb", "2 lines"), ("a\rb", "1 line"),
+    ]
     for kind in [WindowContentKind.html, .json, .text] {
         for (text, expected) in cases {
             let actual = DocumentWindowUnit.headerCountText(text, kind: kind)
             #expect(actual == expected, "clause 3.3: \(kind) header for \(text.debugDescription) expected \(expected), got \(actual)")
+        }
+    }
+}
+
+// clear-clause: document-window#3.3
+@Test("document-window#3.3: never \"1 lines\" or \"0 line\"; the header text agrees with the oracle on generated text (property)")
+func lineHeaderProperty() {
+    var rng = SeededGenerator()
+    let seed = rng.seed
+    for _ in 0..<300 {
+        let text = randomText(&rng)
+        let count = oracleLineCount(text)
+        let expected = count == 1 ? "1 line" : "\(count) lines"
+        for kind in [WindowContentKind.html, .json, .text] {
+            let actual = DocumentWindowUnit.headerCountText(text, kind: kind)
+            #expect(actual == expected, "clause 3.3: \(kind) header for \(text.debugDescription) expected \(expected), got \(actual) (CLEAR_SEED=\(seed))")
+            #expect(actual != "1 lines" && actual != "0 line", "clause 3.3: forbidden text \(actual) for \(text.debugDescription) (CLEAR_SEED=\(seed))")
         }
     }
 }

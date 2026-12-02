@@ -1,4 +1,4 @@
-// clear-implements: view-options#1.1, view-options#1.2, view-options#1.3, view-options#1.4, view-options#2.1, view-options#2.2, view-options#2.3, view-options#2.4
+// clear-implements: view-options#1.1, view-options#1.2, view-options#1.3, view-options#1.4, view-options#1.5, view-options#2.1, view-options#2.2, view-options#2.3, view-options#2.4
 import Foundation
 import Observation
 import ViewOptionsContract
@@ -48,8 +48,14 @@ final class ViewZoom: ViewZoomControlling {
         "\(Int((zoom * 100).rounded()))%"
     }
 
-    /// Stores `zoom`; pinch to zoom uses it for the zoom it settles on.
-    func set(_ zoom: Double) {
+    /// Stores `zoom` as given within 70%–300%, not snapped to a level; pinch to zoom uses it for the zoom it
+    /// settles on. A value that isn't a number is ignored.
+    func setZoom(_ zoom: Double) {
+        guard !zoom.isNaN else { return }
+        set(min(max(zoom, ViewZoomSettings.minimumZoom), ViewZoomSettings.maximumZoom))
+    }
+
+    private func set(_ zoom: Double) {
         defaults.set(zoom, forKey: ViewZoomSettings.key)
         revision += 1
     }

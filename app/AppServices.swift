@@ -1,4 +1,4 @@
-// clear-implements: view-options#1.1, view-options#4.3, document-window#5.1, document-window#5.3, window-placement#6.2
+// clear-implements: view-options#1.1, view-options#4.3, document-window#5.1, document-window#5.2, document-window#5.3, window-placement#6.2
 // clear-implements: local-files#2.1, help#2.3, help#2.4, help#4.1, help#4.3, file-path-display#3.1
 import AppKit
 import Combine
@@ -105,14 +105,15 @@ final class AppServices {
 
 /// The document-window registry, as an `ObservableObject` menus can observe: SwiftUI's `@ObservedObject` needs a
 /// concrete type, and `DocumentWindowUnit.makeRegistry` returns `any DocumentWindowRegistering`. It shares the
-/// registry's own change publisher, so menus update exactly when the registry publishes.
+/// registry's own change publisher (always an `ObservableObjectPublisher`, document-window#5.2), so menus update
+/// exactly when the registry publishes.
 final class FrontDocumentObserver: ObservableObject {
     let registry: any DocumentWindowRegistering<DocumentWindowEntry>
     let objectWillChange: ObservableObjectPublisher
 
     init(registry: any DocumentWindowRegistering<DocumentWindowEntry>) {
         self.registry = registry
-        objectWillChange = registry.objectWillChange as? ObservableObjectPublisher ?? ObservableObjectPublisher()
+        objectWillChange = registry.objectWillChange
     }
 
     /// The front document's window entry, looked up now (document-window#5.1).

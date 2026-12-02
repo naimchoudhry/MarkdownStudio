@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import Observation
 import ViewOptionsContract
 import ViewOptions
 
@@ -298,6 +299,58 @@ func pinchEndLimitsAndNextPinch() {
         _ = pinch.handleMagnify(phase: .ended, magnification: 0)
         #expect(isClose(storedZoom(defaults) ?? 0, 1.21), "clause 3.4: expected 1.21 after two pinches of 1.1, got \(String(describing: storedZoom(defaults)))")
     }
+}
+
+/// A zoom that isn't the unit's own class: it records every `setZoom(_:)` call and stores nothing else.
+@Observable
+final class SpyZoom: ViewZoomControlling {
+    var zoom: Double
+    var calls: [Double] = []
+    init(zoom: Double) { self.zoom = zoom }
+    var canZoomIn: Bool { zoom < 3.0 }
+    var canZoomOut: Bool { zoom > 0.7 }
+    func zoomIn() {}
+    func zoomOut() {}
+    func actualSize() {}
+    func setZoom(_ zoom: Double) { calls.append(zoom); self.zoom = zoom }
+    func percentageText() -> String { "\(Int((zoom * 100).rounded()))%" }
+}
+
+// clear-clause: view-options#3.4
+@Test("view-options#3.4: a pinch made with another ViewZoomControlling calls its setZoom(1.21) once, at the end: start 1.0, factor 1.21")
+func pinchStoresThroughSetZoom() {
+    let spy = SpyZoom(zoom: 1.0)
+    let pinch = Unit.makePinchToZoom(zoom: spy)
+    _ = pinch.handleMagnify(phase: .began, magnification: 0.1)
+    _ = pinch.handleMagnify(phase: .changed, magnification: 0.1)
+    #expect(spy.calls.isEmpty, "clause 3.4: expected no setZoom during the pinch, got \(spy.calls)")
+    _ = pinch.handleMagnify(phase: .ended, magnification: 0)
+    #expect(spy.calls.count == 1, "clause 3.4: expected exactly one setZoom call, got \(spy.calls)")
+    #expect(isClose(spy.calls.first ?? 0, 1.21), "clause 3.4: expected setZoom(1.21), got \(spy.calls)")
+    #expect(isClose(spy.zoom, 1.21), "clause 3.4: expected the zoom 1.21, got \(spy.zoom)")
+}
+
+// clear-clause: view-options#3.4
+@Test("view-options#3.4: through any zoom, a snapped pinch calls setZoom(1.0) exactly, a cancelled one also calls it, and the start is that zoom's stored zoom")
+func pinchThroughSetZoomSnapCancelAndStart() {
+    let snapped = SpyZoom(zoom: 1.0)
+    let pinch = Unit.makePinchToZoom(zoom: snapped)
+    _ = pinch.handleMagnify(phase: .began, magnification: 0.03)
+    _ = pinch.handleMagnify(phase: .ended, magnification: 0)
+    #expect(snapped.calls == [1.0], "clause 3.4: factor 1.03 expected setZoom(1.0), got \(snapped.calls)")
+
+    let cancelled = SpyZoom(zoom: 2.0)
+    let second = Unit.makePinchToZoom(zoom: cancelled)
+    let factor = second.handleMagnify(phase: .began, magnification: 0.25)
+    #expect(isClose(factor, 1.25), "clause 3.2: expected factor 1.25 from the spy's zoom 2.0, got \(factor)")
+    _ = second.handleMagnify(phase: .cancelled, magnification: 0)
+    #expect(cancelled.calls.count == 1 && isClose(cancelled.calls[0], 2.5), "clause 3.4: expected setZoom(2.5) once after a cancelled pinch, got \(cancelled.calls)")
+
+    let clamped = SpyZoom(zoom: 2.5)
+    let third = Unit.makePinchToZoom(zoom: clamped)
+    _ = third.handleMagnify(phase: .began, magnification: 4.0)
+    _ = third.handleMagnify(phase: .ended, magnification: 0)
+    #expect(clamped.calls.count == 1 && isClose(clamped.calls[0], 3.0), "clause 3.4: expected setZoom(3.0), got \(clamped.calls)")
 }
 
 // clear-clause: view-options#3.4
