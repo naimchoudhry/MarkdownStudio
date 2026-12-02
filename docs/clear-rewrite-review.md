@@ -119,7 +119,5 @@ source folder is deleted and `CLAUDE.md` points at `units/help/src/` (delta PROC
 
 ## What's left
 
-1. New README screenshots of 2.0 (light and dark, demo documents only), taken with the release build per
-   `CLAUDE.md`. The visual check itself is done.
-2. ~~Merge `clear-rewrite` into `develop`~~: merged on your approval on 2026-12-02. A release build per `CLAUDE.md`
-   (push, `main`, tag, install) is next if you want one.
+Nothing. `clear-rewrite` was merged into `develop` and released as **2.0** (build 9) on 2026-12-02: README
+screenshots and demo video retaken from the 2.0 build, installed, `develop` and `main` pushed, tag `v2.0`.
