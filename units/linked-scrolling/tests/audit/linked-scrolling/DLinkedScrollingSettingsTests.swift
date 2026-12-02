@@ -1,4 +1,4 @@
-// linked-scrolling#1.1-1.5, 2.1-2.3: the menu model and the stored settings.
+// linked-scrolling#1.1-1.5, 2.1-2.2 (2.3 is a tombstone; 2.4 and 2.5 are in DLinkedScrollingAppWideTests): the menu model and the stored settings.
 import Foundation
 import Testing
 import LinkedScrolling
@@ -104,28 +104,6 @@ struct DLinkedScrollingSettingsTests {
         #expect(rig.defaults.string(forKey: "ScrollSyncAnchor") == "markdown", "clause 2.2: expected \"markdown\" (never \"source\"), got \(String(describing: rig.defaults.string(forKey: "ScrollSyncAnchor")))")
         #expect(StoredScrollAnchor(.source) == .markdown && StoredScrollAnchor.markdown.pane == .source && StoredScrollAnchor.rendered.pane == .rendered,
                 "clause 2.2: StoredScrollAnchor mapping")
-    }
-
-    // clear-clause: linked-scrolling#2.3
-    @Test("linked-scrolling#2.3: windows keep their own state once made; later windows read the stored one")
-    func windowsIndependent() async {
-        let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
-        let a = DLinkRig(suite: shared), b = DLinkRig(suite: shared)
-        #expect(!a.controller.isLinked && !b.controller.isLinked, "clause 2.3 premise: both unlinked")
-        a.controller.setLinked(true)
-        a.controller.anchor = .rendered
-        await a.flush()
-        #expect(a.controller.isLinked, "clause 2.3: window A expected linked")
-        #expect(!b.controller.isLinked && b.controller.anchor == .source, "clause 2.3: window B must stay unlinked with the source anchor, got \(b.controller.isLinked) \(b.controller.anchor)")
-        let c = DLinkRig(suite: shared)
-        #expect(c.controller.isLinked && c.controller.anchor == .rendered, "clause 2.3: window C expected linked with the rendered anchor, got \(c.controller.isLinked) \(c.controller.anchor)")
-        // two windows that disagree keep working
-        b.source.line = 5
-        await b.report(.source, 5, atMs: 0)
-        #expect(b.rendered.scrolls.isEmpty, "clause 2.3: the unlinked window B must not follow")
-        await a.report(.rendered, 9, atMs: 400)   // after the 300 ms leader window of the alignment at t=0
-        #expect(a.source.scrolls == [9], "clause 2.3: the linked window A expected to follow, got \(a.source.scrolls)")
     }
 
     // Toolbar control (view only; the contract exposes only an AnyView).
