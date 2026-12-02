@@ -1,4 +1,4 @@
-// find-replace#4.4, 9.1-9.9, 10.1, 10.2, 10.5, 11.1, 11.8, 12.2: the Markdown page's find API (RenderedFindScriptAPI), in a WKWebView.
+// find-replace#4.4, 9.1-9.9, 9.13, 10.1, 10.2, 10.5, 11.1, 11.8, 12.2: the Markdown page's find API (RenderedFindScriptAPI), in a WKWebView.
 import Foundation
 import Testing
 import FindReplaceContract
@@ -86,23 +86,62 @@ struct DMarkdownPageFindTests {
         #expect(n == 2, "clause 9.4: aa in aaaa expected 2 matches, got \(n)")
     }
 
-    // clear-clause: find-replace#9.5
-    @Test("find-replace#9.5: ^ and $ anchor the whole text, . stops at a line break (Markdown page)")
+    // clear-clause: find-replace#9.13
+    @Test("find-replace#9.13: ^ and $ are line anchors across blocks, . stops at a line break (Markdown page)")
     func anchors() async {
         let h = await H.make(); defer { h.page.close() }
         await h.show(["a", "b"])
-        var n = await count(h, dSearch("^b", regex: true))
-        #expect(n == 0, "clause 9.5: `^b` over two paragraphs a, b expected no matches, got \(n)")
-        n = await count(h, dSearch("a.b", regex: true))
-        #expect(n == 0, "clause 9.5: `a.b` must not cross a line break, got \(n)")
+        for (pattern, expected) in [("^b", 1), ("a$", 1), ("^a$", 1), ("^a", 1), ("b$", 1), ("^b$", 1), ("a.b", 0), ("a$\\nb", 1), ("a\\n^b", 1), ("^$", 0)] {
+            let n = await count(h, dSearch(pattern, regex: true))
+            #expect(n == expected, "clause 9.13: `\(pattern)` over paragraphs a, b expected \(expected) matches, got \(n)")
+        }
         await h.show(["b", "a"])
-        n = await count(h, dSearch("b$", regex: true))
-        #expect(n == 0, "clause 9.5: `b$` over two paragraphs b, a expected no matches, got \(n)")
+        var n = await count(h, dSearch("b$", regex: true))
+        #expect(n == 1, "clause 9.13: `b$` over paragraphs b, a expected 1 match, got \(n)")
+        n = await count(h, dSearch("^a", regex: true))
+        #expect(n == 1, "clause 9.13: `^a` over paragraphs b, a expected 1 match, got \(n)")
         await h.show(["b"])
         n = await count(h, dSearch("b$", regex: true))
-        #expect(n == 1, "clause 9.5: `b$` in b expected 1 match, got \(n)")
+        #expect(n == 1, "clause 9.13: `b$` in b expected 1 match, got \(n)")
         n = await count(h, dSearch("^b", regex: true))
-        #expect(n == 1, "clause 9.5: `^b` in b expected 1 match, got \(n)")
+        #expect(n == 1, "clause 9.13: `^b` in b expected 1 match, got \(n)")
+        await h.show(["ab"])
+        n = await count(h, dSearch("a$", regex: true))
+        #expect(n == 0, "clause 9.13: `a$` in ab expected no matches, got \(n)")
+        n = await count(h, dSearch("^b", regex: true))
+        #expect(n == 0, "clause 9.13: `^b` in ab expected no matches, got \(n)")
+    }
+
+    // clear-clause: find-replace#9.13
+    @Test("find-replace#9.13: . does not match the line break between blocks, but \\n does (Markdown page)")
+    func dotStopsAtBlockBreak() async {
+        let h = await H.make(); defer { h.page.close() }
+        await h.show(["ab", "cd"])
+        var n = await count(h, dSearch("b.c", regex: true))
+        #expect(n == 0, "clause 9.13: `b.c` must not cross the line break between blocks, got \(n)")
+        n = await count(h, dSearch("a.*", regex: true))
+        #expect(n == 1, "clause 9.13: `a.*` expected 1 match (stops at the line break), got \(n)")
+        n = await count(h, dSearch("^.*$", regex: true))
+        #expect(n == 2, "clause 9.13: `^.*$` over two paragraphs expected 2 matches (one per line), got \(n)")
+        n = await count(h, dSearch("b\\ncd", regex: true))
+        #expect(n == 1, "clause 9.13: `b\\ncd` expected 1 match, got \(n)")
+    }
+
+    // clear-clause: find-replace#9.13
+    @Test("find-replace#9.13: property, line-anchor matches agree with the oracle over 100 generated pages (Markdown page)")
+    func anchorsProperty() async {
+        let h = await H.make(); defer { h.page.close() }
+        let seed = DSeed.current()
+        var g = DSeededGenerator(seed: seed)
+        for i in 0..<100 {
+            let paragraphs = (0..<g.int(1...3)).map { _ in g.string(from: ["a", "b"], length: 1...3) }
+            let items = DLineAnchorOracle.randomItems(&g, allowNewline: false)
+            let pattern = DLineAnchorOracle.pattern(items)
+            await h.show(paragraphs)
+            let got = await count(h, dSearch(pattern, regex: true, matchCase: true))
+            let expected = DLineAnchorOracle.matches(items, in: paragraphs.joined(separator: "\n")).count
+            #expect(got == expected, "clause 9.13 (seed \(seed), case \(i)): `\(pattern)` over paragraphs \(paragraphs) expected \(expected) matches, got \(got)")
+        }
     }
 
     // clear-clause: find-replace#9.6
