@@ -1,0 +1,207 @@
+EVIDENCE  all specs   seed 18397291655723
+document-files               T2  pass  24  fail   0  backlog   1  PASS · BACKLOG ×1
+document-window              T3  pass  19  fail   0  backlog   4  PASS · BACKLOG ×4
+file-path-display            T3  pass  10  fail   0  backlog   4  PASS · BACKLOG ×4
+find-replace                 T2  pass  33  fail  29  backlog  11  BLOCKED by 1.4, 4.4, 4.6, 6.1, 6.3, 8.1, 9.1, 9.2…
+    1.4     find-replace#1.4: focusPane gives the page keyboard focus did not run
+    4.4     find-replace#10.5: find(nil) and an empty query end the search and return the idle result failed; find-replace#4.4: the current match is the first at or after t
+    4.6     find-replace#4.6: the page's own message for an invalid pattern (Markdown page) did not run; find-replace#4.6: the page's own message for an invalid pattern, wi
+    6.1     find-replace#6.1: Replace keeps the same match index (a-b-a) did not run
+    6.3     find-replace#6.3: Replace All replaces every match and says how many did not run
+    8.1     find-replace#8.1: the pane registers as the source engine and reports when its text view gains focus failed; find-replace#8.1: the pane registers as the rendere
+    9.1     find-replace#9.1: literal query matches characters as themselves (Markdown page) did not run; find-replace#9.3: property, match counts agree with the oracle ove
+    9.2     find-replace#9.2: Match Case off ignores case, on is exact (Markdown page) did not run; find-replace#9.3: property, match counts agree with the oracle over 120 
+    9.3     find-replace#9.3: Contains, Starts With, Ends With and Whole Word (Markdown page) did not run; find-replace#9.3: property, match counts agree with the oracle ov
+    9.4     find-replace#9.4: empty matches are never reported, matches don't overlap failed; find-replace#9.4: no empty matches, no overlap (Markdown page) did not run; fi
+    9.5     find-replace#9.5: ^ and $ anchor the whole text, . stops at a line break (Markdown page) did not run
+    9.6     find-replace#9.6: JavaScript syntax with the Unicode flag (Markdown page) did not run; find-replace#11.8: fuzz, any query returns a FindResult and never throws 
+    9.7     find-replace#9.7: a literal replacement is inserted as typed (Markdown page) did not run
+    9.9     find-replace#9.9: regular-expression replacement expansion examples (Markdown page) did not run; find-replace#9.9: property, expansion agrees with the oracle ov
+    9.10    find-replace#9.10: ranges are UTF-16 offsets failed
+    9.12    find-replace#9.12: fuzz, random literal queries and texts never throw or crash failed
+    10.1    find-replace#10.1: every match is highlighted pale, the current one strong, without touching the markup (Markdown page) did not run
+    10.2    find-replace#10.2: the strong highlight moves with the current match and is never doubled (Markdown page) did not run
+    10.4    find-replace#10.4: a match in a folded outline section opens the section did not run; find-replace#10.4: a match outside the view is scrolled to a third of the 
+    10.5    find-replace#10.5: find(nil) and an empty query end the search and return the idle result failed; find-replace#10.5: ending the search removes every highlight (
+    11.1    find-replace#11.1: blocks are separated by a line break, inline formatting is not (Markdown page) did not run
+    11.2    find-replace#11.2: the whole rendered document is searched, folded sections and embedded HTML included did not run
+    11.4    find-replace#11.4: Replace All skips a match inside an embedded HTML block and doesn't count it did not run; find-replace#11.4: Replace on a match inside an emb
+    11.5    find-replace#11.5: Replace puts plain text in place and sends the regenerated Markdown straight away did not run; find-replace#11.5: an empty replacement remove
+    11.6    find-replace#11.6: an HTML page running its scripts is not edited did not run
+    11.7    find-replace#11.7: after Replace All the first remaining match is current (Markdown page) did not run; find-replace#11.7: after Replace All the first match is c
+    11.8    find-replace#11.8: fuzz, any query returns a FindResult and never throws (Markdown page) did not run; find-replace#11.8: no search, empty query and invalid patt
+    12.1    find-replace#12.1: deleting the first match by typing re-runs the search keeping index 2 (3 of 5 -> 3 of 4) failed
+    12.2    find-replace#12.2: new source re-runs the search at once, keeping the index, and posts it (Markdown page) did not run; find-replace#12.2: nothing is posted when
+help                         T3  pass  13  fail   0  backlog   1  PASS · BACKLOG ×1
+html-pages                   T2  pass   6  fail  20  backlog   3  BLOCKED by 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 2.4…
+    1.1     html-pages#1.1: a page with its own colours shows them, in light and dark mode alike did not run; html-pages#1.1: a page without colours shows black text on whi
+    1.2     html-pages#1.2: every window's controller starts with Run Scripts off, remembering nothing did not run; html-pages#1.2: the page's JavaScript is off for an HTML
+    1.3     html-pages#1.3: the page is otherwise exactly as parsed from the source (generated pages) failed; html-pages#1.3: the pane shows a script as one empty template 
+    1.4     html-pages#1.4: new source from the HTML pane shows in place, without reloading, scroll kept did not run
+    1.5     html-pages#1.5: saving into another folder loads the page again so css/site.css resolves there did not run
+    2.1     html-pages#2.1: replacing a text node by an identical one never writes (generated pages) failed; html-pages#2.1: an edit on the page is passed on as the documen
+    2.2     html-pages#2.2: editing a text node changes only that text node's bytes (generated pages) failed; html-pages#2.4: typing at the end of a text node writes that n
+    2.4     html-pages#2.2: editing a text node changes only that text node's bytes (generated pages) failed; html-pages#2.4: typing at the end of a text node writes that n
+    2.8     html-pages#2.2: editing a text node changes only that text node's bytes (generated pages) failed
+    2.9     html-pages#2.1: replacing a text node by an identical one never writes (generated pages) failed
+    3.2     html-pages#3.2: Run Scripts on shows what the scripts make, not editable; off shows the empty div, editable again did not run
+    3.3     html-pages#3.3: while scripts run, source typed 100 ms apart reloads the page once, 600 ms after the last change did not run
+    3.4     html-pages#3.4: linked scrolling functions exist and report a line while scripts run failed; html-pages#3.4: whatever a running script adds to the page is never
+    4.2     html-pages#4.2: ⌘-click posts the link's absolute address as openLink failed; html-pages#4.2: a relative link is posted as an absolute address failed; html-page
+    5.2     html-pages#5.2: selecting 'word' and Bold writes <b> failed; html-pages#5.2: Italic and Strikethrough wrap the selection in HTML elements failed; html-pages#5.2
+    5.3     html-pages#5.3: Block Quote in a list quotes the item, not the whole list failed; html-pages#5.3: Block Quote from the controller quotes the block did not run
+    5.4     html-pages#5.4: Numbered List and any bullet style write plain lists did not run; html-pages#5.4: Checklist from the controller changes nothing did not run
+    5.5     html-pages#5.5: Horizontal Rule from the controller goes at the insertion point did not run
+    5.6     html-pages#5.6: outline commands are ignored on an HTML page did not run
+    5.7     html-pages#5.7: the insertion point in an <ol> item gives list ordered, marker '.', task false, outline 0 failed; html-pages#5.7: a bulleted list has marker '-'
+json-folding                 T3  pass   9  fail   4  backlog   0  BLOCKED by 2.2, 2.7, 3.2, 4.1
+    2.2     json-folding#2.2: property: for random folds the model hides exactly what the oracle hides, and the … sits after the opening bracket failed
+    2.7     json-folding#2.7: folding never changes the text: T1 with Fold All, select all and copy → the clipboard holds T1 failed; json-folding#2.7: folding in the pane d
+    3.2     json-folding#3.2: property: after 300 random edits every fold is a block of the new text, and the blocks equal the oracle's failed
+    4.1     json-folding#4.1: the pane asks the folding to reveal the selected match failed
+linked-scrolling             T3  pass  11  fail  16  backlog   4  BLOCKED by 2.3, 4.1, 4.5, 5.1, 6.1, 6.2, 6.3, 6.4…
+    2.3     linked-scrolling#2.3: windows keep their own state once made; later windows read the stored one failed
+    4.1     linked-scrolling#4.1: a user scroll in the page is reported to the coordinator as the rendered pane did not run
+    4.5     linked-scrolling#4.5: text changing from outside while the pane has no focus holds the rendered pane for 500 ms failed
+    5.1     linked-scrolling#5.1: the pane registers with the scroll coordinator as the rendered pane did not run
+    6.1     linked-scrolling#6.1: showing new source while the pane has no focus reports a re-render did not run
+    6.2     linked-scrolling#6.2: showing new source while the pane has keyboard focus asks for no alignment did not run
+    6.3     linked-scrolling#6.3: a Markdown page that finishes loading reports a re-render did not run; linked-scrolling#6.3: an HTML page loaded or reloaded reports a re-
+    6.4     linked-scrolling#8.4: keeping the position on re-render posts no scroll message did not run; linked-scrolling#6.4: a page showing new source keeps its scroll po
+    7.2     linked-scrolling#7.2: a line past the end scrolls to the bottom, never past it or above the top failed
+    7.3     linked-scrolling#7.3: resizes and horizontal scrolling are not reported failed
+    8.1     linked-scrolling#8.1: the line count is exposed on the editor element as data-lines did not run; linked-scrolling#8.1: anchors (0,0), (2, block 2), (6, block 3)
+    8.2     linked-scrolling#8.2: anchors at the top, at each sized block's start-tag line, and at the bottom failed; linked-scrolling#8.2: a zero-size element is not an an
+    8.3     linked-scrolling#8.1: anchors (0,0), (2, block 2), (6, block 3), (10, bottom) for the example document did not run; linked-scrolling#8.3: property, currentLine 
+    8.4     linked-scrolling#8.4: scrollToLine posts no scroll message for its own scroll did not run; linked-scrolling#8.4: a user scroll posts the current line, once per 
+    8.5     linked-scrolling#8.5: a paragraph typed before a heading moves the heading's source line by 2 did not run
+    9.1     linked-scrolling#9.1: requests that arrive while one is applied keep only the latest did not run; linked-scrolling#9.1: a later request after the queue drained 
+local-files                  T2  pass  10  fail   7  backlog   1  BLOCKED by 1.2, 1.3, 1.4, 3.1, 3.3, 4.1, 4.2
+    1.2     local-files#1.2: a Markdown document's relative image resolves against its folder; the src and the Markdown are untouched did not run; local-files#1.2: the base
+    1.3     local-files#1.3: an HTML page loads with the document's base URL, so its relative files resolve against the folder did not run
+    1.4     local-files#1.4: blocked, unreadable and not a local file failed
+    3.1     local-files#3.1: a blocked request shows the access bar; a missing file doesn't did not run; local-files#3.1: an HTML page's blocked stylesheet or image shows t
+    3.3     local-files#3.3: reloadImages loads every image again, and is not an edit did not run
+    4.1     web-content-safety#2.4: property: a followed link never navigates the pane away; web links open unchanged did not run; local-files#4.1: following a link to a lo
+    4.2     web-content-safety#2.5: ⌘-click opens only http, https and mailto addresses did not run; local-files#4.2: ⌘-clicking a link to a local file does not open it did
+markdown-conversion          T2  pass  53  fail   6  backlog   0  BLOCKED by 1.5, 8.1, 10.1, 12.4, 12.8, 13.3
+    1.5     markdown-conversion#1.5: text after an unterminated construct is not dropped failed
+    8.1     markdown-conversion#8.1: emphasis failed
+    10.1    markdown-conversion#10.1: property: every top-level block carries the line it starts on, as its first attribute failed
+    12.4    markdown-conversion#12.4: code spans failed
+    12.8    markdown-conversion#12.8: links failed
+    13.3    markdown-conversion#13.3: the rewritten document renders like the original failed
+outline-folding              T3  pass   0  fail  17  backlog   1  BLOCKED by 1.1, 1.2, 1.3, 1.4, 2.2, 2.3, 2.4, 2.5…
+    1.1     outline-folding#1.1: in D every heading is foldable and intro is in no section (nothing hidden) did not run; outline-folding#1.1: A's section runs to B: folding
+    1.2     outline-folding#1.2: after folding A the heading text is shown in a muted colour, unlike an open heading did not run
+    1.3     outline-folding#1.3: clicking A1's arrow folds A1 did not run; outline-folding#1.3: at Title 1 Only, clicking A's arrow opens A fully, with every sub-section di
+    1.4     outline-folding#1.4: folding A1 by hand reports outline -1 did not run; outline-folding#1.4: after Titles 1–2, folding by hand stops reporting the level did not
+    2.2     outline-folding#2.2: View ▸ Outline holds the listed items with ⌃⌘0 to ⌃⌘6 did not run
+    2.3     outline-folding#2.3: D at Titles 1–2 did not run; outline-folding#2.3: D at Title 1 Only did not run; outline-folding#2.3: D at Titles 1–3 and 1–6 shows every h
+    2.4     outline-folding#2.4: Show Everything after Titles 1–2 opens everything did not run; outline-folding#2.4: Show Everything opens sections that were folded by hand
+    2.5     outline-folding#2.5: Collapse All Sections on D did not run
+    2.6     outline-folding#2.6: Titles 1–3 reports 3; Collapse All Sections reports -1; Expand All reports 0 did not run; outline-folding#2.6: every level 1 to 6 is report
+    2.7     outline-folding#2.7: reading under B far down, Title 1 Only leaves B at the top of the view did not run; outline-folding#2.7: a heading that would move above th
+    2.8     outline-folding#2.8: an outline command never changes the selection, the Markdown or writes, and works read-only did not run; outline-folding#2.8: an outline co
+    2.9     outline-folding#2.9: View ▸ Outline commands do nothing on an HTML page, and don't change it or its source did not run
+    3.1     outline-folding#3.1: D after Collapse All, with a paragraph added at the end: A and B stay folded did not run; outline-folding#3.1: renaming '# A' to '# A renam
+    3.2     outline-folding#3.2: D with A1 folded, typing in 'text a' keeps A1 folded did not run; outline-folding#3.2: D with A1 folded, turning 'intro' into a Title 2 mak
+    3.3     outline-folding#3.3: fold state is never written into the Markdown did not run; outline-folding#3.3: closing and reopening D (a new page) shows everything did n
+    4.1     outline-folding#4.1: D at Title 1 Only, find revealing 'x' opens what hides it and reports -1 did not run; outline-folding#4.1: revealing a block opens only the
+    4.2     outline-folding#4.2: deleting a selection from 'text a' to 'B' with A1 folded removes the hidden blocks too, and undo restores them did not run; outline-folding
+rendered-editing             T2  pass   0  fail  44  backlog   6  BLOCKED by 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8…
+    1.1     rendered-editing#1.1: a document is shown converted, editable (Title 1 and bold) did not run; rendered-editing#1.1: the shown blocks are the ones Markdown.toHTM
+    1.2     rendered-editing#1.2: an empty document is one empty paragraph and writes nothing; typing x writes "x\n" did not run; rendered-editing#1.2: an empty document is
+    1.3     rendered-editing#1.3: while editable, new text keeps the scroll position did not run; rendered-editing#1.3: new text from outside shows at once and keeps the sc
+    1.4     rendered-editing#1.4: typing x after a writes "ax\n"; showing that text again doesn't reload the page or move the insertion point did not run; rendered-editing#
+    1.5     rendered-editing#1.5: new text while the pane has no focus tells linked scrolling it reloaded, once did not run; rendered-editing#1.5: new text while the pane h
+    1.6     rendered-editing#1.6: setMarkdown records the line count in data-lines did not run; rendered-editing#1.6: new text drops the old colouring and find highlights a
+    1.7     rendered-editing#1.7: column, font, line height, spell checking and light colours did not run; rendered-editing#1.7: in Dark Mode the page is dark (background #
+    1.8     rendered-editing#1.8: raw HTML blocks are not editable and keep their source did not run; rendered-editing#1.8: typing with the insertion point next to a raw bl
+    2.1     rendered-editing#2.1: typing abc quickly writes once, "xabc\n", 120 ms after the last change did not run; rendered-editing#2.1: no write while changes keep comi
+    2.2     rendered-editing#2.2: making a selection, or typing a character and deleting it within 120 ms, writes nothing did not run; rendered-editing#2.2: Markdown equal 
+    2.3     rendered-editing#2.3: after Return and typing c, the paragraph b has data-line=4 did not run; rendered-editing#2.3: every block's data-line matches its line in 
+    2.4     rendered-editing#2.4: a setext title is written in the converter's style did not run; rendered-editing#2.4: whatever is written is exactly Markdown.fromDOM of t
+    3.1     rendered-editing#3.1: inside bold 'word' of "a **word** b" the state says focused and bold, block p did not run; rendered-editing#3.1: inside the second item of
+    3.6     rendered-editing#3.6: inside "* a" choosing ▪ Square writes "+ a" and the state shows the bullet style did not run
+    3.8     rendered-editing#3.8: a command gives the pane focus and uses the selection it last had: Bold on 'word' gives "a **word** b" did not run; rendered-editing#3.8: 
+    4.1     rendered-editing#4.1: the Format menu holds exactly the listed items and shortcuts, in order did not run; rendered-editing#4.1: Format ▸ Text Style ▸ Title 3 sh
+    4.3     rendered-editing#4.3: selecting word and pressing Command-B writes bold; Command-I writes italic did not run; rendered-editing#4.3: ⌘B and ⌘I with Shift, Option
+    5.1     rendered-editing#5.1: Bold on [word] gives "a **word** b" did not run; rendered-editing#5.1: Italic on [word] gives "a *word* b" did not run; rendered-editing#5
+    5.2     rendered-editing#5.2: Inline Code on [word] gives a code span did not run; rendered-editing#5.2: Inline Code with no selection inserts the placeholder `code` di
+    5.3     rendered-editing#5.3: Title 2 on a paragraph gives "## Title" did not run; rendered-editing#5.3: Title 2 on a Title 2 gives Body did not run; rendered-editing#5
+    5.4     rendered-editing#5.4: Circle on a paragraph gives "* one" did not run; rendered-editing#5.4: Square on a dash list changes its bullet did not run; rendered-edit
+    5.5     rendered-editing#5.5: Bulleted List on a paragraph gives "- para" did not run; rendered-editing#5.5: removing the list from item a of "- a\n- b" gives "a\n\n- b
+    5.6     rendered-editing#5.6: Numbered List on a paragraph gives "1. para" did not run; rendered-editing#5.6: Numbered List on a bulleted list makes it numbered (never 
+    5.7     rendered-editing#5.7: Checklist on a bulleted list gives unchecked boxes on every item did not run; rendered-editing#5.7: Checklist on a list with task items re
+    5.8     rendered-editing#5.8: Remove List on item b gives "- a\n\nb" did not run; rendered-editing#5.8: Remove List outside a list changes nothing did not run; rendered
+    5.9     rendered-editing#5.9: Block Quote on a paragraph quotes it did not run; rendered-editing#5.9: Block Quote inside a quote unquotes the paragraph did not run; ren
+    5.10    rendered-editing#5.10: a link address on [word] links the selected text did not run; rendered-editing#5.10: a new address with no selection inside a link change
+    5.11    rendered-editing#5.11: Horizontal Rule after a title, insertion point before 'next' did not run; rendered-editing#5.11: Horizontal Rule as the last block adds a
+    5.12    rendered-editing#5.12: Clear Formatting on a selection of bold and italic text removes it did not run; rendered-editing#5.12: Clear Formatting on a title makes 
+    5.13    rendered-editing#5.13: every command is ignored while read-only (nothing changes, nothing is written) did not run; rendered-editing#5.13: while the pane is read
+    6.1     rendered-editing#6.1: Tab in item b nests it under a; Shift-Tab outdents it again did not run; rendered-editing#6.1: Tab in a list item never inserts a tab char
+    6.2     rendered-editing#6.2: Tab in a code block inserts four spaces and the page handles the key did not run
+    6.3     rendered-editing#6.3: Return in a code block starts a new line in the same block did not run
+    6.4     rendered-editing#6.4: ⌘-clicking a link posts its absolute address did not run; rendered-editing#6.4: a click without ⌘ posts nothing, and the page doesn't navi
+    7.1     rendered-editing#7.1: copying 'ol' of bold gives plain "**ol**" and HTML <p data-line="0"><strong>ol</strong></p> did not run; rendered-editing#7.1: copying 'te
+    7.2     rendered-editing#7.2: cutting 'a' from "- a\n- b" puts "a" on the clipboard; the document becomes "-\n- b" did not run; rendered-editing#7.2: cutting with nothi
+    7.3     rendered-editing#7.3: pasting **raw** (with HTML <b>raw</b>) in a code block inserts the plain text exactly did not run
+    7.4     rendered-editing#7.4: pasting bold HTML into an empty paragraph writes **hello** did not run; rendered-editing#7.4: the plain version of pasted formatted text i
+    7.5     rendered-editing#7.5: pasting plain "# Head\n\n- item" at x|y reads it as Markdown did not run; rendered-editing#7.5: pasting plain "**hi** " at "x |y" inserts 
+    8.1     rendered-editing#8.1: clicking the check box of "- [ ] a" writes "- [x] a" did not run; rendered-editing#8.1: clicking a ticked box unticks it, and other items'
+    9.1     rendered-editing#9.1: a read-only page is not editable and its check boxes are disabled did not run; rendered-editing#9.1: clicking, typing and formatting in a 
+    9.2     rendered-editing#9.2: a clicked https link in a read-only view is opened by the system, never navigated to did not run
+    10.1    rendered-editing#10.1: the pane registers with its own window's find bar (.rendered) and linked scrolling (.rendered), and no other did not run
+    10.2    rendered-editing#10.2: gaining focus tells the find bar and publishes FormattingState.focused did not run; rendered-editing#10.2: a read-only pane never reports
+source-pane                  T2  pass   0  fail  18  backlog   0  BLOCKED by 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8…
+    1.1     source-pane#1.1: typing reports the whole new text, and Undo reports the old one did not run; source-pane#1.1: pasting, deleting and replacing text are each rep
+    1.2     source-pane#1.2: pasting bold red 24 pt rich text gives its characters in the pane's own font and colour did not run; source-pane#1.2: an attachment can't be in
+    1.3     source-pane#1.3: smart quotes, dashes, text replacement and spelling correction are off did not run; source-pane#1.3: typing "quote" -- teh gives exactly that t
+    1.4     source-pane#1.4: a change from the rendered pane is undone by Undo and redone by Redo did not run; source-pane#1.4: every typed change can be undone back to the
+    1.5     source-pane#1.5: font is monospaced, regular, 13 pt at zoom 1; 19.5 pt at 1.5; 9.1 pt at 0.7 did not run; source-pane#1.5: when the zoom changes all the text, a
+    1.6     source-pane#1.6: text starts 12 pt from the left edge and 16 pt below the top edge, at zoom 1 did not run; source-pane#1.6: 16 pt of space remain below the last
+    1.7     source-pane#1.7: the paper background is a light gray of about 96.5% with a fine grain of about ±3.5% in light mode did not run; source-pane#1.7: the paper back
+    1.8     source-pane#1.8: a zoom change keeps the views, the insertion point, and the undo history did not run; source-pane#1.8: a background or language change keeps te
+    2.1     source-pane#2.1: Hello world → Hello, world replaces {5, 0} by {5, 1} did not run; source-pane#2.1: aaa → aa replaces {2, 1} by {2, 0} (prefix first) did not ru
+    2.2     source-pane#2.2: selection {13, 4} survives replacing `ello` by `i` as {10, 4}, still `more` did not run; source-pane#2.2: selection {1, 3} with a change replac
+    2.3     source-pane#2.3: colouring is updated after an outside change did not run; source-pane#2.3: an active search runs again: 2 matches for cat, the rendered pane ad
+    3.1     source-pane#3.1: a\nbc\n → [0, 2, 5]; empty → [0] did not run; source-pane#3.1: CR LF counts once, CR alone doesn't start a line did not run; source-pane#3.1: U
+    3.2     source-pane#3.2: starts [0, 2, 5]: offsets 0, 1, 2, 5, 99 → lines 0, 0, 1, 2, 2 did not run; source-pane#3.2: never a negative line or a line past the last one 
+    3.3     source-pane#3.3: 100 one-row lines, top edge halfway through line 12 → 12.5 did not run; source-pane#3.3: a line wrapped into 4 rows, top edge at the start of i
+    3.4     source-pane#3.4: scroll(toLine: 12.5) → currentLine() is 12.5 did not run; source-pane#3.4: a line past the last scrolls to the end, a negative line to the top,
+    3.5     source-pane#3.5: linked, the user scrolls from the top to line 40 → pane(.source, didScrollTo:) of about 40 did not run; source-pane#3.5: not reported while scr
+    3.6     source-pane#3.6: creating the pane registers it as .source with the scroll coordinator and as the .source find engine, never as .rendered did not run; source-pa
+    3.7     source-pane#3.7: a text change while the pane has no focus makes the rendered pane the leader for 500 ms did not run; source-pane#3.7: Undo done elsewhere (a te
+syntax-colouring             T3  pass   7  fail  17  backlog   0  BLOCKED by 1.4, 1.8, 2.1, 2.2, 3.1, 3.2, 3.3, 3.4…
+    1.4     syntax-colouring#1.4: property: a Swift comment `// ` + any text without a line feed is one token, whatever it contains failed
+    1.8     syntax-colouring#1.8: rust: comments, raw and byte strings, lifetimes, attributes, macros, numbers; `println!("hi")` failed
+    2.1     syntax-colouring#2.1: the source pane draws each kind with the colours of the table (all 13 kinds) did not run; syntax-colouring#2.1: a Swift `let` in light mod
+    2.2     syntax-colouring#2.2: switching the appearance to dark turns the drawn keyword colour from #9B2393 to #FF7AB2, without editing did not run
+    3.1     syntax-colouring#3.1: a pane with no language (Markdown, plain text) stays uncoloured and never tokenizes did not run; syntax-colouring#3.1: swift gives Swift c
+    3.2     syntax-colouring#3.2: when the pane opens it colours the whole text did not run; syntax-colouring#3.2: a language change recolours in the new language, and none
+    3.3     syntax-colouring#3.3: typing `func` one letter per 50 ms → nothing is coloured until 80 ms after the last letter did not run; syntax-colouring#3.3: each change 
+    3.4     syntax-colouring#3.4: 200,000 units are tokenized on the main thread, 200,001 in the background did not run; syntax-colouring#3.4: a character typed while a lar
+    3.5     syntax-colouring#3.5: a text of 20,000,001 units is shown uncoloured and never tokenized; the colours it had are removed did not run; syntax-colouring#3.5: exac
+    3.6     syntax-colouring#3.6: colouring adds no undo step, doesn't report an edit, and leaves the document unedited did not run; syntax-colouring#3.6: no colour attribu
+    3.7     syntax-colouring#3.7: `let a` → `a let` while tokens for `let a` are pending: they're dropped, then `let` at 2 is coloured and `a` at 0 isn't did not run; synta
+    4.1     syntax-colouring#4.1: a swift block 'let x = 1' colours let as keyword and 1 as number did not run; syntax-colouring#4.1: the language is the first word after t
+    4.2     syntax-colouring#4.2: colouring adds no elements or attributes to the code and the Markdown is unchanged did not run; syntax-colouring#4.2: editing a word in a 
+    4.3     syntax-colouring#4.3: a // comment ends at a line break: '// a' then let b has let as keyword did not run; syntax-colouring#4.3: <br> elements inside the code c
+    4.4     syntax-colouring#4.4: a rendered page has its code blocks coloured by the next frame did not run; syntax-colouring#4.4: typing func into a swift block colours i
+    4.5     syntax-colouring#4.5: a read-only page colours its code blocks too did not run
+    4.6     syntax-colouring#4.6: searching for let in a coloured block keeps the colours and draws the match above them did not run
+view-options                 T3  pass  19  fail   0  backlog   1  PASS · BACKLOG ×1
+web-content-safety           T2  pass   3  fail  11  backlog   0  BLOCKED by 1.1, 1.2, 1.3, 2.1, 2.2, 2.3, 2.4, 2.5…
+    1.1     web-content-safety#1.1: JavaScript is off for an HTML page unless Run Scripts is on did not run; web-content-safety#1.1: with Run Scripts off, no script runs in
+    1.2     web-content-safety#1.2: JavaScript is allowed in the Markdown editor page did not run; web-content-safety#1.2: document content reaches the editor page only con
+    1.3     web-content-safety#1.3: the editing script and its handlers are in the MarkdownStudio world, not the page's did not run
+    2.1     web-content-safety#2.1: an HTML page's own load is allowed; any other main-frame navigation that isn't a link is cancelled did not run; web-content-safety#2.1: 
+    2.2     web-content-safety#2.2: a Markdown pane allows only file: navigations that aren't links did not run; web-content-safety#2.2: property: in a Markdown pane only f
+    2.3     web-content-safety#2.3: frames inside an HTML page load and navigate as in a browser did not run; web-content-safety#2.3: property: every navigation of a sub-fr
+    2.4     web-content-safety#2.4: a followed link is cancelled and opened with the system did not run; web-content-safety#2.4: property: a followed link never navigates t
+    2.5     web-content-safety#2.5: ⌘-click opens only http, https and mailto addresses did not run; web-content-safety#2.5: property: only http, https and mailto in any ca
+    2.6     web-content-safety#2.6: a request for a new window is never allowed did not run; web-content-safety#2.6: window.open with Run Scripts on opens nothing did not r
+    3.4     web-content-safety#2.5: ⌘-click opens only http, https and mailto addresses did not run; web-content-safety#3.4: clicking or ⌘-clicking a javascript: link in th
+    4.1     local-files#1.3: an HTML page loads with the document's base URL, so its relative files resolve against the folder did not run; web-content-safety#4.1: a page c
+window-placement             T3  pass  17  fail   0  backlog   0  PASS

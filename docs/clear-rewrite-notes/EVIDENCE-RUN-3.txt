@@ -1,0 +1,25 @@
+EVIDENCE  all specs   seed 168298984947930
+document-files               T2  pass  24  fail   0  backlog   1  PASS · BACKLOG ×1
+document-window              T3  pass  19  fail   0  backlog   4  PASS · BACKLOG ×4
+file-path-display            T3  pass  10  fail   0  backlog   4  PASS · BACKLOG ×4
+find-replace                 T2  pass  62  fail   0  backlog  11  PASS · BACKLOG ×11
+help                         T3  pass  13  fail   0  backlog   1  PASS · BACKLOG ×1
+html-pages                   T2  pass  26  fail   0  backlog   3  PASS · BACKLOG ×3
+json-folding                 T3  pass  13  fail   0  backlog   0  PASS
+linked-scrolling             T3  pass  25  fail   1  backlog   5  BLOCKED by 7.2
+    7.2     linked-scrolling#7.2: a line past the end scrolls to the bottom, never past it or above the top failed
+local-files                  T2  pass  17  fail   0  backlog   1  PASS · BACKLOG ×1
+markdown-conversion          T2  pass  58  fail   1  backlog   0  BLOCKED by 1.5
+    1.5     markdown-conversion#1.5: text that looks like the converter's internal placeholder finishes and is kept did not run
+outline-folding              T3  pass  16  fail   1  backlog   1  BLOCKED by 2.8
+    2.8     outline-folding#2.8: an outline command doesn't take keyboard focus, change the selection or write failed
+rendered-editing             T2  pass  43  fail   1  backlog   6  BLOCKED by 6.4
+    6.4     web-content-safety#3.4: a plain click on a link inside a raw HTML block leaves the pane on its page and changes nothing did not run
+source-pane                  T2  pass  17  fail   1  backlog   0  BLOCKED by 1.7
+    1.7     source-pane#1.7: the paper background is a dark gray of about 14% with a grain of about ±3% in dark mode failed
+syntax-colouring             T3  pass  24  fail   0  backlog   0  PASS
+view-options                 T3  pass  19  fail   0  backlog   1  PASS · BACKLOG ×1
+web-content-safety           T2  pass  12  fail   2  backlog   0  BLOCKED by 3.2, 3.4
+    3.2     web-content-safety#3.2: javascript: addresses disguised with entities, tabs or newlines are removed, as read by the real page did not run; web-content-safety#3.
+    3.4     web-content-safety#3.4: a plain click on a link inside a raw HTML block leaves the pane on its page and changes nothing did not run; web-content-safety#3.2: jav
+window-placement             T3  pass  17  fail   0  backlog   0  PASS

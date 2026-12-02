@@ -1,0 +1,528 @@
+AUDIT  document-files   Tier 2   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          7     5  
+1.2     PASS          9     5  
+1.3     PASS          7     4  
+1.4     PASS          2     3  2 tests for 3 lines
+1.5     PASS          3     3  
+2.1     PASS          7     5  
+2.2     BACKLOG       1     3  disabled: BACKLOG
+2.3     PASS          3     3  
+3.1     PASS          4     4  
+3.2     PASS          4     4  3 tests for 4 lines
+3.3     PASS          3     3  2 tests for 3 lines
+4.1     PASS          6     5  
+4.2     PASS          1     3  1 tests for 3 lines
+4.3     PASS          5     4  
+4.4     PASS          4     5  4 tests for 5 lines
+4.5     PASS          6     5  
+4.6     PASS          3     3  2 tests for 3 lines
+5.1     PASS          4     3  
+5.2     PASS          6     5  
+5.3     PASS          6     4  
+5.4     PASS          5     4  
+6.1     PASS          3     4  3 tests for 4 lines
+6.2     PASS          2     3  2 tests for 3 lines
+7.1     PASS          3     3  2 tests for 3 lines
+7.2     PASS          4     3  
+Verdict   PASS · BACKLOG ×1
+Written   clear-records:document-files/reports/e370db1a7f03-d6a0444bd2df-c466c998ebb7-b3d41ebe71c0-ad00114e7ede.json (876778b1f)
+AUDIT  document-window   Tier 3   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          2     4  1 tests for 4 lines
+1.2     PASS          3     3  2 tests for 3 lines
+1.3     PASS          2     3  1 tests for 3 lines
+1.4     PASS          4     3  
+1.5     BACKLOG       1     3  disabled: BACKLOG
+1.6     PASS          3     3  2 tests for 3 lines
+2.1     PASS          4     4  3 tests for 4 lines
+2.2     PASS          2     3  2 tests for 3 lines
+2.3     PASS          3     4  2 tests for 4 lines
+2.4     PASS          2     5  1 tests for 5 lines
+2.5     PASS          5     4  
+2.6     BACKLOG       1     3  disabled: BACKLOG
+3.1     PASS          2     4  1 tests for 4 lines
+3.2     PASS          6     4  
+3.3     PASS          5     4  
+3.4     PASS          2     3  1 tests for 3 lines
+4.1     BACKLOG       1     3  disabled: BACKLOG
+5.1     PASS          4     4  
+5.2     PASS          6     4  
+5.3     PASS          3     3  
+5.4     PASS          5     4  
+5.5     PASS          2     3  2 tests for 3 lines
+5.6     BACKLOG       1     3  disabled: BACKLOG
+Verdict   PASS · BACKLOG ×4
+Written   clear-records:document-window/reports/b096c9b9287d-7021a203e731-03fcf6e4e1bf-1d521819b993-ad00114e7ede.json (a0ea0bc4b)
+AUDIT  file-path-display   Tier 3   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          5     5  
+2.1     PASS          8     4  
+2.2     PASS          4     4  3 tests for 4 lines
+2.3     PASS          2     3  1 tests for 3 lines
+2.4     BACKLOG       1     4  disabled: BACKLOG
+2.5     BACKLOG       1     3  disabled: BACKLOG
+2.6     BACKLOG       1     3  disabled: BACKLOG
+3.1     PASS          5     3  
+3.2     PASS          2     3  1 tests for 3 lines
+3.3     PASS          2     3  1 tests for 3 lines
+4.1     PASS          5     4  
+4.2     BACKLOG       1     3  disabled: BACKLOG
+4.3     PASS          2     3  1 tests for 3 lines
+4.4     PASS          2     3  1 tests for 3 lines
+Verdict   PASS · BACKLOG ×4
+Written   clear-records:file-path-display/reports/4a0fe273a096-2535f270be15-871c1f182022-ee89cef31109-ad00114e7ede.json (b4d0bca51)
+AUDIT  find-replace   Tier 2   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          2     4  2 tests for 4 lines
+1.2     PASS          1     3  1 tests for 3 lines
+1.3     PASS          3     4  3 tests for 4 lines
+1.4     PASS          4     4  
+1.5     PASS          1     3  1 tests for 3 lines
+1.6     BACKLOG       1     3  disabled: BACKLOG
+1.7     BACKLOG       1     3  disabled: BACKLOG
+1.8     PASS          2     3  2 tests for 3 lines
+2.1     BACKLOG       1     3  disabled: BACKLOG
+2.2     BACKLOG       1     3  disabled: BACKLOG
+2.3     PASS          3     3  2 tests for 3 lines
+2.4     BACKLOG       1     3  disabled: BACKLOG
+2.5     PASS          2     3  1 tests for 3 lines
+2.6     BACKLOG       1     3  disabled: BACKLOG
+2.7     BACKLOG       1     3  disabled: BACKLOG
+2.8     BACKLOG       1     3  disabled: BACKLOG
+2.9     PASS          2     3  1 tests for 3 lines
+2.10    BACKLOG       1     3  disabled: BACKLOG
+3.1     PASS          1     3  1 tests for 3 lines
+3.2     BACKLOG       1     3  disabled: BACKLOG
+3.3     PASS          3     3  
+4.1     PASS          1     3  1 tests for 3 lines
+4.2     PASS          1     3  1 tests for 3 lines
+4.3     PASS          2     3  2 tests for 3 lines
+4.4     PASS          8     4  
+4.5     PASS          1     3  1 tests for 3 lines
+4.6     PASS          7     3  
+5.1     PASS          3     3  
+5.2     PASS          1     3  1 tests for 3 lines
+5.3     PASS          2     3  2 tests for 3 lines
+5.4     PASS          1     3  1 tests for 3 lines
+5.5     PASS          1     3  1 tests for 3 lines
+6.1     PASS         10     5  
+6.2     PASS          1     3  1 tests for 3 lines
+6.3     PASS          5     4  
+6.4     PASS          1     3  1 tests for 3 lines
+6.5     PASS          2     3  2 tests for 3 lines
+6.6     PASS          3     3  
+7.1     PASS          4     3  
+7.2     PASS          1     3  1 tests for 3 lines
+7.3     PASS          1     3  1 tests for 3 lines
+8.1     PASS          4     3  
+8.2     PASS          3     3  
+8.3     BACKLOG       1     3  disabled: BACKLOG
+8.4     PASS          1     3  1 tests for 3 lines
+8.5     PASS          2     3  2 tests for 3 lines
+9.1     PASS          7     3  
+9.2     PASS          7     3  
+9.3     PASS          9     4  
+9.4     PASS          9     3  
+9.5     PASS          4     3  
+9.6     PASS          5     3  
+9.7     PASS          3     3  
+9.8     PASS          4     4  
+9.9     PASS          4     3  
+9.10    PASS          5     3  
+9.11    PASS          3     3  
+9.12    PASS          2     3  2 tests for 3 lines
+10.1    PASS          3     3  
+10.2    PASS          3     3  
+10.3    PASS          5     3  
+10.4    PASS          7     3  
+10.5    PASS          3     3  
+11.1    PASS          2     3  2 tests for 3 lines
+11.2    PASS          1     3  1 tests for 3 lines
+11.3    PASS          1     3  1 tests for 3 lines
+11.4    PASS          3     3  
+11.5    PASS          7     3  
+11.6    PASS          2     3  2 tests for 3 lines
+11.7    PASS          4     4  
+11.8    PASS          9     3  
+12.1    PASS          7     3  
+12.2    PASS          8     3  
+Verdict   PASS · BACKLOG ×11
+Written   clear-records:find-replace/reports/55778b4bc414-f66d4d64fa3d-eb96894e267e-b671bdcfc97e-ad00114e7ede.json (d3e6d5013)
+AUDIT  help   Tier 3   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          2     3  1 tests for 3 lines
+1.2     PASS          2     3  1 tests for 3 lines
+1.3     BACKLOG       1     3  disabled: BACKLOG
+2.1     PASS          2     3  1 tests for 3 lines
+2.2     PASS          2     3  1 tests for 3 lines
+2.3     PASS          3     4  2 tests for 4 lines
+2.4     PASS          2     3  1 tests for 3 lines
+2.5     PASS          3     4  3 tests for 4 lines
+3.1     PASS          2     3  1 tests for 3 lines
+3.2     PASS          7     3  
+3.3     PASS          2     3  1 tests for 3 lines
+4.1     PASS          2     3  1 tests for 3 lines
+4.2     PASS          3     4  3 tests for 4 lines
+4.3     PASS          2     4  2 tests for 4 lines
+Verdict   PASS · BACKLOG ×1
+Written   clear-records:help/reports/8549ff130e9f-4022e2377745-25cdfc0ca195-ee0dd3b782a2-ad00114e7ede.json (25f376530)
+AUDIT  html-pages   Tier 2   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          4     3  
+1.2     PASS          3     3  
+1.3     PASS          4     3  
+1.4     PASS          5     3  
+1.5     PASS          1     3  1 tests for 3 lines
+2.1     PASS          5     3  
+2.2     PASS          6     3  
+2.3     PASS          6     5  
+2.4     PASS          6     4  
+2.5     PASS          5     4  
+2.6     PASS          5     5  
+2.7     PASS          2     3  2 tests for 3 lines
+2.8     PASS          6     3  
+2.9     PASS          2     3  2 tests for 3 lines
+3.1     BACKLOG       1     3  disabled: BACKLOG
+3.2     PASS          3     3  2 tests for 3 lines
+3.3     PASS          1     3  1 tests for 3 lines
+3.4     PASS          6     3  
+4.1     PASS          1     3  1 tests for 3 lines
+4.2     PASS          5     3  
+4.3     PASS          1     3  1 tests for 3 lines
+5.1     BACKLOG       1     3  disabled: BACKLOG
+5.2     PASS          6     5  
+5.3     PASS          4     3  
+5.4     PASS          6     3  
+5.5     PASS          2     3  2 tests for 3 lines
+5.6     PASS          2     3  2 tests for 3 lines
+5.7     PASS          7     3  
+6.1     BACKLOG       1     3  disabled: BACKLOG
+Verdict   PASS · BACKLOG ×3
+Written   clear-records:html-pages/reports/33ab61bcec0b-cdc7293c0831-ec06bdbc11ad-9a19ed5d9972-ad00114e7ede.json (890c6bfb8)
+AUDIT  json-folding   Tier 3   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          7     3  
+1.2     PASS          7     6  
+1.3     PASS          7     4  
+2.1     PASS          3     3  2 tests for 3 lines
+2.2     PASS          4     4  
+2.3     PASS          2     3  2 tests for 3 lines
+2.4     PASS          3     3  2 tests for 3 lines
+2.5     PASS          7     4  
+2.6     PASS          6     5  
+2.7     PASS          4     3  
+3.1     PASS         10     3  
+3.2     PASS          4     3  
+4.1     PASS          9     4  
+Verdict   PASS
+Written   clear-records:json-folding/reports/101f9e3dd960-3bc4ce314db1-67e8f448ff05-f3360aed98a8-ad00114e7ede.json (8acbaa196)
+AUDIT  linked-scrolling   Tier 3   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     BACKLOG       1     3  disabled: BACKLOG
+1.2     BACKLOG       1     3  disabled: BACKLOG
+1.3     BACKLOG       1     3  disabled: BACKLOG
+1.4     PASS          2     3  2 tests for 3 lines
+1.5     PASS          1     3  1 tests for 3 lines
+2.1     PASS          2     3  2 tests for 3 lines
+2.2     PASS          2     3  2 tests for 3 lines
+2.3     PASS          1     3  1 tests for 3 lines
+3.1     PASS          3     3  
+3.2     PASS          1     3  1 tests for 3 lines
+3.3     PASS          5     3  
+4.1     PASS          3     3  2 tests for 3 lines
+4.2     PASS          4     3  
+4.3     PASS          1     3  1 tests for 3 lines
+4.4     PASS          3     3  
+4.5     PASS          3     3  
+5.1     PASS          4     3  
+5.2     BACKLOG       1     3  disabled: BACKLOG
+6.1     PASS          5     3  
+6.2     BACKLOG       1     3  disabled: BACKLOG
+6.3     PASS          2     3  2 tests for 3 lines
+6.4     PASS          3     3  
+7.1     PASS          4     3  
+7.2     PASS          4     4  
+7.3     PASS          4     3  
+8.1     PASS          3     3  
+8.2     PASS          2     3  2 tests for 3 lines
+8.3     PASS          7     3  
+8.4     PASS          8     3  
+8.5     PASS          1     3  1 tests for 3 lines
+9.1     PASS          2     3  2 tests for 3 lines
+Verdict   PASS · BACKLOG ×5
+Written   clear-records:linked-scrolling/reports/9552708df9cc-f66d4d64fa3d-9e2479cdcab9-e1b0c6ae6a6c-ad00114e7ede.json (ab0e16775)
+AUDIT  local-files   Tier 2   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          3     4  3 tests for 4 lines
+1.2     PASS          6     3  
+1.3     PASS          2     3  2 tests for 3 lines
+1.4     PASS          4     4  
+1.5     PASS          3     4  3 tests for 4 lines
+1.6     PASS          3     3  
+2.1     PASS          3     3  
+2.2     PASS          2     3  2 tests for 3 lines
+2.3     PASS          2     3  2 tests for 3 lines
+2.4     PASS          4     4  
+2.5     PASS          3     3  
+2.6     PASS          5     3  
+2.7     PASS          1     3  1 tests for 3 lines
+3.1     PASS          5     3  
+3.2     BACKLOG       2     3  disabled: BACKLOG
+3.3     PASS          3     3  2 tests for 3 lines
+4.1     PASS          2     4  2 tests for 4 lines
+4.2     PASS          2     3  2 tests for 3 lines
+Verdict   PASS · BACKLOG ×1
+Written   clear-records:local-files/reports/3b70baeb2ec1-cdc7293c0831-6c257eeb1035-ba55ed901af5-ad00114e7ede.json (22a2cea19)
+AUDIT  markdown-conversion   Tier 2   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          2     4  2 tests for 4 lines
+1.2     PASS          2     3  2 tests for 3 lines
+1.3     PASS          1     4  1 tests for 4 lines
+1.4     PASS          2     3  2 tests for 3 lines
+1.5     PASS          5     4  
+2.1     PASS          2     4  2 tests for 4 lines
+2.2     PASS          1     5  1 tests for 5 lines
+2.3     PASS          1     5  1 tests for 5 lines
+2.4     PASS          1     5  1 tests for 5 lines
+2.5     PASS          2     3  2 tests for 3 lines
+2.6     PASS          1     4  1 tests for 4 lines
+3.1     PASS          2     6  2 tests for 6 lines
+3.2     PASS          1     3  1 tests for 3 lines
+3.3     PASS          2     3  2 tests for 3 lines
+4.1     PASS          1     5  1 tests for 5 lines
+5.1     PASS          1     5  1 tests for 5 lines
+5.2     PASS          1     3  1 tests for 3 lines
+5.3     PASS          1     4  1 tests for 4 lines
+5.4     PASS          1     4  1 tests for 4 lines
+5.5     PASS          1     4  1 tests for 4 lines
+6.1     PASS          1     5  1 tests for 5 lines
+6.2     PASS          2     5  2 tests for 5 lines
+7.1     PASS          2     5  2 tests for 5 lines
+7.2     PASS          2     4  2 tests for 4 lines
+8.1     PASS          1     6  1 tests for 6 lines
+8.2     PASS          1     4  1 tests for 4 lines
+8.3     PASS          2     4  2 tests for 4 lines
+8.4     PASS          1     4  1 tests for 4 lines
+9.1     PASS          1     4  1 tests for 4 lines
+9.2     PASS          1     4  1 tests for 4 lines
+9.3     PASS          1     5  1 tests for 5 lines
+9.4     PASS          1     3  1 tests for 3 lines
+9.5     PASS          2     6  2 tests for 6 lines
+10.1    PASS          2     5  2 tests for 5 lines
+11.1    PASS          1     4  1 tests for 4 lines
+11.2    PASS          1     3  1 tests for 3 lines
+11.3    PASS          1     3  1 tests for 3 lines
+11.4    PASS          1     4  1 tests for 4 lines
+11.5    PASS          1     3  1 tests for 3 lines
+11.6    PASS          2     6  2 tests for 6 lines
+11.7    PASS          1     8  1 tests for 8 lines
+11.8    PASS          1     3  1 tests for 3 lines
+11.9    PASS          2     4  2 tests for 4 lines
+11.10   PASS          1     3  1 tests for 3 lines
+12.1    PASS          1     6  1 tests for 6 lines
+12.2    PASS          1     4  1 tests for 4 lines
+12.3    PASS          2     3  2 tests for 3 lines
+12.4    PASS          2     3  2 tests for 3 lines
+12.5    PASS          2     6  2 tests for 6 lines
+12.6    PASS          1     3  1 tests for 3 lines
+12.7    PASS          1     3  1 tests for 3 lines
+12.8    PASS          1     6  1 tests for 6 lines
+12.9    PASS          1     4  1 tests for 4 lines
+12.10   PASS          1     3  1 tests for 3 lines
+12.11   PASS          1     3  1 tests for 3 lines
+13.1    PASS          2     8  2 tests for 8 lines
+13.2    PASS          3     3  
+13.3    PASS          2    10  2 tests for 10 lines
+14.1    PASS          2     4  1 tests for 4 lines
+Verdict   PASS
+Written   clear-records:markdown-conversion/reports/21d3fa4dc220-576003caac97-f4812f455fbb-ee96f6560833-ad00114e7ede.json (a3be12fc4)
+AUDIT  outline-folding   Tier 3   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          5     4  
+1.2     PASS          3     3  1 tests for 3 lines
+1.3     PASS          3     4  3 tests for 4 lines
+1.4     PASS          2     3  2 tests for 3 lines
+2.1     BACKLOG       1     3  disabled: BACKLOG
+2.2     PASS          2     3  1 tests for 3 lines
+2.3     PASS          5     4  
+2.4     PASS          2     3  2 tests for 3 lines
+2.5     PASS          1     3  1 tests for 3 lines
+2.6     PASS          5     3  
+2.7     PASS          2     3  2 tests for 3 lines
+2.8     PASS         11     5  
+2.9     PASS          2     3  1 tests for 3 lines
+3.1     PASS          4     4  
+3.2     PASS          3     4  3 tests for 4 lines
+3.3     PASS          2     3  2 tests for 3 lines
+4.1     PASS          2     3  2 tests for 3 lines
+4.2     PASS          2     3  2 tests for 3 lines
+Verdict   PASS · BACKLOG ×1
+Written   clear-records:outline-folding/reports/7373217987aa-cdc7293c0831-731b2211e40f-ef03fe897af2-ad00114e7ede.json (0af4a79c9)
+AUDIT  rendered-editing   Tier 2   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          5     3  
+1.2     PASS          2     3  2 tests for 3 lines
+1.3     PASS          3     3  
+1.4     PASS          2     3  2 tests for 3 lines
+1.5     PASS          3     3  2 tests for 3 lines
+1.6     PASS          2     3  2 tests for 3 lines
+1.7     PASS          2     3  2 tests for 3 lines
+1.8     PASS          2     3  2 tests for 3 lines
+2.1     PASS          3     3  
+2.2     PASS          2     3  2 tests for 3 lines
+2.3     PASS          2     3  2 tests for 3 lines
+2.4     PASS          2     3  2 tests for 3 lines
+3.1     PASS         10     4  
+3.2     BACKLOG       1     3  disabled: BACKLOG
+3.3     BACKLOG       1     3  disabled: BACKLOG
+3.4     BACKLOG       1     3  disabled: BACKLOG
+3.5     BACKLOG       1     3  disabled: BACKLOG
+3.6     PASS          2     3  1 tests for 3 lines
+3.7     BACKLOG       1     3  disabled: BACKLOG
+3.8     PASS          2     3  2 tests for 3 lines
+4.1     PASS          4     3  
+4.2     BACKLOG       1     3  disabled: BACKLOG
+4.3     PASS          2     3  2 tests for 3 lines
+5.1     PASS          6     4  
+5.2     PASS          4     5  4 tests for 5 lines
+5.3     PASS          6     4  
+5.4     PASS          5     4  
+5.5     PASS          5     3  
+5.6     PASS          4     3  
+5.7     PASS          4     4  
+5.8     PASS          3     3  
+5.9     PASS          4     4  
+5.10    PASS          4     5  4 tests for 5 lines
+5.11    PASS          4     4  
+5.12    PASS          3     3  
+5.13    PASS          2     3  2 tests for 3 lines
+6.1     PASS          3     3  
+6.2     PASS          1     3  1 tests for 3 lines
+6.3     PASS          1     3  1 tests for 3 lines
+6.4     PASS          7     3  
+7.1     PASS          3     4  3 tests for 4 lines
+7.2     PASS          2     3  2 tests for 3 lines
+7.3     PASS          1     3  1 tests for 3 lines
+7.4     PASS          2     3  2 tests for 3 lines
+7.5     PASS          3     4  3 tests for 4 lines
+8.1     PASS          2     3  2 tests for 3 lines
+9.1     PASS          6     3  
+9.2     PASS          1     3  1 tests for 3 lines
+10.1    PASS          1     3  1 tests for 3 lines
+10.2    PASS          2     3  1 tests for 3 lines
+Verdict   PASS · BACKLOG ×6
+Written   clear-records:rendered-editing/reports/125a26196f85-cdc7293c0831-9894284c4bf6-ef03fe897af2-ad00114e7ede.json (e2122bef6)
+AUDIT  source-pane   Tier 2   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          7     5  
+1.2     PASS          3     3  
+1.3     PASS          2     3  2 tests for 3 lines
+1.4     PASS          4     3  
+1.5     PASS          2     3  2 tests for 3 lines
+1.6     PASS          2     3  2 tests for 3 lines
+1.7     PASS          8     4  
+1.8     PASS          3     3  
+2.1     PASS          8     8  
+2.2     PASS          7     6  
+2.3     PASS          4     3  
+3.1     PASS          5     5  
+3.2     PASS          3     3  
+3.3     PASS          4     5  4 tests for 5 lines
+3.4     PASS          6     7  6 tests for 7 lines
+3.5     PASS          4     3  
+3.6     PASS          4     3  
+3.7     PASS          4     3  
+Verdict   PASS
+Written   clear-records:source-pane/reports/33cf365be323-3bc4ce314db1-24b2c361ee05-c9f44fcafe5c-ad00114e7ede.json (1db504291)
+AUDIT  syntax-colouring   Tier 3   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          5     4  
+1.2     PASS          4     3  
+1.3     PASS          4     4  
+1.4     PASS          6     5  
+1.5     PASS          7     6  
+1.6     PASS          7     4  
+1.7     PASS          3     4  3 tests for 4 lines
+1.8     PASS         17     6  
+1.9     PASS          6     3  
+2.1     PASS          6     3  
+2.2     PASS          3     3  2 tests for 3 lines
+3.1     PASS          3     3  2 tests for 3 lines
+3.2     PASS          2     3  2 tests for 3 lines
+3.3     PASS          5     4  
+3.4     PASS          3     4  3 tests for 4 lines
+3.5     PASS          2     3  2 tests for 3 lines
+3.6     PASS          2     3  2 tests for 3 lines
+3.7     PASS          2     3  2 tests for 3 lines
+4.1     PASS          6     4  
+4.2     PASS          2     3  2 tests for 3 lines
+4.3     PASS          2     3  1 tests for 3 lines
+4.4     PASS          4     3  2 tests for 3 lines
+4.5     PASS          1     3  1 tests for 3 lines
+4.6     PASS          1     3  1 tests for 3 lines
+Verdict   PASS
+Written   clear-records:syntax-colouring/reports/bf6108baed92-db5295d14fec-dc5cab9285c4-7d4cc5204eb4-ad00114e7ede.json (d7f5f80e4)
+AUDIT  view-options   Tier 3   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          3     4  3 tests for 4 lines
+1.2     PASS          5     3  
+1.3     PASS          2     3  2 tests for 3 lines
+1.4     PASS          3     3  
+2.1     PASS          4     3  
+2.2     PASS          4     3  
+2.3     PASS          1     3  1 tests for 3 lines
+2.4     PASS          3     3  
+2.5     PASS          3     3  2 tests for 3 lines
+2.6     PASS          2     4  1 tests for 4 lines
+3.1     BACKLOG       1     3  disabled: BACKLOG
+3.2     PASS          9     5  
+3.3     PASS          3     3  2 tests for 3 lines
+3.4     PASS         10     6  
+3.5     PASS          4     3  
+4.1     PASS          3     3  2 tests for 3 lines
+4.2     PASS          4     4  
+4.3     PASS          3     3  2 tests for 3 lines
+4.4     PASS          2     3  1 tests for 3 lines
+4.5     PASS          2     3  1 tests for 3 lines
+Verdict   PASS · BACKLOG ×1
+Written   clear-records:view-options/reports/634856601c5f-4d3a75bd568c-11a08cfaf9f9-f61df9e9dca7-ad00114e7ede.json (a71fcfd7e)
+AUDIT  web-content-safety   Tier 2   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          3     4  3 tests for 4 lines
+1.2     PASS          2     3  2 tests for 3 lines
+1.3     PASS          4     3  
+2.1     PASS          2     4  2 tests for 4 lines
+2.2     PASS          2     3  2 tests for 3 lines
+2.3     PASS          2     3  2 tests for 3 lines
+2.4     PASS          2     5  2 tests for 5 lines
+2.5     PASS          2     4  2 tests for 4 lines
+2.6     PASS          2     3  2 tests for 3 lines
+3.1     PASS          3     3  
+3.2     PASS          4     4  
+3.3     PASS          1     3  1 tests for 3 lines
+3.4     PASS          6     3  
+4.1     PASS          4     3  
+Verdict   PASS
+Written   clear-records:web-content-safety/reports/455564570937-05d61b618ea3-a063e5ddd0fb-e205ed9d9084-ad00114e7ede.json (8ba2dae92)
+AUDIT  window-placement   Tier 3   seed 10135864354713
+Clause  Result    Tests Lines  Notes
+1.1     PASS          5     4  
+1.2     PASS          2     4  2 tests for 4 lines
+1.3     PASS          3     3  2 tests for 3 lines
+1.4     PASS          2     3  1 tests for 3 lines
+1.5     PASS          2     3  2 tests for 3 lines
+1.6     PASS          3     3  2 tests for 3 lines
+2.1     PASS          3     4  2 tests for 4 lines
+2.2     PASS          3     4  3 tests for 4 lines
+3.1     PASS          6     4  
+4.1     PASS          5     4  
+4.2     PASS          4     4  
+4.3     PASS          2     3  2 tests for 3 lines
+5.1     PASS          2     3  1 tests for 3 lines
+5.2     PASS          2     3  2 tests for 3 lines
+5.3     PASS          2     3  2 tests for 3 lines
+6.1     PASS          2     3  2 tests for 3 lines
+6.2     PASS          7     6  
+Verdict   PASS
+Written   clear-records:window-placement/reports/17422d4fd2ec-d91bc1e1830a-4fad76014471-c1639f9c3d6e-ad00114e7ede.json (c01e23619)
