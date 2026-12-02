@@ -1,4 +1,4 @@
-// clear-implements: linked-scrolling#1.5, linked-scrolling#2.1, linked-scrolling#2.2, linked-scrolling#2.3, linked-scrolling#3.1, linked-scrolling#3.2, linked-scrolling#3.3, linked-scrolling#4.1, linked-scrolling#4.2, linked-scrolling#4.3, linked-scrolling#4.4, linked-scrolling#5.1, linked-scrolling#6.1
+// clear-implements: linked-scrolling#1.5, linked-scrolling#2.1, linked-scrolling#2.2, linked-scrolling#2.4, linked-scrolling#2.5, linked-scrolling#3.1, linked-scrolling#3.2, linked-scrolling#3.3, linked-scrolling#4.1, linked-scrolling#4.2, linked-scrolling#4.3, linked-scrolling#4.4, linked-scrolling#5.1, linked-scrolling#6.1
 import Foundation
 import Observation
 import LinkedScrollingContract
@@ -10,10 +10,11 @@ final class ScrollSync: LinkedScrollingControlling {
     @ObservationIgnored private let now: () -> ContinuousClock.Instant
     @ObservationIgnored private let isPinching: () -> Bool
 
-    /// When on, scrolling either pane scrolls the other to the matching position.
+    /// When on, scrolling either pane scrolls the other to the matching position. One setting for the app: every
+    /// controller made from the same defaults follows a change made in any of them.
     private(set) var isLinked: Bool
 
-    /// The pane the other one snaps to when linking is turned on.
+    /// The pane the other one snaps to when linking is turned on. Each window keeps its own once made.
     var anchor: ScrollPane {
         didSet { defaults.set(StoredScrollAnchor(anchor).rawValue, forKey: LinkedScrollingDefaults.anchorKey) }
     }
@@ -28,6 +29,8 @@ final class ScrollSync: LinkedScrollingControlling {
     private static let leaderHold = Duration.milliseconds(300)
     /// The last alignment started; each waits for the one before.
     @ObservationIgnored private var lastAlignment: Task<Void, Never>?
+    /// Watches the defaults, so a change of the linked setting made by another controller applies here at once.
+    @ObservationIgnored private var defaultsObserver: NSObjectProtocol?
 
     init(defaults: UserDefaults, now: @escaping () -> ContinuousClock.Instant, isPinching: @escaping () -> Bool) {
         self.defaults = defaults
@@ -36,6 +39,21 @@ final class ScrollSync: LinkedScrollingControlling {
         isLinked = defaults.bool(forKey: LinkedScrollingDefaults.linkedKey)
         anchor = StoredScrollAnchor(rawValue: defaults.string(forKey: LinkedScrollingDefaults.anchorKey) ?? "")?.pane ?? .source
         leaderUntil = now()
+        // Posted synchronously by the change, so the other controllers follow before `setLinked` returns. Changes
+        // made off the main thread are some other setting's, but are checked too.
+        defaultsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: nil
+        ) { [weak self] _ in
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { self?.followStoredLinked() }
+            } else {
+                Task { @MainActor in self?.followStoredLinked() }
+            }
+        }
+    }
+
+    isolated deinit {
+        if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
     }
 
     func setLinked(_ linked: Bool) {
@@ -43,6 +61,15 @@ final class ScrollSync: LinkedScrollingControlling {
         isLinked = linked
         defaults.set(linked, forKey: LinkedScrollingDefaults.linkedKey)
         if linked && !wasLinked { align(to: nil) }
+    }
+
+    /// Follows the stored setting when another controller changed it, aligning to this window's own anchor when
+    /// that turned linking on.
+    private func followStoredLinked() {
+        let linked = defaults.bool(forKey: LinkedScrollingDefaults.linkedKey)
+        guard linked != isLinked else { return }
+        isLinked = linked
+        if linked { align(to: nil) }
     }
 
     func toggleLinked() {
