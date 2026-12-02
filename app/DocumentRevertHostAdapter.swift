@@ -1,4 +1,4 @@
-// clear-implements: document-files#5.3, document-files#6.1, document-files#6.2
+// clear-implements: document-files#5.3, document-files#5.5, document-files#6.1, document-files#6.2
 import AppKit
 import DocumentFilesContract
 import SwiftUI
@@ -28,6 +28,7 @@ final class DocumentRevertHostAdapter: DocumentRevertHost {
         alert.informativeText = DocumentRevertText.confirmInformative
         alert.addButton(withTitle: DocumentRevertText.confirmButton)
         alert.addButton(withTitle: DocumentRevertText.cancelButton)
+        // With no window to hold a sheet, ask with an app-modal alert instead.
         let response = if let window { await alert.beginSheetModal(for: window) } else { alert.runModal() }
         return response == .alertFirstButtonReturn
     }

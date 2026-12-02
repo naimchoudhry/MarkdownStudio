@@ -48,6 +48,7 @@ extension GuideContent {
 
     /// The sidebar's search: chapters keep only the sections whose title or text contains `query`.
     static func filtered(_ chapters: [GuideChapter], query rawQuery: String) -> [GuideChapter] {
+        // `.whitespaces` is the tab and every Unicode space separator; white space inside the query is kept.
         let query = rawQuery.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return chapters }
         return chapters.compactMap { chapter in

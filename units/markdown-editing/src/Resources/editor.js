@@ -802,8 +802,9 @@ function topBlock(node) {
   return block;
 }
 
-// WebKit can't keep a selection in hidden text: when folding hides it, the caret moves to the end of the
-// nearest visible heading above it, without taking focus (outline-folding#2.8).
+// WebKit can't keep a selection in hidden text: when folding hides its start, the caret moves to the end of
+// the nearest visible heading above it, or to the start of the document when no heading above is visible; when
+// only its end is hidden, it collapses to its start. Never takes focus (outline-folding#2.8).
 function keepSelectionVisible() {
   const selection = window.getSelection();
   const live = selection?.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)
@@ -812,15 +813,25 @@ function keepSelectionVisible() {
   if (!range || !editor.contains(range.commonAncestorContainer)) return;
   const start = topBlock(range.startContainer);
   const end = topBlock(range.endContainer);
-  if (!start?.classList.contains('md-hidden') && !end?.classList.contains('md-hidden')) return;
-  let heading = start;
-  while (heading && (heading.classList.contains('md-hidden') || !headingLevel(heading))) {
-    heading = heading.previousElementSibling;
-  }
-  if (!heading) return;
+  const startHidden = !!start?.classList.contains('md-hidden');
+  if (!startHidden && !end?.classList.contains('md-hidden')) return;
   const caret = document.createRange();
-  caret.selectNodeContents(heading);
-  caret.collapse(false);
+  if (startHidden) {
+    let heading = start;
+    while (heading && (heading.classList.contains('md-hidden') || !headingLevel(heading))) {
+      heading = heading.previousElementSibling;
+    }
+    if (heading) {
+      caret.selectNodeContents(heading);
+      caret.collapse(false);
+    } else {
+      caret.setStart(editor.firstElementChild ?? editor, 0);
+      caret.collapse(true);
+    }
+  } else {
+    caret.setStart(range.startContainer, range.startOffset);
+    caret.collapse(true);
+  }
   savedRange = caret.cloneRange();
   if (!live) return;
   const focused = document.activeElement;
