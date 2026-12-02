@@ -76,25 +76,34 @@ enum B2Resources {
     }
 }
 
+/// A link opener that records what it is handed and opens nothing.
+@MainActor
+final class B2RecordingOpener: RenderedLinkOpening {
+    var opened: [RenderedLinkDestination] = []
+    func open(_ destination: RenderedLinkDestination) { opened.append(destination) }
+}
+
 @MainActor
 final class B2Host {
     let host: any RenderedEditorHosting
     let window: NSWindow
     let controller: (any EditorControlling)?
+    let opener = B2RecordingOpener()
     let find: B2FakeFind?
     let scroll: B2FakeScroll?
     var written: [String] = []
 
     init(text: String?, content: RenderedContent = .markdown, editable: Bool = true, zoom: Double = 1,
-         withController: Bool = false, withFind: Bool = false, withScroll: Bool = false, show: Bool = true) {
+         withController: Bool = false, withFind: Bool = false, withScroll: Bool = false, show: Bool = true,
+         controller custom: (any EditorControlling)? = nil) {
         _ = NSApplication.shared
-        controller = withController ? RenderedPaneUnit.makeEditorController() : nil
+        controller = custom ?? (withController ? RenderedPaneUnit.makeEditorController() : nil)
         find = withFind ? B2FakeFind() : nil
         scroll = withScroll ? B2FakeScroll() : nil
         var sink: ((String) -> Void)?
         let config = RenderedEditorConfiguration(content: content, isEditable: editable, zoom: zoom, documentURL: nil,
                                                  resources: B2Resources.value, localFiles: nil, controller: controller,
-                                                 find: find, scroll: scroll)
+                                                 find: find, scroll: scroll, opener: opener)
         host = RenderedPaneUnit.makeEditorHost(configuration: config, onTextChange: { text in sink?(text) })
         window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 1000, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
         host.webView.frame = CGRect(x: 0, y: 0, width: 1000, height: 700)
@@ -105,9 +114,10 @@ final class B2Host {
     }
 
     static func ready(text: String, content: RenderedContent = .markdown, editable: Bool = true, zoom: Double = 1,
-                      withController: Bool = false, withFind: Bool = false, withScroll: Bool = false) async -> B2Host {
+                      withController: Bool = false, withFind: Bool = false, withScroll: Bool = false,
+                      controller custom: (any EditorControlling)? = nil) async -> B2Host {
         let h = B2Host(text: text, content: content, editable: editable, zoom: zoom, withController: withController,
-                       withFind: withFind, withScroll: withScroll)
+                       withFind: withFind, withScroll: withScroll, controller: custom)
         await h.host.waitUntilShown()
         return h
     }

@@ -33,7 +33,7 @@ final class DRenderedRig {
         isMarkdown = content == .markdown
         let configuration = RenderedEditorConfiguration(content: content, isEditable: editable, zoom: 1, documentURL: nil,
                                                         resources: DRenderedRig.resources, localFiles: nil, controller: nil,
-                                                        find: find, scroll: scroll)
+                                                        find: find, scroll: scroll, opener: B3RecordingOpener())
         let log = edits
         host = RenderedPaneUnit.makeEditorHost(configuration: configuration, onTextChange: { log.texts.append($0) })
         window = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)

@@ -72,11 +72,21 @@ final class B1FakeSchemeHandler: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, stop urlSchemeTask: any WKURLSchemeTask) {}
 }
 
+/// A link opener that records every destination it is handed and opens nothing (web-content-safety#2.8): the
+/// evidence never lets a test open a real address or file.
+@MainActor
+final class B1RecordingOpener: RenderedLinkOpening {
+    var opened: [RenderedLinkDestination] = []
+    func open(_ destination: RenderedLinkDestination) { opened.append(destination) }
+}
+
 /// A rendered editor host and what it posts, built through the contract.
 final class B1Host {
     let host: any RenderedEditorHosting
     let server: B1FakeFileServer
     let controller: any EditorControlling
+    /// Every address the host handed on.
+    let opener: B1RecordingOpener
 
     static func resources() -> RenderedPageResources {
         RenderedPageResources(
@@ -86,15 +96,19 @@ final class B1Host {
     }
 
     @MainActor
-    init(content: RenderedContent, documentPath: String?, server: B1FakeFileServer = B1FakeFileServer(), isEditable: Bool = true) {
+    init(content: RenderedContent, documentPath: String?, server: B1FakeFileServer = B1FakeFileServer(), isEditable: Bool = true,
+         controller custom: (any EditorControlling)? = nil, servesLocalFiles: Bool = true) {
         self.server = server
-        let controller = RenderedPaneUnit.makeEditorController()
+        let controller = custom ?? RenderedPaneUnit.makeEditorController()
         self.controller = controller
+        let opener = B1RecordingOpener()
+        self.opener = opener
         let access = B1FixedAccessForPane(server: server)
         let configuration = RenderedEditorConfiguration(
             content: content, isEditable: isEditable, zoom: 1, documentURL: documentPath.map { URL(fileURLWithPath: $0) },
-            resources: Self.resources(), localFiles: RenderedPaneLocalFiles(access: access, server: server),
-            controller: controller, find: nil, scroll: nil)
+            resources: Self.resources(),
+            localFiles: servesLocalFiles ? RenderedPaneLocalFiles(access: access, server: server) : nil,
+            controller: controller, find: nil, scroll: nil, opener: opener)
         let box = ChangeBox()
         host = RenderedPaneUnit.makeEditorHost(configuration: configuration, onTextChange: { box.changes.append($0) })
         self.box = box

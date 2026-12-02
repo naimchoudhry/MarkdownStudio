@@ -5,7 +5,7 @@ import LocalFilesContract
 import RenderedPaneContract
 import RenderedPane
 
-// local-files, Requirements 1 (the pane's part), 3 and 4, and web-content-safety#4.1, through a rendered editor host.
+// local-files, Requirements 1 (the pane's part), 3 and 4, and web-content-safety#4.1 (with its REV-2 example), through a rendered editor host.
 
 @MainActor
 struct B1RenderedLocalFilesTests {
@@ -96,6 +96,31 @@ struct B1RenderedLocalFilesTests {
         _ = await b1WaitUntil(seconds: 0.4) { false }
         let loaded = try await markdownHost.call("const i = document.querySelector('#editor img'); return i ? i.naturalWidth : -1") as? Int
         #expect(loaded == 0, "clause 4.1 (markdown): a file: image must not load, naturalWidth \(String(describing: loaded))")
+    }
+
+    // clear-clause: web-content-safety#4.1
+    @Test("web-content-safety#4.1: with Run Scripts on, a script on page.html reads notes.txt in an allowed folder with fetch", .timeLimit(.minutes(1)))
+    func scriptReadsAllowedFile() async throws {
+        let server = makeServer()
+        server.files["/Users/me/Docs/notes.txt"] = Data("private notes".utf8)
+        let host = B1Host(content: .html(runsScripts: true), documentPath: "/Users/me/Docs/page.html", server: server)
+        await host.show("<!doctype html><html><body><p>x</p><script>fetch('notes.txt').then(r => r.text()).then(t => { window.__b1fetched = t }).catch(e => { window.__b1fetched = 'ERR ' + e })</script></body></html>")
+        let read = await b1WaitUntil { ((try? await host.call("return window.__b1fetched === 'private notes'")) as? Bool) == true }
+        let got = (try? await host.string("return String(window.__b1fetched)")) ?? "?"
+        #expect(read, "clause 4.1: fetch(\"notes.txt\") should read /Users/me/Docs/notes.txt (\"private notes\"), got \(got.debugDescription), requests \(server.requests)")
+        #expect(server.requests.contains("localfile://file/Users/me/Docs/notes.txt"), "clause 4.1: expected a request through localfile:, got \(server.requests)")
+    }
+
+    // clear-clause: web-content-safety#4.1
+    @Test("web-content-safety#4.1: a script can't read a file outside the allowed folders through localfile:", .timeLimit(.minutes(1)))
+    func scriptCannotReadOutsideAllowed() async throws {
+        let server = makeServer()
+        server.files["/Users/me/Other/secret.txt"] = Data("secret".utf8)
+        let host = B1Host(content: .html(runsScripts: true), documentPath: "/Users/me/Docs/page.html", server: server)
+        await host.show("<!doctype html><html><body><p>x</p><script>fetch('/Users/me/Other/secret.txt').then(r => r.text()).then(t => { window.__b1fetched = t }).catch(e => { window.__b1fetched = 'ERR' })</script></body></html>")
+        let settled = await b1WaitUntil { ((try? await host.call("return window.__b1fetched !== undefined")) as? Bool) == true }
+        let got = (try? await host.string("return String(window.__b1fetched)")) ?? "?"
+        #expect(settled && got == "ERR", "clause 4.1: a file outside the allowed folders must not be read, got \(got.debugDescription)")
     }
 
     // clear-clause: local-files#3.1
