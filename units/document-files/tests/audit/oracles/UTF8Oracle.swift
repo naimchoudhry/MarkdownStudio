@@ -42,3 +42,14 @@ enum UTF8Oracle {
         return .text(scalars)
     }
 }
+
+extension UTF8Oracle {
+    /// What `decodeFile` must return for `bytes` (clause 1.5): as `expected`, but the leading mark is reported,
+    /// and only the one leading mark is dropped (a second U+FEFF is text).
+    static func expectedFile(_ bytes: [UInt8]) -> DecodedFile {
+        switch expected(bytes) {
+        case .failure(let failure): .failure(failure)
+        case .text(let scalars): .file(scalars: scalars, hasByteOrderMark: bytes.starts(with: [0xEF, 0xBB, 0xBF]))
+        }
+    }
+}

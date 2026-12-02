@@ -422,20 +422,95 @@ struct B2OutlineLevelTests {
     }
 
     // clear-clause: outline-folding#2.8
-    @Test("outline-folding#2.8: generated documents, carets and levels: a hidden selection moves to the nearest visible heading, a visible one stays")
+    @Test("outline-folding#2.8: first heading a Title 3, caret in 'text c', Title 1 Only → caret at the start of the document, before the 'i' of intro")
+    func caretWithNoVisibleHeadingGoesToDocumentStart() async throws {
+        let page = try await B2EditorPage.make()
+        let md = "intro\n\n### C\n\ntext c\n\n# A\n\ntext a"
+        try await page.setMarkdown(md)
+        try await page.select(.caret("text c|"))
+        let before = try await page.fromDOM()
+        try await page.outline(.titles1)
+        let got = try await page.waitSelection { $0.block == "intro" && $0.offset == 0 }
+        #expect(got.present && got.collapsed && !got.hidden && got.block == "intro" && got.offset == 0,
+                "clause 2.8: expected an insertion point at the start of the document (intro, offset 0), got \(got)")
+        let hiddenC = try await page.bool("const h = __b2.heading('C'); return !h || h.classList.contains('md-hidden') || !!h.closest('.md-hidden');")
+        #expect(hiddenC, "clause 2.8: C is hidden at Title 1 Only (it is a Title 3), so no visible heading is above the caret")
+        let after = try await page.fromDOM()
+        #expect(after == before, "clause 2.8: the Markdown must not change; \(before.debugDescription) became \(after.debugDescription)")
+        #expect(page.sink.markdown.isEmpty, "clause 2.8: must not write Markdown, got \(page.sink.markdown)")
+        // The caret stays there when everything is shown again.
+        try await page.outline(.showEverything)
+        await b2Sleep(100)
+        let open = try await page.selState()
+        #expect(open == got, "clause 2.8: Show Everything must keep the insertion point; \(got) became \(open)")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: a hidden selection with no visible heading above it (not a caret) also goes to the start of the document")
+    func hiddenSelectionWithNoVisibleHeadingGoesToDocumentStart() async throws {
+        let page = try await B2EditorPage.make()
+        try await page.setMarkdown("intro\n\n### C\n\ntext c\n\n# A\n\ntext a")
+        try await page.select(.select("text c"))
+        try await page.outline(.titles1)
+        let got = try await page.waitSelection { $0.block == "intro" && $0.offset == 0 }
+        #expect(got.present && got.collapsed && !got.hidden && got.block == "intro" && got.offset == 0,
+                "clause 2.8: expected an insertion point at the start of the document, got \(got)")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: D, a selection from after 'in' in intro to the middle of 'text a', Title 1 Only → an insertion point after 'in'")
+    func selectionEndHiddenCollapsesToStartInIntro() async throws {
+        let page = try await b2OpenD()
+        try await page.select(.span("in|tro", "text a|"))
+        let md = try await page.fromDOM()
+        try await page.outline(.titles1)
+        let got = try await page.waitSelection { $0.collapsed }
+        #expect(got.present && got.collapsed && !got.hidden && got.block == "intro" && got.offset == 2,
+                "clause 2.8: expected an insertion point at intro offset 2, got \(got)")
+        let md2 = try await page.fromDOM()
+        #expect(md2 == md, "clause 2.8: the Markdown must not change; \(md.debugDescription) became \(md2.debugDescription)")
+        #expect(page.sink.markdown.isEmpty, "clause 2.8: must not write Markdown, got \(page.sink.markdown)")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: D, a selection from the middle of 'A1' to the middle of 'text a1', Titles 1–2 → an insertion point where it started in A1")
+    func selectionEndHiddenCollapsesToStartInA1() async throws {
+        let page = try await b2OpenD()
+        try await page.select(.span("A|1", "text a|1"))
+        try await page.outline(.titles2)
+        let got = try await page.waitSelection { $0.collapsed }
+        #expect(got.present && got.collapsed && !got.hidden && got.block == "A1" && got.offset == 1,
+                "clause 2.8: expected an insertion point in A1 at offset 1, got \(got)")
+        #expect(page.sink.markdown.isEmpty, "clause 2.8: must not write Markdown, got \(page.sink.markdown)")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: a selection whose start and end both stay visible is not collapsed")
+    func fullyVisibleRangeStays() async throws {
+        let page = try await b2OpenD()
+        try await page.select(.span("in|tro", "A|"))   // intro to the end of A: both visible at Title 1 Only
+        let before = try await page.snapshot()
+        try await page.outline(.titles1)
+        await b2Sleep(150)
+        let after = try await page.snapshot()
+        #expect(after == before, "clause 2.8: both ends stay visible, so the selection must not change; \(before) became \(after)")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: generated documents (first heading maybe deeper than the level, text before it), selections and levels")
     func hiddenSelectionProperty() async throws {
         let seed = b2Seed()
         var rng = B2SplitMix64(seed: seed)
         let page = try await B2EditorPage.make()
-        for round in 0..<100 {
-            // Top-level blocks: a body paragraph before the first heading, then headings and paragraphs.
+        var documentStartCases = 0, collapseCases = 0, headingCases = 0
+        for round in 0..<150 {
+            // Top-level blocks: a body paragraph before the first heading, then headings and paragraphs. The first
+            // heading may be of any level, so it may be deeper than the chosen level (then nothing visible is above it).
             var md = "intro\n\n"
             var blocks: [(level: Int, label: String)] = [(0, "intro")]   // level 0: a body block
             for i in 0..<Int.random(in: 2...8, using: &rng) {
                 if Bool.random(using: &rng) {
-                    // The first heading is a Title 1, so every hidden block has a visible heading above it
-                    // (open question for the spec owner: what if none exists, e.g. a Title 3 first at Title 1 Only?).
-                    let level = blocks.contains { $0.level > 0 } ? Int.random(in: 1...4, using: &rng) : 1
+                    let level = Int.random(in: 1...4, using: &rng)
                     md += String(repeating: "#", count: level) + " T\(i)\n\n"
                     blocks.append((level, "T\(i)"))
                 } else {
@@ -444,38 +519,62 @@ struct B2OutlineLevelTests {
                 }
             }
             let level = Int.random(in: 1...4, using: &rng)
-            let pick = Int.random(in: 0..<blocks.count, using: &rng)
-            let target = blocks[pick]
+            // Half the rounds use a deliberately deep first heading, so the "no visible heading above" case is common.
+            if round % 2 == 0, let first = blocks.firstIndex(where: { $0.level > 0 }), blocks[first].level <= level, level < 4 {
+                let deeper = Int.random(in: (level + 1)...4, using: &rng)
+                let label = blocks[first].label
+                md = md.replacingOccurrences(of: String(repeating: "#", count: blocks[first].level) + " " + label + "\n", with: String(repeating: "#", count: deeper) + " " + label + "\n")
+                blocks[first].level = deeper
+            }
+            // A caret (start and end the same block) or a range from the end of one block to the end of a later one.
+            let startPick = Int.random(in: 0..<blocks.count, using: &rng)
+            let endPick = Bool.random(using: &rng) ? startPick : Int.random(in: startPick..<blocks.count, using: &rng)
+            let start = blocks[startPick], end = blocks[endPick]
             // Reference from clauses 1.1 and 2.3: a block is visible if it comes before the first heading, or is a heading
-            // of level ≤ N; the target of a hidden block is the nearest visible heading above it.
+            // of level ≤ N; the target of a hidden start is the nearest visible heading above it, else the document start.
             let firstHeading = blocks.firstIndex { $0.level > 0 } ?? blocks.count
-            let visible = pick < firstHeading || (target.level > 0 && target.level <= level)
-            var expectedHeading: String?
-            if !visible { expectedHeading = blocks[..<pick].last { $0.level > 0 && $0.level <= level }?.label }
+            func isVisible(_ i: Int) -> Bool { i < firstHeading || (blocks[i].level > 0 && blocks[i].level <= level) }
+            let startVisible = isVisible(startPick), endVisible = isVisible(endPick)
             try await page.setMarkdown("")
             try await page.setMarkdown(md)
-            try await page.select(.caret(target.label + "|"))
+            let sel: B2Sel = startPick == endPick ? .caret(start.label + "|") : .span(start.label + "|", end.label + "|")
+            try await page.select(sel)
             let before = try await page.snapshot()
             try await page.outline(MarkdownOutlineValue(rawValue: String(level))!)
-            let context = "levels \(blocks.map { "\($0.level):\($0.label)" }), caret at end of \(target.label), Titles 1–\(level) (seed \(seed), round \(round))"
-            if visible {
+            let context = "levels \(blocks.map { "\($0.level):\($0.label)" }), selection from end of \(start.label) to end of \(end.label), Titles 1–\(level) (seed \(seed), round \(round))"
+            if !startVisible {
+                if let h = blocks[..<startPick].last(where: { $0.level > 0 && $0.level <= level })?.label {
+                    headingCases += 1
+                    let got = try await page.waitSelection(timeout: 600) { $0.atEndOf == h }
+                    #expect(got.atEndOf == h && got.collapsed && !got.hidden, "clause 2.8: expected an insertion point at the end of \(h), got \(got); \(context)")
+                    try await page.outline(.showEverything)
+                    await b2Sleep(40)
+                    let open = try await page.selState()
+                    #expect(open == got, "clause 2.8: Show Everything must keep the insertion point; \(got) became \(open); \(context)")
+                } else {
+                    documentStartCases += 1
+                    let got = try await page.waitSelection(timeout: 600) { $0.block == "intro" && $0.offset == 0 && $0.collapsed }
+                    #expect(got.present && got.collapsed && !got.hidden && got.block == "intro" && got.offset == 0,
+                            "clause 2.8: no visible heading above: expected an insertion point at the start of the document, got \(got); \(context)")
+                    try await page.outline(.showEverything)
+                    await b2Sleep(40)
+                    let open = try await page.selState()
+                    #expect(open == got, "clause 2.8: Show Everything must keep the insertion point; \(got) became \(open); \(context)")
+                }
+            } else if !endVisible {
+                collapseCases += 1
+                let got = try await page.waitSelection(timeout: 600) { $0.collapsed }
+                #expect(got.present && got.collapsed && !got.hidden && got.block == start.label && got.offset == start.label.count,
+                        "clause 2.8: the start stays visible; expected an insertion point at the end of \(start.label) (its start offset \(start.label.count)), got \(got); \(context)")
+            } else if startPick == endPick || !(startPick + 1 ..< endPick).contains(where: { !isVisible($0) }) {
+                // Both ends visible and nothing hidden between them: the selection must not change.
                 await b2Sleep(40)
                 let after = try await page.snapshot()
                 #expect(after == before, "clause 2.8: still visible, the selection must not change; \(before) became \(after); \(context)")
-            } else if let h = expectedHeading {
-                let got = try await page.waitSelection(timeout: 600) { $0.atEndOf == h }
-                #expect(got.atEndOf == h && got.collapsed && !got.hidden, "clause 2.8: expected an insertion point at the end of \(h), got \(got); \(context)")
-                // Show Everything keeps it where it is.
-                try await page.outline(.showEverything)
-                await b2Sleep(40)
-                let open = try await page.selState()
-                #expect(open == got, "clause 2.8: Show Everything must keep the insertion point; \(got) became \(open); \(context)")
-            } else {
-                // No visible heading above (not reachable: a hidden block always follows a heading of level ≤ N or a deeper one
-                // under it) — a hidden block with no visible heading above would be a generator bug.
-                Issue.record("clause 2.8: generator produced a hidden block without a visible heading above; \(context)")
             }
         }
+        #expect(documentStartCases > 0 && collapseCases > 0 && headingCases > 0,
+                "clause 2.8: the generator must exercise every branch; document start \(documentStartCases), collapse \(collapseCases), heading \(headingCases) (seed \(seed))")
     }
 
     // clear-clause: outline-folding#2.8

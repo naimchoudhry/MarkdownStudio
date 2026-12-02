@@ -153,6 +153,75 @@ struct B2OutlineHostTests {
         #expect(got == "caret visible endOf:A1", "clause 2.8: expected an insertion point at the end of A1, got \(got)")
     }
 
+    /// The selection's anchor as "<label of its top-level block>:<text offset in the block> <caret|range> <hidden|visible>".
+    private func anchorState(_ h: B2Host) async throws -> String {
+        try await h.string("""
+            const ed = document.getElementById('editor'), s = getSelection();
+            if (!s.rangeCount || !s.anchorNode || !ed.contains(s.anchorNode)) return 'none';
+            let a = s.anchorNode; while (a && a.parentNode !== ed) a = a.parentNode;
+            if (!a) return 'none';
+            const pre = document.createRange(); pre.selectNodeContents(a); pre.setEnd(s.anchorNode, s.anchorOffset);
+            const hidden = a.classList.contains('md-hidden');
+            return a.textContent.replace(/[^A-Za-z0-9 ]/g, '').trim() + ':' + pre.toString().length + ' ' + (s.isCollapsed ? 'caret' : 'range') + ' ' + (hidden ? 'hidden' : 'visible');
+            """)
+    }
+
+    private func waitAnchor(_ h: B2Host, _ expected: String) async throws -> String {
+        var s = try await anchorState(h)
+        let end = ContinuousClock.now + .milliseconds(800)
+        while s != expected && ContinuousClock.now < end { await b2Sleep(20); s = try await anchorState(h) }
+        return s
+    }
+
+    /// Selects from `startOffset` characters into the first text node containing `startNeedle` to `endOffset`
+    /// characters into the first text node containing `endNeedle`.
+    private func selectSpan(_ h: B2Host, _ startNeedle: String, _ startOffset: Int, _ endNeedle: String, _ endOffset: Int) async throws {
+        try await h.js("""
+            const ed = document.getElementById('editor'); ed.focus();
+            const find = needle => { const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT); let n;
+              while ((n = w.nextNode())) { const i = n.data.indexOf(needle); if (i >= 0) return [n, i]; } throw new Error('B2: not found ' + needle); };
+            const [a, i] = find(sn), [b, j] = find(en);
+            getSelection().setBaseAndExtent(a, i + so, b, j + eo);
+            """, ["sn": startNeedle, "so": startOffset, "en": endNeedle, "eo": endOffset])
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: first heading a Title 3, caret in 'text c', Title 1 Only → caret at the start of the document, before the 'i' of intro")
+    func noVisibleHeadingAboveGoesToDocumentStart() async throws {
+        let h = await B2Host.ready(text: "intro\n\n### C\n\ntext c\n\n# A\n\ntext a", withController: true)
+        try await h.caret(after: "text c")
+        h.controller!.perform(.outline(.titles1))
+        let got = try await waitAnchor(h, "intro:0 caret visible")
+        #expect(got == "intro:0 caret visible", "clause 2.8: expected an insertion point at the start of the document, got \(got)")
+        #expect(h.written.isEmpty, "clause 2.8: must not write the Markdown, got \(h.written)")
+        h.controller!.perform(.outline(.showEverything))
+        await b2Sleep(300)
+        let open = try await anchorState(h)
+        #expect(open == "intro:0 caret visible", "clause 2.8: Show Everything must keep the insertion point, got \(open)")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: D, a selection from after 'in' in intro to the middle of 'text a', Title 1 Only → an insertion point after 'in'")
+    func endHiddenCollapsesToStartInIntro() async throws {
+        let h = await B2Host.ready(text: b2D, withController: true)
+        try await selectSpan(h, "intro", 2, "text a", 6)
+        h.controller!.perform(.outline(.titles1))
+        let got = try await waitAnchor(h, "intro:2 caret visible")
+        #expect(got == "intro:2 caret visible", "clause 2.8: expected an insertion point after 'in' in intro, got \(got)")
+        #expect(h.written.isEmpty, "clause 2.8: must not write the Markdown, got \(h.written)")
+    }
+
+    // clear-clause: outline-folding#2.8
+    @Test("outline-folding#2.8: D, a selection from the middle of 'A1' to the middle of 'text a1', Titles 1–2 → an insertion point where it started in A1")
+    func endHiddenCollapsesToStartInA1() async throws {
+        let h = await B2Host.ready(text: b2D, withController: true)
+        try await selectSpan(h, "A1", 1, "text a1", 4)
+        h.controller!.perform(.outline(.titles2))
+        let got = try await waitAnchor(h, "A1:1 caret visible")
+        #expect(got == "A1:1 caret visible", "clause 2.8: expected an insertion point in A1 at offset 1, got \(got)")
+        #expect(h.written.isEmpty, "clause 2.8: must not write the Markdown, got \(h.written)")
+    }
+
     // clear-clause: outline-folding#2.8
     @Test("outline-folding#2.8: a selection that stays visible is not changed, even by Collapse All Sections")
     func visibleSelectionStays() async throws {
