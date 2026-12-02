@@ -21,7 +21,8 @@ files the user didn't allow.
 
 Navigation decisions are given by `RenderedPaneEntryPoint.navigationDecision(for:in:baseURL:isLoadingPage:localFiles:)`;
 examples write a navigation as (URL, frame, link activation or not) with the base URL
-`localfile://file/Users/me/Docs/`.
+`localfile://file/Users/me/Docs/`. Every address the pane opens is handed to the opener in its configuration
+(`RenderedLinkOpening`); examples with a "recording opener" list the `RenderedLinkDestination`s it was handed.
 
 Subjects: THE Rendered_Pane, THE Markdown_Converter, THE HTML_Editor, THE File_Server.
 
@@ -68,26 +69,68 @@ Subjects: THE Rendered_Pane, THE Markdown_Converter, THE HTML_Editor, THE File_S
   - Example: (`https://www.youtube.com/embed/x`, sub, not a link) → `.allow`; (`https://example.com/`, sub, link)
     → `.allow`.
 
-- [2.4] WHEN a link is followed (a click on a read-only page, or on an HTML page whose scripts are running), THE
-  Rendered_Pane SHALL cancel the navigation and open the address with the system: a `localfile:` address as the
-  file it names (local-files#4.1), any other address as it is.
-  - Must not: navigate the pane away from its page.
-  - Example: (`https://example.com/docs`, main, link) → `.cancelAndOpen(https://example.com/docs)`.
-  - Example: (`localfile://file/Users/me/Docs/other.html`, main, link) →
-    `.cancelAndOpen(file:///Users/me/Docs/other.html)`; (`localfile://file/Users/me/Docs/#intro`, main, link) →
-    `.cancel`.
-  - Example: (`https://example.com/`, new window, link), as from `target="_blank"` → `.cancelAndOpen(https://example.com/)`.
+- [2.4] SUPERSEDED by 2.7 on 2026-12-02 (delta REV-2)
 
-- [2.5] WHEN the user ⌘-clicks a link in an editable pane, THE Rendered_Pane SHALL open its address in the default
-  app only when its scheme is `http`, `https` or `mailto` (in any case), and ignore it otherwise.
+- [2.5] WHEN the user ⌘-clicks a link in an editable pane, THE Rendered_Pane SHALL hand its address to the opener
+  to open with the system (`.system`, 2.8) only when its scheme is `http`, `https` or `mailto` (in any case), and
+  ignore it otherwise.
   - Must not: open `javascript:`, `file:`, `localfile:` or other schemes from a ⌘-click.
   - Example: `linkToOpen(fromMessage: "HTTPS://Example.com/a")` → that URL; `"mailto:me@example.com"` → that URL.
   - Example: `"javascript:alert(1)"`, `"localfile://file/Users/me/Docs/a.md"`, `"ftp://example.com/f"` and
     `"file:///etc/hosts"` → nil.
+  - Example: in an editable Markdown host with a recording opener, ⌘-clicking `[docs](https://example.com/docs)`
+    records `[.system(https://example.com/docs)]`; ⌘-clicking `[x](file:///etc/hosts)` records nothing.
+  - Decided: 2026-12-02. A ⌘-clicked address goes to the injectable opener like every other hand-off, so the
+    evidence can observe it (S6, delta REV-2).
 
 - [2.6] THE Rendered_Pane SHALL never open a new window or tab for web content.
   - Must not: create a window, tab or panel for a page.
   - Example: a page script calling `window.open("https://example.com")` with Run Scripts on opens nothing.
+
+- [2.7] WHEN a link is followed (a click on a read-only page, or on an HTML page whose scripts are running), THE
+  Rendered_Pane SHALL cancel the navigation, and then: hand an `http`, `https` or `mailto` address (scheme in any
+  case) to the opener to open with the system (`.system`); hand a `localfile:` address to the opener to open as a
+  document in Markdown Studio (`.document` with the file it names, local-files#4.3), except a link that only adds a
+  `#fragment` to the document's folder (a link within this page), which is only cancelled; and ignore every other
+  scheme.
+  - Must not: navigate the pane away from its page; hand on a `file:`, `javascript:`, `ftp:`, `tel:`, `data:` or
+    app-scheme address; hand a local file to the system to run or to open in another app.
+  - Example: (`https://example.com/docs`, main, link) → `.cancelAndOpen(.system(https://example.com/docs))`;
+    (`MAILTO:me@example.com`, main, link) → `.cancelAndOpen(.system(MAILTO:me@example.com))`.
+  - Example: (`localfile://file/Users/me/Docs/other.html`, main, link) →
+    `.cancelAndOpen(.document(file:///Users/me/Docs/other.html))`; (`localfile://file/Users/me/Docs/other.md#part`,
+    main, link) → `.cancelAndOpen(.document(file:///Users/me/Docs/other.md))`;
+    (`localfile://file/Users/me/Docs/#intro`, main, link) → `.cancel`.
+  - Example: (`file:///Applications/Calculator.app`, main, link), (`file:///Users/me/Docs/run.command`, main, link),
+    (`javascript:alert(1)`, main, link), (`ftp://example.com/f`, main, link), (`tel:123`, main, link) and
+    (`x-apple.systempreferences:`, main, link) → `.cancel`.
+  - Example: (`https://example.com/`, new window, link), as from `target="_blank"` →
+    `.cancelAndOpen(.system(https://example.com/))`; (`file:///etc/hosts`, new window, link) → `.cancel`.
+  - Example: in `.markdown` content (a read-only view), (`HTTPS://Example.com/a`, main, link) →
+    `.cancelAndOpen(.system(HTTPS://Example.com/a))`.
+  - Decided: 2026-12-02. Followed links get the same scheme limit as ⌘-click, and a link to a local file opens in
+    Markdown Studio instead of being handed to the system, which could run an app or a `.command` file (S1, delta
+    REV-2).
+
+- [2.8] THE Rendered_Pane SHALL hand every address it opens (followed links, 2.7; ⌘-clicked links, 2.5) to the
+  opener in its configuration (`RenderedEditorConfiguration.opener`, `RenderedPaneConfiguration.opener`), once per
+  click, as `.system(url)` or `.document(fileURL)`, and SHALL open nothing any other way. With no opener given, it
+  SHALL open `.system` addresses with the system (`NSWorkspace`, in the default app) and `.document` files with
+  `NSDocumentController`, as File ▸ Open does.
+  - Must not: open an address without going through the opener; hand anything on for a navigation decided
+    `.allow` or `.cancel`.
+  - Example: a host for `/Users/me/Docs/page.html` with Run Scripts on and a recording opener: clicking
+    `<a href="https://example.com/">` records `[.system(https://example.com/)]`; clicking `<a href="other.md">`
+    records `[.document(file:///Users/me/Docs/other.md)]`; clicking `<a href="file:///etc/hosts">` records nothing.
+  - Example: a read-only host (`isEditable: false`) showing `[site](https://example.com)` with a recording opener:
+    clicking the link records `[.system(https://example.com)]`.
+  - Example: an editable Markdown host showing the raw HTML block `<div><a href="https://example.com">x</a></div>`
+    with a recording opener: a plain click on the link records nothing (rendered-editing#6.4).
+  - Example: with no opener, on `page.html` with scripts running, clicking `<a href="other.md">` opens
+    `/Users/me/Docs/other.md` in a Markdown Studio window.
+  - Decided: 2026-12-02. One injectable opener, with two cases the caller can tell apart, carries every hand-off so
+    the evidence can observe it; the default opens web and mail addresses as before and files in Markdown Studio
+    (S6, delta REV-2).
 
 ### Requirement 3: Raw HTML in Markdown
 
@@ -96,6 +139,11 @@ Subjects: THE Rendered_Pane, THE Markdown_Converter, THE HTML_Editor, THE File_S
   - Must not: show the removed elements' content.
   - Example: `toHTML("<div><iframe src=x></iframe><form><input></form><style>p{}</style><a href=' JavaScript:x'>a</a><p onClick=x>p</p></div>")`
     shows `<div><a>a</a><p>p</p></div>`.
+  - Example: `toHTML("<div><img src='https://example.com/a.png'><video src='https://example.com/v.mp4'></video></div>")`
+    keeps the `img` and the `video`, and both load from the web when shown.
+  - Decided: 2026-12-02. Accepted: there is no Content-Security-Policy, on the editor page or on HTML pages. Remote
+    images, video and styles load (style attributes in raw HTML; stylesheets, images and video in HTML pages,
+    local-files#1.3); only the elements listed here are removed (S3, delta REV-2).
 
 - [3.2] WHEN a raw HTML block is shown, THE Markdown_Converter SHALL remove every attribute whose name starts with
   `on` (in any case) and every attribute whose value starts, after any white space, with `javascript:` (in any
@@ -110,9 +158,15 @@ Subjects: THE Rendered_Pane, THE Markdown_Converter, THE HTML_Editor, THE File_S
   - Example: editing elsewhere in a document with `<img src=x onerror=alert(1)>` writes that line back unchanged.
 
 - [3.4] WHEN a Markdown link's address is a `javascript:` URL, THE Rendered_Pane SHALL NOT run it when the user
-  clicks or ⌘-clicks the link in the editable pane.
-  - Must not: run the script in the app's page.
-  - Example: `[x](javascript:alert(1))`: clicking places the insertion point; ⌘-clicking does nothing (2.5).
+  clicks or ⌘-clicks the link, in any Markdown view: the editable pane or a read-only view (Help, Version History).
+  - Must not: run the script in the app's page, or hand the address to the opener.
+  - Example: `[x](javascript:alert(1))` in the editable pane: clicking places the insertion point; ⌘-clicking does
+    nothing (2.5).
+  - Example: a read-only host (`isEditable: false`, as `makeReadOnlyView` makes for Help and Version History) with a
+    recording opener, showing `[x](javascript:document.title='ran')`: clicking the link, and ⌘-clicking it, leaves
+    the page's `document.title` as it was, the page stays, and the opener records nothing.
+  - Decided: 2026-12-02. The rule covers every Markdown view, read-only ones included, from a click or a ⌘-click
+    (S5, delta REV-2).
 
 ### Requirement 4: Local files
 
@@ -121,3 +175,8 @@ Subjects: THE Rendered_Pane, THE Markdown_Converter, THE HTML_Editor, THE File_S
   - Must not: give a page `file:` access to the user's folders.
   - Example: `<img src="file:///Users/me/Docs/a.png">` in an HTML page doesn't load; `<img src="a.png">` loads once
     `/Users/me/Docs` is allowed.
+  - Example: with Run Scripts on and `/Users/me/Docs` allowed, a script on `/Users/me/Docs/page.html` that calls
+    `fetch("notes.txt")` reads `/Users/me/Docs/notes.txt`, and may send it on to the web.
+  - Decided: 2026-12-02. Accepted: with Run Scripts on, a page's scripts can read files in allowed folders through
+    `localfile:` and send them on. Running a page's scripts is the user's choice (html-pages#3.2), and only allowed
+    folders are readable (S2, delta REV-2).

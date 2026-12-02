@@ -296,6 +296,21 @@ Subjects: THE Rendered_Pane (`RenderedEditorHosting` and the SwiftUI pane), THE 
   - Must not: open a link on a plain click, or navigate the pane.
   - Example: ⌘-clicking `[docs](https://example.com/docs)` opens https://example.com/docs in the default browser.
 
+- [6.5] THE Rendered_Pane SHALL keep smart quotes, smart dashes and text replacement off whenever it shows an
+  editable page, for Markdown and HTML pages (html-pages) alike, so what the user types reaches the document
+  unchanged.
+  - Must not: turn a typed `"` or `'` into a curly quote or `--` into a dash, or replace typed text with a
+    text-replacement phrase, on the page or in the text written back.
+  - Example: typing `"a"--b's` at the end of `"x"` in a Markdown pane writes `"x\"a\"--b's\n"`.
+  - Example: on an HTML page, typing `"hi"` after "say" in `"<p>say</p>"` writes `"<p>say\"hi\"</p>"`.
+  - Example: with the system's text replacement "omw" → "On my way!", typing `omw.` into an empty Markdown document
+    writes `"omw.\n"`.
+  - Example: while the pane has keyboard focus, the menu items Smart Quotes, Smart Dashes and Text Replacement
+    (actions `toggleAutomaticQuoteSubstitution:`, `toggleAutomaticDashSubstitution:` and
+    `toggleAutomaticTextReplacement:`) validate against the pane's `webView` as off.
+  - Decided: 2026-12-02. WebKit's substitutions changed what the user typed in the saved source, on HTML pages
+    too (1.7 did the same); the pane turns them off (S6a, delta REV-2).
+
 ### Requirement 7: Copy, cut and paste
 
 - [7.1] WHEN the user copies a selection in the pane, THE Markdown_Editor SHALL put on the clipboard, as HTML, the
@@ -344,10 +359,14 @@ Subjects: THE Rendered_Pane (`RenderedEditorHosting` and the SwiftUI pane), THE 
   - Must not: let the user type, format or tick boxes in it.
   - Example: a guide page containing `"- [x] done"` shows a ticked, disabled box; clicking it changes nothing.
 
-- [9.2] WHEN the user clicks a link in a read-only view, THE Rendered_Pane SHALL open it with the system as
-  web-content-safety#2.4 describes, without leaving the page.
+- [9.2] WHEN the user clicks a link in a read-only view, THE Rendered_Pane SHALL hand it on as
+  web-content-safety#2.7 and #2.8 describe, without leaving the page.
   - Must not: navigate the read-only view away from its page.
-  - Example: clicking `https://example.com` in Version History opens it in the default browser.
+  - Example: clicking `https://example.com` in Version History hands `.system(https://example.com)` to the opener,
+    which by default opens it in the default browser.
+  - Example: clicking `[x](file:///etc/hosts)` in a read-only view does nothing, and nothing is handed on.
+  - Decided: 2026-12-02. Followed links go through the opener, with web-content-safety#2.7's scheme limit (S1, S6,
+    delta REV-2).
 
 ### Requirement 10: The pane in its window
 
@@ -361,3 +380,21 @@ Subjects: THE Rendered_Pane (`RenderedEditorHosting` and the SwiftUI pane), THE 
   the Format menu updates (4.2).
   - Must not: report focus while the pane is read-only.
   - Example: clicking into the rendered pane enables Format ▸ Bold.
+
+- [10.3] THE Rendered_Pane SHALL work with any controller that conforms to `EditorControlling`, through that
+  protocol alone: it SHALL attach its editor to `controller.editor` once the editor is made; publish the
+  formatting state in `controller.formattingState` (3.1, 10.2); set `controller.isImageAccessNeeded` when a local
+  file is blocked and clear it for Not Now and when access is given (local-files, Requirement 3); and load an HTML
+  page with or without its scripts as `controller.runsScripts` says (html-pages#3.2).
+  - Must not: depend on the controller being the one `makeEditorController()` makes, or use a controller of its
+    own in place of the one it was given.
+  - Example: a test controller (an `@Observable` class conforming to `EditorControlling`, whose `perform(_:)` calls
+    `editor?.run(_:)`) given to `makeEditorHost` for `"a word b"`: once the page has loaded, `controller.editor` is
+    not nil; with "word" selected, `controller.perform(.bold)` writes `"a **word** b\n"`, and
+    `controller.formattingState.bold` becomes true.
+  - Example: the same kind of controller given to a host for `/Users/me/Docs/note.md` showing
+    `![p](images/photo.png)` with nothing allowed: `controller.isImageAccessNeeded` becomes true.
+  - Example: a test controller given to `makeRenderedPane` for an HTML document with `runsScripts` true shows the
+    page with its scripts running.
+  - Decided: 2026-12-02. The pane worked only with its own controller class (it downcast, and silently used a
+    controller of its own otherwise); it now needs only the contract (delta REV-2).

@@ -295,11 +295,16 @@ Subjects: THE Markdown_Converter (the script), THE Converter_Host (`MarkdownConv
   code blocks, rules, quotes, lists, tables and raw HTML blocks, at the top level and inside quotes and list
   items), every `<li>` and every table `<tr>` a `data-line` attribute: the 0-based number of the source line the
   block starts on, counting every line of the original text, including blank lines and removed reference
-  definitions. It is the first attribute after the tag name.
-  - Must not: renumber lines after a reference definition was removed.
+  definitions. It is the first attribute after the tag name, except on a task item, where `class="task"` comes
+  first and `data-line` second (5.5).
+  - Must not: renumber lines after a reference definition was removed; put any attribute but a task item's
+    `class="task"` before `data-line`.
   - Example: `toHTML("line1\n\nline2")` → `<p data-line="0">line1</p><p data-line="2">line2</p>`.
   - Example: `toHTML("[id]: u\n\n# H")` → `<h1 data-line="2">H</h1>`.
   - Example: `toHTML("- a\n- b\n\n\n- c")` → items with `data-line` 0, 1 and 4.
+  - Example: `toHTML("- a\n- [ ] b")` → `<ul data-line="0" data-marker="-"><li data-line="0">a</li><li class="task" data-line="1"><input type="checkbox" contenteditable="false">b</li></ul>`.
+  - Decided: 2026-12-02. Task items keep 5.5's form, `<li class="task" data-line="0">`, which the code and the
+    evidence already follow (D5, delta REV-2).
 
 ### Requirement 11: Writing blocks (DOM → Markdown)
 

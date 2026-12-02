@@ -71,10 +71,26 @@ Access_Bar (the bar above the rendered pane).
 
 ### Requirement 2: Folder access
 
-- [2.1] THE Folder_Access SHALL count a file as inside an allowed folder when the folder is `/` or the file's
-  standardized path starts with the folder's path followed by `/`.
-  - Must not: count `/Users/me/Docs2/a.png` as inside `/Users/me/Docs`.
+- [2.1] THE Folder_Access SHALL count a file as inside an allowed folder when the folder is `/` or the file's real
+  path starts with the folder's real path followed by `/`. A real path is the absolute path with each symbolic link
+  replaced by where it leads and each `..` applied after that, for the file (as far as its enclosing folders exist,
+  when the file itself doesn't) and for the allowed folder alike.
+  - Must not: count `/Users/me/Docs2/a.png` as inside `/Users/me/Docs`; count a file reached through a link inside
+    an allowed folder that leads outside it as inside.
   - Example: `/Users/me/Docs/images/a.png` is inside `/Users/me/Docs`; `/Users/me/Docs` itself is not.
+  - Example: with a symbolic link `/Users/me/Docs/out → /etc` and `/Users/me/Docs` allowed,
+    `/Users/me/Docs/out/hosts` is not inside (its real path is `/private/etc/hosts`):
+    `load(localfile://file/Users/me/Docs/out/hosts)` → `.blocked`; `/Users/me/Docs/out/missing.png` → `.blocked`
+    too, not `.unreadable`.
+  - Example: with that link, `/Users/me/Docs/out/../secret.txt` is not inside: `..` applies after the link, giving
+    `/private/secret.txt`.
+  - Example: with a link `/Users/me/Docs/latest → /Users/me/Docs/v2`, `/Users/me/Docs/latest/a.png` is inside
+    `/Users/me/Docs`.
+  - Example: with `/tmp/Docs` allowed (`/tmp` is a link to `/private/tmp`), both `/tmp/Docs/a.png` and
+    `/private/tmp/Docs/a.png` are inside it.
+  - Decided: 2026-12-02. Links and `..` are resolved in both paths before deciding, so a link inside an allowed
+    folder can't reach outside it. The keys stored under `ImageFolderBookmarks` stay standardized paths, as
+    release 1.7 wrote them (2.3); only the comparison resolves links (S4, delta REV-2).
 
 - [2.2] WHEN a file is inside a folder allowed earlier in this run of the app, THE Folder_Access SHALL allow it
   without reading the stored bookmarks.
@@ -140,16 +156,25 @@ Access_Bar (the bar above the rendered pane).
 
 ### Requirement 4: Links to local files
 
-- [4.1] WHEN a link to a `localfile:` URL is followed (a click on a read-only page or an HTML page whose scripts are
-  running), THE Rendered_Pane SHALL open that file with the system's default app, unless the link only adds a
-  `#fragment` to the document's folder (a link within this document), which does nothing; the pane SHALL stay on
-  its page.
-  - Must not: load the linked file in the rendered pane.
-  - Example: on `page.html` with scripts running, clicking `<a href="other.html">` opens
-    `/Users/me/Docs/other.html` in its default app.
-  - Example: clicking `<a href="#intro">` does nothing.
+- [4.1] SUPERSEDED by 4.3 on 2026-12-02 (delta REV-2)
 
 - [4.2] WHEN the user ⌘-clicks a link to a local file in an editable pane, THE Rendered_Pane SHALL NOT open it
   (web-content-safety#2.5).
   - Must not: navigate the pane to the file.
   - Example: ⌘-clicking `[next](other.md)` in `note.md` does nothing.
+
+- [4.3] WHEN a link to a `localfile:` URL is followed (a click on a read-only page or on an HTML page whose scripts
+  are running), THE Rendered_Pane SHALL open the file it names as a document in Markdown Studio, by handing
+  `.document(<the file's URL>)` to the opener (web-content-safety#2.7, #2.8), unless the link only adds a
+  `#fragment` to the document's folder (a link within this page), which does nothing; the pane SHALL stay on its
+  page.
+  - Must not: load the linked file in the rendered pane; hand it to the system to run or to open in another app.
+  - Example: on `/Users/me/Docs/page.html` with scripts running, clicking `<a href="other.html">` hands
+    `.document(file:///Users/me/Docs/other.html)` to the opener; with the default opener, `other.html` opens in a
+    Markdown Studio window, as File ▸ Open would open it.
+  - Example: clicking `<a href="notes.md#part">` hands `.document(file:///Users/me/Docs/notes.md)` to the opener.
+  - Example: clicking `<a href="tools/run.command">` hands `.document(file:///Users/me/Docs/tools/run.command)` to
+    the opener; the default opener asks `NSDocumentController` for it, so it is never run or opened in another app.
+  - Example: clicking `<a href="#intro">` does nothing, and nothing is handed to the opener.
+  - Decided: 2026-12-02. A link to a local file opens in Markdown Studio, never with the system, which could run
+    an app or a `.command` file (S1, delta REV-2).
