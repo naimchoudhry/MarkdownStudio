@@ -1,4 +1,4 @@
-// clear-implements: document-window#2.2, document-window#5.5, find-replace#1.8, linked-scrolling#2.3, linked-scrolling#4.3, document-files#5.1
+// clear-implements: document-window#2.2, document-window#5.5, find-replace#1.8, linked-scrolling#2.4, linked-scrolling#2.5, linked-scrolling#4.3, document-files#5.1
 import AppKit
 import DocumentFiles
 import DocumentFilesContract

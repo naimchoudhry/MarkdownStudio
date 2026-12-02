@@ -11,14 +11,8 @@ import DocumentWindow
 final class ChangeCounter {
     var count = 0
     private var cancellable: AnyCancellable?
-    init(_ registry: any ObservableObject) {
-        cancellable = (registry.objectWillChange as any Publisher).eraseToAnyVoidPublisher().sink { [weak self] in self?.count += 1 }
-    }
-}
-
-private extension Publisher {
-    func eraseToAnyVoidPublisher() -> AnyPublisher<Void, Never> {
-        map { _ in () }.catch { _ in Just(()) }.eraseToAnyPublisher()
+    init(_ publisher: ObservableObjectPublisher) {
+        cancellable = publisher.sink { [weak self] in self?.count += 1 }
     }
 }
 
@@ -130,7 +124,7 @@ func closeOtherKeepsFront() {
 @Test("document-window#5.2: a change is published only when the front document actually changes")
 func publishOnlyOnChange() {
     let s = Scene()
-    let counter = ChangeCounter(s.registry)
+    let counter = ChangeCounter(s.registry.objectWillChange)
     s.environment.keyWindow = s.windowA
     s.registry.windowDidBecomeKey(s.windowA)
     let afterFirst = counter.count
@@ -141,6 +135,37 @@ func publishOnlyOnChange() {
     #expect(counter.count == afterFirst, "clause 5.2: closing a window that isn't front expected no change, got \(counter.count - afterFirst) more publications")
     s.registry.windowDidBecomeKey(s.windowB)
     #expect(counter.count > afterFirst, "clause 5.2: expected a change when B became front")
+}
+
+// clear-clause: document-window#5.2
+@Test("document-window#5.2: objectWillChange of the registry makeRegistry returns is an ObservableObjectPublisher with no cast; one value when B becomes key")
+func registryPublisherIsStandard() {
+    let s = Scene()
+    // Compiles only when the contract fixes the publisher type.
+    let publisher: ObservableObjectPublisher = s.registry.objectWillChange
+    var received = 0
+    let cancellable = publisher.sink { received += 1 }
+    s.environment.keyWindow = s.windowB
+    s.registry.windowDidBecomeKey(s.windowB)
+    #expect(received == 1, "clause 5.2: expected one value when B became key, got \(received)")
+    #expect(s.registry.front === s.b, "clause 5.2: expected B in front, got \(String(describing: s.registry.front?.name))")
+    s.registry.windowDidBecomeKey(s.windowB)
+    #expect(received == 1, "clause 5.2: B becoming key again expected no further value, got \(received)")
+    cancellable.cancel()
+}
+
+// clear-clause: document-window#5.2
+@Test("document-window#5.2: a registry reached only through the contract's generic type is observable without a cast")
+func registryObservableThroughContract() {
+    func publisher<R: DocumentWindowRegistering>(of registry: R) -> ObservableObjectPublisher { registry.objectWillChange }
+    let s = Scene()
+    var received = 0
+    let cancellable = publisher(of: s.registry).sink { received += 1 }
+    s.environment.keyWindow = s.windowA
+    s.registry.windowDidBecomeKey(s.windowA)
+    s.registry.windowWillClose(s.windowA)
+    #expect(received == 2, "clause 5.2: expected one value for A becoming front and one for its closing, got \(received)")
+    cancellable.cancel()
 }
 
 // clear-clause: document-window#5.2
@@ -266,7 +291,7 @@ func focusNoRepublish() {
     let s = Scene()
     s.environment.keyWindow = s.windowA
     s.registry.windowDidBecomeKey(s.windowA)
-    let counter = ChangeCounter(s.registry)
+    let counter = ChangeCounter(s.registry.objectWillChange)
     s.registry.renderedPaneFocusChanged(true, in: s.a)
     let afterFirst = counter.count
     #expect(afterFirst >= 1, "clause 5.4: expected a change when focus was gained")

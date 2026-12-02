@@ -79,8 +79,10 @@ enum SourceCounts {
         return text.utf8.last == 0x0A ? newlines : newlines + 1
     }
 
+    /// Singular for exactly one ("1 word", "1 line"), plural otherwise ("0 words", "2 lines").
     static func headerText(_ text: String, kind: WindowContentKind) -> String {
-        kind == .markdown ? "\(wordCount(text)) words" : "\(lineCount(text)) lines"
+        let (count, noun) = kind == .markdown ? (wordCount(text), "word") : (lineCount(text), "line")
+        return count == 1 ? "1 \(noun)" : "\(count) \(noun)s"
     }
 }
 

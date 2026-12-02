@@ -8,9 +8,8 @@ import WebKit
 /// scaled as images, which is instant; the text is laid out at the new size once, when the pinch ends. It
 /// settles on a whole percentage, snapping to 100% when it's close.
 final class PinchToZoom: PinchToZooming {
+    /// Read when a pinch begins, and given the settled zoom through `setZoom(_:)` when it ends.
     private let zoom: any ViewZoomControlling
-    /// Stores the settled zoom (the app's `ViewZoom`).
-    private let store: (Double) -> Void
 
     /// True during a pinch, so the panes' magnified scrolling isn't taken for the user's.
     private(set) var isPinching = false
@@ -21,9 +20,8 @@ final class PinchToZoom: PinchToZooming {
     private var pinchNumber = 0
     private var monitor: Any?
 
-    init(zoom: any ViewZoomControlling, store: @escaping (Double) -> Void) {
+    init(zoom: any ViewZoomControlling) {
         self.zoom = zoom
-        self.store = store
     }
 
     func start() {
@@ -63,7 +61,7 @@ final class PinchToZoom: PinchToZooming {
         guard phase == .ended || phase == .cancelled else { return pinchFactor }
 
         let settled = pinchStart * pinchFactor
-        store(abs(settled - 1) < ViewZoomSettings.pinchSnapToActualSize ? 1 : (settled * 100).rounded() / 100)
+        zoom.setZoom(abs(settled - 1) < ViewZoomSettings.pinchSnapToActualSize ? 1 : (settled * 100).rounded() / 100)
         // Undo the magnification once the panes have been laid out at the new size.
         let views = pinchViews
         let number = pinchNumber
