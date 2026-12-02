@@ -248,17 +248,17 @@ private func releaseHeadings(_ markdown: String) -> [String] {
 // clear-clause: help#4.2
 @Test("help#4.2: the page starts with the title, the running version and the newest release")
 func versionPageStart() {
-    let markdown = HelpUnit.versionHistoryMarkdown(currentVersion: "1.7 (12)")
-    let prefix = "# Version History\n\nYou're using Markdown Studio **1.7 (12)**.\n\n## 1.7 — November 2026"
+    let markdown = HelpUnit.versionHistoryMarkdown(currentVersion: "2.0 (9)")
+    let prefix = "# Version History\n\nYou're using Markdown Studio **2.0 (9)**.\n\n## 2.0 — December 2026"
     #expect(markdown.hasPrefix(prefix), "clause 4.2: expected prefix \(prefix.debugDescription), got \(markdown.prefix(prefix.count + 10).debugDescription)")
 }
 
 // clear-clause: help#4.2
-@Test("help#4.2: releases run 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, newest first, each as \"## <version> — <Month Year>\"")
+@Test("help#4.2: releases run 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, newest first, each as \"## <version> — <Month Year>\"")
 func versionPageOrder() {
-    let headings = releaseHeadings(HelpUnit.versionHistoryMarkdown(currentVersion: "1.7 (12)"))
+    let headings = releaseHeadings(HelpUnit.versionHistoryMarkdown(currentVersion: "2.0 (9)"))
     let versions = headings.map { $0.dropFirst(3).components(separatedBy: " — ").first ?? "" }
-    #expect(versions == ["1.7", "1.5", "1.4", "1.3", "1.2", "1.1", "1.0"], "clause 4.2: expected release order 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, got \(versions)")
+    #expect(versions == ["2.0", "1.7", "1.5", "1.4", "1.3", "1.2", "1.1", "1.0"], "clause 4.2: expected release order 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, got \(versions)")
     let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
     for heading in headings {
         let parts = heading.dropFirst(3).components(separatedBy: " — ")
