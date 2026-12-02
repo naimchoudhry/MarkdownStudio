@@ -229,7 +229,7 @@ enum GuideContent {
 
     While you edit, the page's scripts are off: nothing runs, and the page is just its HTML and CSS. To see the page as it runs, click **Run Scripts** at the right of the formatting toolbar. Editing on the page pauses while scripts run, since they may change it; you can still edit the HTML pane, and the page reloads when you pause typing. Click the button again to stop them and edit the page.
 
-While scripts run, clicking a link follows it as a browser would, with two safety rules: web and mail links open in your browser or mail app, and a link to another file opens that file in Markdown Studio (it's never run or opened in another app). Links of any other kind do nothing.
+    While scripts run, clicking a link follows it as a browser would, with two safety rules: web and mail links open in your browser or mail app, and a link to another file opens that file in Markdown Studio (it's never run or opened in another app). Links of any other kind do nothing.
 
     ## Stylesheets and images
 
