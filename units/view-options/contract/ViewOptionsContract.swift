@@ -41,6 +41,15 @@ nonisolated public enum ZoomCommand: String, CaseIterable, Sendable {
         case .actualSize: "0"
         }
     }
+
+    /// A second key that performs the command with ⌘, with no menu item of its own: "=" for Zoom In (the "+" key
+    /// without Shift, as the guide promises), nil for the others.
+    public var alternateKeyEquivalent: Character? {
+        switch self {
+        case .zoomIn: "="
+        case .zoomOut, .actualSize: nil
+        }
+    }
 }
 
 /// Reads and changes the stored zoom. Observable, so views showing `zoom` update when it changes.
@@ -55,6 +64,9 @@ public protocol ViewZoomControlling: AnyObject, Observable {
     func zoomOut()
     /// Back to 100%.
     func actualSize()
+    /// Stores `zoom` as given, clamped to `minimumZoom`…`maximumZoom` (not rounded or moved to a level). A value
+    /// that isn't a number leaves the zoom unchanged. Pinch to zoom stores the zoom it settles on through this.
+    func setZoom(_ zoom: Double)
     /// The zoom as a whole percentage, such as "125%".
     func percentageText() -> String
 }
@@ -129,7 +141,7 @@ public protocol AppAppearanceControlling: AnyObject, Observable {
 /// Implemented by `public enum ViewOptionsUnit` in `src/`.
 public protocol ViewOptionsEntryPoint {
     static func makeZoom(defaults: UserDefaults) -> any ViewZoomControlling
-    /// One for the app. `zoom` stores the settled zoom.
+    /// One for the app. The settled zoom is stored through `zoom.setZoom(_:)`.
     static func makePinchToZoom(zoom: any ViewZoomControlling) -> any PinchToZooming
     /// `apply` sets the whole app's appearance; the app passes one that sets `NSApp.appearance` (nil for
     /// System Default), which also sets the web views' `prefers-color-scheme`.

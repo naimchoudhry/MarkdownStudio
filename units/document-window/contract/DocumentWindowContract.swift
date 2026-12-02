@@ -1,5 +1,6 @@
 // clear-contract: document-window
 import AppKit
+import Combine
 import SwiftUI
 
 // MARK: - What the window shows
@@ -104,8 +105,11 @@ public protocol DocumentWindowEnvironment: AnyObject {
 }
 
 /// Which document window is in front, so menu commands act on it. `Entry` is the app's per-window bundle of
-/// controllers. An `ObservableObject` because menu commands refresh reliably for these.
-public protocol DocumentWindowRegistering<Entry>: ObservableObject {
+/// controllers. An `ObservableObject` because menu commands refresh reliably for these. Its `objectWillChange` is
+/// always the standard `ObservableObjectPublisher`, so a menu can observe `any DocumentWindowRegistering<Entry>`
+/// without a cast.
+public protocol DocumentWindowRegistering<Entry>: ObservableObject
+where ObjectWillChangePublisher == ObservableObjectPublisher {
     associatedtype Entry: AnyObject
 
     /// The front document's entry, updated when a document window becomes key or closes.
@@ -147,7 +151,8 @@ public protocol DocumentWindowEntryPoint {
     static func wordCount(_ text: String) -> Int
     /// Lines, as the header counts them: none for empty text, and a final newline doesn't start a line.
     static func lineCount(_ text: String) -> Int
-    /// The header's count: "N words" for Markdown, "N lines" for everything else.
+    /// The header's count: words for Markdown, lines for everything else, singular for exactly one ("1 word",
+    /// "1 line") and plural otherwise ("0 words", "2 lines").
     static func headerCountText(_ text: String, kind: WindowContentKind) -> String
 
     /// The Hide/Show source pane button.

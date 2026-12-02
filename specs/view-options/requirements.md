@@ -40,6 +40,19 @@ Applying the zoom to each pane is the panes' job (source-pane, rendered-pane); t
   - Must not: show decimals, or truncate instead of rounding.
   - Example: 1.0 → "100%"; 0.7 → "70%"; 1.125 → "113%"; 1.25 → "125%".
   - Decided: 2026-12-01. Adopted from release 1.7.
+- [1.5] WHEN `setZoom(_:)` is called, THE View_Zoom SHALL store the given zoom clamped to 70% to 300% (as the
+  zoom steps are clamped, 1.3), stored and reported exactly as given within those limits (no rounding, no snapping
+  to a level), and views showing the zoom SHALL update as for any other change; a value that isn't a number SHALL
+  leave the zoom unchanged.
+  - Must not: store a value below 70% or above 300%, round the value, or move it to the nearest level.
+  - Example: `setZoom(1.23)` → `zoom` 1.23, "ViewZoom" = 1.23, `percentageText()` "123%".
+  - Example: `setZoom(5)` → 3.0; `setZoom(0.5)` → 0.7; `setZoom(0)` → 0.7; `setZoom(-1)` → 0.7;
+    `setZoom(.infinity)` → 3.0.
+  - Example: `setZoom(0.7)` → 0.7; `setZoom(3.0)` → 3.0 (exactly at the limits).
+  - Example: zoom 1.5, `setZoom(.nan)` → still 1.5.
+  - Example: `setZoom(1.13)` then Zoom In → 1.25 (2.1 steps from the stored value).
+  - Decided: 2026-12-02. Pinch to zoom must store the zoom through the contract, not through a cast to the
+    unit's own class (delta REV-2).
 
 ### Requirement 2: Zoom commands
 
@@ -65,9 +78,18 @@ Applying the zoom to each pane is the panes' job (source-pane, rendered-pane); t
   - Decided: 2026-12-01. Adopted from release 1.7.
 - [2.5] THE View menu SHALL have Zoom In (⌘+), Zoom Out (⌘−) and Actual Size (⌘0), in that order, first among the
   app's View items (see document-window#5.6), always enabled; at a limit the command leaves the zoom where it is.
+  Zoom In SHALL also answer ⌘= (the same key without Shift, `ZoomCommand.alternateKeyEquivalent`), as the guide
+  promises, while the menu shows only ⌘+ beside it.
   - Must not: need a document window to be open.
+  - Must not: show a second Zoom In item for ⌘=, or give ⌘= to Zoom Out or Actual Size.
   - Example: at 300%, ⌘+ → still 300%, no error.
+  - Example: at 100%, ⌘= → 110%; ⌘+ → 110% as well.
+  - Example: at 300%, ⌘= → still 300%, no error.
+  - Example: `ZoomCommand.zoomIn.keyEquivalent` "+", `.alternateKeyEquivalent` "="; `.zoomOut` and `.actualSize`
+    have no alternate (nil).
   - Decided: 2026-12-01. Adopted from release 1.7.
+  - Decided: 2026-12-02. Zoom In answers both ⌘+ and ⌘=, since the guide's shortcut table promises "⌘+ (or ⌘=)"
+    (delta REV-2).
 - [2.6] THE document window's toolbar SHALL have a Zoom control group of two buttons, Zoom Out (smaller-A symbol
   `textformat.size.smaller`) then Zoom In (larger-A `textformat.size.larger`), each disabled at its limit (2.4),
   with the help tags "Zoom Out (⌘−) — currently <percentage>" and "Zoom In (⌘+) — currently <percentage>".
@@ -98,14 +120,20 @@ Applying the zoom to each pane is the panes' job (source-pane, rendered-pane); t
   - Example: during a pinch the stored "ViewZoom" stays at the start value.
   - Decided: 2026-12-01. Adopted from release 1.7.
 - [3.4] WHEN a pinch ends (phase ended or cancelled, after applying that event's magnification), THE Pinch_Zoom
-  SHALL store start × factor, set to exactly 100% when it's less than 0.04 away from 100%, otherwise rounded to a
-  whole percentage; then remove the magnification without animation once the panes are laid out at the new zoom.
+  SHALL store, through `setZoom(_:)` (1.5), start × factor, set to exactly 100% when it's less than 0.04 away from
+  100%, otherwise rounded to a whole percentage; then remove the magnification without animation once the panes are
+  laid out at the new zoom.
   - Must not: leave the panes magnified, or store a fractional percentage.
   - Example: start 1.0, factor 1.21 → 1.21.
   - Example: start 1.0, factor 0.97 → 1.0; factor 1.03 → 1.0; factor 1.05 → 1.05.
   - Example: start 1.0, factor 1.234 → 1.23.
   - Example: a cancelled pinch also stores its zoom.
+  - Example: a pinch made by `makePinchToZoom(zoom:)` with any `ViewZoomControlling` (the unit's own or another)
+    stores its settled zoom by calling that zoom's `setZoom(_:)` once, at the end: start 1.0, factor 1.21 →
+    `setZoom(1.21)`.
   - Decided: 2026-12-01. Adopted from release 1.7.
+  - Decided: 2026-12-02. The settled zoom is stored through `setZoom(_:)` (1.5) of the zoom the pinch was made
+    with, so any conforming zoom receives it (delta REV-2).
 - [3.5] THE Pinch_Zoom SHALL report `isPinching` true from a pinch's first event until shortly after it ends, once
   the panes have been laid out at the new zoom (no more than half a second), and false otherwise.
   - Must not: report false while the panes are still magnified (linked scrolling would take their scrolling for
