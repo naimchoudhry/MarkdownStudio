@@ -139,6 +139,22 @@ THE Document_Window.
   - Must not: write the source after images or stylesheets load again.
   - Example: Allow Access… reloading the images writes nothing.
 
+- [2.10] WHEN a page whose source has misnested tags (tags that overlap instead of nesting, such as
+  `<b><p>x</b>y</p>`, which the browser repairs by closing, reopening or duplicating an element) is edited, THE
+  HTML_Editor SHALL change only the source of the edited part (the text typed or deleted, or what a command
+  formatted), and SHALL keep every untouched part of the source byte for byte, as 2.2 does for well-formed pages,
+  even where 2.7 would otherwise write the whole document again.
+  - Must not: duplicate or lose text, tags or end tags anywhere outside the edited part; write the browser's
+    repaired form (`<b></b><p><b>x</b>y</p>`) of untouched parts into the source.
+  - Example: `"<!DOCTYPE html>\n<b><p>x</b>y</p>\n"`, typing "!" after "y" → `"<!DOCTYPE html>\n<b><p>x</b>y!</p>\n"`.
+  - Example: the same source, typing "!" after "x" → `"<!DOCTYPE html>\n<b><p>x!</b>y</p>\n"`; deleting "y" →
+    `"<!DOCTYPE html>\n<b><p>x</b></p>\n"`.
+  - Example: `"<p><b>a<i>b</b>c</i></p>"`, typing "!" after "c" → `"<p><b>a<i>b</b>c!</i></p>"`.
+  - Example: `"<b><p>x</b>y</p>\n<p>z</p>"`, typing "!" after "z" → `"<b><p>x</b>y</p>\n<p>z!</p>"`.
+  - Decided: 2026-12-02. Editing such a page duplicated text and lost end tags in the saved source (1.7 did the
+    same: typing after "y" wrote `"<!DOCTYPE html>\n<b><p>x</b><p><b>x</b>y!\n"`). An edit must never damage the
+    rest of the page (html-pages adopt open question 1, delta REV-2).
+
 ### Requirement 3: Run Scripts
 
 - [3.1] THE Formatting_Toolbar SHALL show, at its right edge for HTML documents, a "Run Scripts" toggle button (icon

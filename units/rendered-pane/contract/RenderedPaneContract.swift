@@ -185,18 +185,39 @@ nonisolated public enum EditorCommand: Equatable, Sendable {
     case collapseAllSections
 }
 
+/// The rendered editor a controller acts on. The rendered pane attaches its editor to the controller it was given
+/// (`EditorControlling.editor`) once the editor is made (rendered-editing#10.3).
+public protocol RenderedEditorCommanding: AnyObject {
+    /// Runs `command` in the page. Except for view-only commands, first gives the pane keyboard focus and puts back
+    /// the selection the user last had in it (rendered-editing#3.8). While the pane is read-only, or an HTML page's
+    /// scripts run, every command but the view-only ones is ignored without moving the focus (rendered-editing#5.13,
+    /// html-pages#3.2).
+    func run(_ command: EditorCommand)
+    /// Loads the page's local files again, without counting it as an edit (local-files#3.3, html-pages#2.9).
+    func reloadLocalFiles()
+    /// The window showing the pane, for the Open panel's sheet (local-files#2.6); nil while it isn't in one.
+    var window: NSWindow? { get }
+}
+
 /// Connects the formatting toolbar, the Format menu and the View ▸ Outline menu to one document window's rendered
 /// pane. `app/` resolves the front window's controller for menu commands. Observable: views and menus that read
-/// these properties update when they change.
+/// these properties update when they change. The rendered pane works with any conforming controller, through this
+/// protocol alone (rendered-editing#10.3).
 public protocol EditorControlling: AnyObject, Observable {
-    var formattingState: FormattingState { get }
+    /// The formatting at the selection. Set by the rendered pane from the page's state messages
+    /// (rendered-editing#3.1, #10.2); read by the toolbar and the menus.
+    var formattingState: FormattingState { get set }
     /// Shows the link popover in the toolbar (rendered-editing#3.7).
     var isEditingLink: Bool { get set }
     /// HTML documents only: the page's own scripts run (html-pages, Requirement 3). Starts false in every window.
     var runsScripts: Bool { get set }
-    /// The bar offering access to local files is showing (local-files, Requirement 3).
-    var isImageAccessNeeded: Bool { get }
-    /// Runs `command` in the rendered pane. Except for view-only commands, first gives the pane keyboard focus.
+    /// The bar offering access to local files is showing (local-files, Requirement 3). Set true by the rendered
+    /// pane when a local file is blocked; set false by Not Now and when access is given.
+    var isImageAccessNeeded: Bool { get set }
+    /// The rendered editor this controller acts on, attached by the rendered pane; nil until then. A conforming
+    /// controller holds it weakly and doesn't observe it (`@ObservationIgnored weak var`).
+    var editor: (any RenderedEditorCommanding)? { get set }
+    /// Runs `command` in the rendered pane: `editor?.run(command)`; nothing while no editor is attached.
     func perform(_ command: EditorCommand)
     /// Bulleted List: removes the list when the selection is in a bulleted list, else `.bullets(.disc)`
     /// (rendered-editing#5.5).
@@ -324,9 +345,26 @@ nonisolated public struct RenderedNavigation: Equatable, Sendable {
 nonisolated public enum RenderedNavigationDecision: Equatable, Sendable {
     case allow
     case cancel
-    /// Cancel the navigation and open this URL with the system (`NSWorkspace.open`): a web or mail address in the
-    /// default app, or a local file in its default app (web-content-safety#2.4, local-files#4.1).
-    case cancelAndOpen(URL)
+    /// Cancel the navigation and hand `destination` to the opener (web-content-safety#2.7, #2.8, local-files#4.3).
+    case cancelAndOpen(RenderedLinkDestination)
+}
+
+// MARK: - Opening addresses (web-content-safety#2.5, #2.7, #2.8)
+
+/// How an address the rendered pane hands on is to be opened.
+nonisolated public enum RenderedLinkDestination: Equatable, Sendable {
+    /// An `http`, `https` or `mailto` address, opened with the system (`NSWorkspace`, in its default app).
+    case system(URL)
+    /// A local file (a `file:` URL), opened as a document in Markdown Studio (`NSDocumentController`, as File ▸ Open
+    /// does); never handed to the system to run or to open in another app.
+    case document(URL)
+}
+
+/// Opens every address the rendered pane hands on: followed links (web-content-safety#2.7) and ⌘-clicked links
+/// (web-content-safety#2.5). Injected through the pane's configuration so the evidence can observe each hand-off
+/// (web-content-safety#2.8).
+public protocol RenderedLinkOpening: AnyObject {
+    func open(_ destination: RenderedLinkDestination)
 }
 
 // MARK: - Hosting
@@ -345,11 +383,14 @@ public struct RenderedEditorConfiguration {
     public var controller: (any EditorControlling)?
     public var find: (any FindCoordinating)?
     public var scroll: (any ScrollCoordinating)?
+    /// Opens every address the editor hands on (web-content-safety#2.8). nil: the default opener, which opens
+    /// `.system` addresses with `NSWorkspace` and `.document` files with `NSDocumentController`.
+    public var opener: (any RenderedLinkOpening)?
 
     public init(content: RenderedContent, isEditable: Bool, zoom: Double, documentURL: URL?,
                 resources: RenderedPageResources, localFiles: RenderedPaneLocalFiles?,
                 controller: (any EditorControlling)?, find: (any FindCoordinating)?,
-                scroll: (any ScrollCoordinating)?) {
+                scroll: (any ScrollCoordinating)?, opener: (any RenderedLinkOpening)? = nil) {
         self.content = content
         self.isEditable = isEditable
         self.zoom = zoom
@@ -359,6 +400,7 @@ public struct RenderedEditorConfiguration {
         self.controller = controller
         self.find = find
         self.scroll = scroll
+        self.opener = opener
     }
 }
 
@@ -393,10 +435,14 @@ public struct RenderedPaneConfiguration {
     /// Shown at the start of the formatting toolbar, followed by a separator (rendered-editing#3.3). The document
     /// window passes its Show Source Pane button while the source pane is hidden, else nil.
     public var leadingAccessory: AnyView?
+    /// Opens every address the pane hands on (web-content-safety#2.8). nil: the default opener, which opens
+    /// `.system` addresses with `NSWorkspace` and `.document` files with `NSDocumentController`.
+    public var opener: (any RenderedLinkOpening)?
 
     public init(kind: RenderedDocumentKind, documentURL: URL?, zoom: Double, controller: any EditorControlling,
                 find: (any FindCoordinating)?, scroll: (any ScrollCoordinating)?, localFiles: RenderedPaneLocalFiles,
-                resources: RenderedPageResources, leadingAccessory: AnyView?) {
+                resources: RenderedPageResources, leadingAccessory: AnyView?,
+                opener: (any RenderedLinkOpening)? = nil) {
         self.kind = kind
         self.documentURL = documentURL
         self.zoom = zoom
@@ -406,30 +452,33 @@ public struct RenderedPaneConfiguration {
         self.localFiles = localFiles
         self.resources = resources
         self.leadingAccessory = leadingAccessory
+        self.opener = opener
     }
 }
 
 /// The entry point the evidence and `app/` call: `public enum RenderedPaneUnit: RenderedPaneEntryPoint` in `src/`.
 public protocol RenderedPaneEntryPoint {
-    /// One per document window.
+    /// One per document window. The pane also works with any other conforming controller (rendered-editing#10.3).
     static func makeEditorController() -> any EditorControlling
     /// The whole rendered pane: formatting toolbar, local-file access bar (when needed) and the editor, stacked.
     /// Edits are written to `text`.
     static func makeRenderedPane(text: Binding<String>, configuration: RenderedPaneConfiguration) -> AnyView
-    /// A read-only rendered Markdown document, for Help and Version History (rendered-editing, Requirement 9).
+    /// A read-only rendered Markdown document, for Help and Version History (rendered-editing, Requirement 9). Links
+    /// go to the default opener (web-content-safety#2.8).
     static func makeReadOnlyView(markdown: String, zoom: Double, resources: RenderedPageResources) -> AnyView
     /// One rendered editor without its toolbar, for the evidence. Edits are passed to `onTextChange`.
     static func makeEditorHost(configuration: RenderedEditorConfiguration,
                                onTextChange: @escaping (String) -> Void) -> any RenderedEditorHosting
     /// Whether a page's JavaScript is enabled (web-content-safety#1.1, #1.2).
     static func allowsContentJavaScript(in content: RenderedContent) -> Bool
-    /// The decision for a navigation (web-content-safety, Requirement 2; local-files, Requirement 4).
+    /// The decision for a navigation (web-content-safety, Requirement 2; local-files, Requirement 4). A `localfile:`
+    /// link opens as `.document` with the file `localFiles.fileURL(for:)` gives (web-content-safety#2.7).
     /// `isLoadingPage`: an HTML page is being loaded from the document's text and this is its first main-frame
     /// navigation. `baseURL` is the page's base URL (`LocalFileServing.baseURL(forDocument:)`).
     static func navigationDecision(for navigation: RenderedNavigation, in content: RenderedContent,
                                    baseURL: String, isLoadingPage: Bool,
                                    localFiles: any LocalFileServing) -> RenderedNavigationDecision
     /// The URL to open for an `openLink` message body (a ⌘-clicked link), or nil when it isn't opened
-    /// (web-content-safety#2.5).
+    /// (web-content-safety#2.5). The pane hands it to the opener as `.system(url)` (web-content-safety#2.8).
     static func linkToOpen(fromMessage body: String) -> URL?
 }
