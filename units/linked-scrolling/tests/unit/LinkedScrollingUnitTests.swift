@@ -101,4 +101,41 @@ struct LinkedScrollingTests {
         #expect(items.map(\.title) == ["Toggle Linked Scrolling", "Align Rendered to HTML", "Align HTML to Rendered"])
         #expect(items.map(\.shortcutKey) == ["l", nil, nil])
     }
+
+    @Test func linkedSettingIsShared() async {
+        let a = make(), b = make()
+        let aSource = FakePane(40), aRendered = FakePane(3)
+        let bSource = FakePane(0), bRendered = FakePane(90)
+        b.anchor = .rendered
+        for (controller, source, rendered) in [(a, aSource, aRendered), (b, bSource, bRendered)] {
+            controller.register(rendered, as: .rendered)
+            clock.advance(2000)
+            controller.register(source, as: .source)
+        }
+        a.anchor = .source
+        a.setLinked(true)
+        #expect(b.isLinked)
+        await a.settle()
+        await b.settle()
+        #expect(aRendered.scrolledTo == [40])
+        #expect(bSource.scrolledTo == [90])
+        #expect(b.anchor == .rendered)
+        #expect(make().isLinked)
+        b.toggleLinked()
+        #expect(!a.isLinked)
+        #expect(!defaults.bool(forKey: LinkedScrollingDefaults.linkedKey))
+    }
+
+    @Test func closedControllerIsReleased() {
+        weak var closed: (any LinkedScrollingControlling)?
+        let open = make()
+        do {
+            let controller = make()
+            controller.setLinked(true)
+            closed = controller
+        }
+        #expect(closed == nil)
+        open.setLinked(false)
+        #expect(make().isLinked == false)
+    }
 }

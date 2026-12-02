@@ -1,4 +1,4 @@
-// clear-implements: linked-scrolling#1.4, linked-scrolling#1.1, linked-scrolling#2.3
+// clear-implements: linked-scrolling#1.4, linked-scrolling#1.1, linked-scrolling#2.4, linked-scrolling#2.5
 import SwiftUI
 import LinkedScrollingContract
 
