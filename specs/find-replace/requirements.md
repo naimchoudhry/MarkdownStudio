@@ -238,7 +238,7 @@ rendered pages' by `findSearch` (subject Rendered_Page). Ranges in `TextMatching
   - Example: `^b` in "a\nb" → 1 match {2, 1}. `a$` in "a\nb" → 1 match {0, 1}. `a.b` in "a\nb" → "No matches".
   - Example: source pane, `^#{3} ` in "# A\n### B\n### C" → 2 matches, {4, 4} and {10, 4}; ` +$` replaced with "" by Replace All in "a  \nb \n" → "a\nb\n", "Replaced 2 matches".
   - Example: rendered pane, two paragraphs "a" and "b" → `^b` 1 match, `a$` 1 match, `^a$` 1 match.
-  - Example: Text_Matcher, `b\n^` in "ab\n" → "No matches"; `^` in "a\n" → 1 match {0, 0} (the end of a text that
+  - Example: Text_Matcher, `b\n^` in "ab\n" → "No matches"; `^.*` in "a\n" → 1 match {0, 1} (the end of a text that
     ends with a line break isn't the start of another line, as ICU decides).
   - Decided: 2026-12-02. `^` and `$` are line anchors in both panes, as the guide promises (`^#{3} `, `\s+$`); they used to match only at the ends of the whole text (delta REV-2).
 - [9.14] WHILE Regular Expression is on, WHEN `replacementText(forMatchAt:in:search:replacement:)` is given a range inside which the pattern finds no match (seeing the text around the range for lookarounds and anchors, as when the matches were found), THE Text_Matcher SHALL return the Replace field's text exactly as typed, with no `$` or `\` expanded.
