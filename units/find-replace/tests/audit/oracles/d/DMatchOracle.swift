@@ -69,10 +69,10 @@ enum DMatchOracle {
         return out
     }
 
-    /// Regular-expression matching as 9.5 describes it: ICU syntax, no multi-line option, empty matches dropped.
+    /// Regular-expression matching as 9.13 describes it: ICU syntax, line anchors (multi-line option), empty matches dropped.
     /// Used for the cases where the mode is `.contains`, or where a lookaround reading is unambiguous.
     static func regex(_ search: FindSearch, in text: String) -> [NSRange]? {
-        var options: NSRegularExpression.Options = []
+        var options: NSRegularExpression.Options = [.anchorsMatchLines]
         if !search.matchCase { options.insert(.caseInsensitive) }
         var pattern = search.query
         let word = "[\\p{L}\\p{N}_]"
@@ -161,7 +161,7 @@ enum DMatchOracle {
 
     /// The capture groups of the match at `range` for an ICU pattern (index 0 is the whole match).
     static func groups(of search: FindSearch, at range: NSRange, in text: String) -> [String?]? {
-        var options: NSRegularExpression.Options = []
+        var options: NSRegularExpression.Options = [.anchorsMatchLines]
         if !search.matchCase { options.insert(.caseInsensitive) }
         guard let re = try? NSRegularExpression(pattern: search.query, options: options) else { return nil }
         let ns = text as NSString
@@ -172,5 +172,19 @@ enum DMatchOracle {
             }
         }
         return nil
+    }
+
+    /// 9.14: the capture groups of the first match found inside `range`, the pattern seeing the text around it
+    /// (transparent bounds, anchors not tied to the range), or nil when there is none.
+    static func groupsOfFirstMatch(of search: FindSearch, inside range: NSRange, in text: String) -> [String?]? {
+        var options: NSRegularExpression.Options = [.anchorsMatchLines]
+        if !search.matchCase { options.insert(.caseInsensitive) }
+        guard let re = try? NSRegularExpression(pattern: search.query, options: options) else { return nil }
+        let ns = text as NSString
+        guard let m = re.firstMatch(in: text, options: [.withTransparentBounds, .withoutAnchoringBounds], range: range) else { return nil }
+        return (0..<m.numberOfRanges).map { k in
+            let r = m.range(at: k)
+            return r.location == NSNotFound ? nil : ns.substring(with: r)
+        }
     }
 }

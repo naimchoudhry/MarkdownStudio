@@ -217,6 +217,11 @@ struct B2CodeBlockColouringTests {
     }
 
     // clear-clause: syntax-colouring#4.4
+    @Test("syntax-colouring#4.4: a page edited while its window is hidden keeps the old colours until the window draws its next frame", .disabled("BACKLOG: needs a key, visible window (hide the window, edit, check the stale colours, show it and check the recolouring on the first frame drawn)"))
+    func hiddenWindowRecolouredOnDraw() async throws {
+    }
+
+    // clear-clause: syntax-colouring#4.4
     @Test("syntax-colouring#4.4: after random edits every character carries the colour the tokenizer gives it (generated)", .disabled("BACKLOG: needs a key, visible window (the page recolours after an edit on requestAnimationFrame, which never fires in an occluded window)"))
     func colourOnRightCharacters() async throws {
         let seed = b2Seed()
