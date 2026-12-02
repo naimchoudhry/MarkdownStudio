@@ -42,3 +42,27 @@ func makeTemporaryDirectory() throws -> URL {
 }
 
 func fileURL(_ path: String) -> URL { URL(fileURLWithPath: path) }
+
+/// The outcome of `decodeFile`: the text as scalars, the byte order mark flag, or the failure.
+enum DecodedFile: Equatable, CustomStringConvertible {
+    case file(scalars: [UInt32], hasByteOrderMark: Bool)
+    case failure(DocumentReadFailure)
+
+    var description: String {
+        switch self {
+        case .file(let scalars, let mark): "file(\(scalars.count) scalars \(scalars.prefix(12).map { String($0, radix: 16) }), mark \(mark))"
+        case .failure(let failure): "\(failure)"
+        }
+    }
+}
+
+func decodeFile(_ data: Data?) -> DecodedFile {
+    do {
+        let result = try Unit.decodeFile(data)
+        return .file(scalars: scalarValues(result.text), hasByteOrderMark: result.hasByteOrderMark)
+    } catch {
+        return .failure(error)
+    }
+}
+
+func decodeFile(_ bytes: [UInt8]) -> DecodedFile { decodeFile(Data(bytes)) }

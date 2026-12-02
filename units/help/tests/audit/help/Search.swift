@@ -79,6 +79,65 @@ func searchKeepsOrder() {
     #expect(ids(result) == [["a1", "a2", "a3"], ["b1"], ["d1"]], "clause 3.2: expected order kept and empty chapter C left out, got \(ids(result))")
 }
 
+/// The tab and every Unicode space separator (general category Zs), written out from the clause.
+private let trimmable: [Character] = [
+    "\t", " ", "\u{00A0}", "\u{1680}", "\u{2000}", "\u{2001}", "\u{2002}", "\u{2003}", "\u{2004}", "\u{2005}", "\u{2006}",
+    "\u{2007}", "\u{2008}", "\u{2009}", "\u{200A}", "\u{202F}", "\u{205F}", "\u{3000}",
+]
+
+/// The clause's trimming: the characters above removed at either end only.
+private func trimmedOracle(_ query: String) -> String {
+    var scalars = Array(query.unicodeScalars)
+    let set = Set(trimmable.flatMap(\.unicodeScalars))
+    while let last = scalars.last, set.contains(last) { scalars.removeLast() }
+    while let first = scalars.first, set.contains(first) { scalars.removeFirst() }
+    var view = String.UnicodeScalarView()
+    view.append(contentsOf: scalars)
+    return String(view)
+}
+
+// clear-clause: help#3.2
+@Test("help#3.2: \"\\u{00A0}pipes\\u{3000}\" lists A [s2]; \"\\u{2003}\\t\" lists both chapters, all sections; \"use  brackets\" (two spaces) lists nothing")
+func searchUnicodeSpaceExamples() {
+    let chapters = sample()
+    let pipes = HelpUnit.filterGuide(chapters, query: "\u{00A0}pipes\u{3000}")
+    #expect(ids(pipes) == [["s2"]] && pipes.map(\.id) == ["A"], "clause 3.2: \"\\u{00A0}pipes\\u{3000}\" expected A [s2], got \(ids(pipes)) in \(pipes.map(\.id))")
+    let blank = HelpUnit.filterGuide(chapters, query: "\u{2003}\t")
+    #expect(blank == chapters, "clause 3.2: \"\\u{2003}\\t\" is blank and expected every chapter and section, got \(ids(blank))")
+    let inner = HelpUnit.filterGuide(chapters, query: "use  brackets")
+    #expect(inner.isEmpty, "clause 3.2: \"use  brackets\" (two spaces) must not match \"Use brackets\"; expected [], got \(ids(inner))")
+}
+
+// clear-clause: help#3.2
+@Test("help#3.2: every Unicode space separator and the tab is trimmed at either end, alone or together")
+func searchEveryTrimmableCharacter() {
+    let chapters = sample()
+    for character in trimmable {
+        let text = String(character)
+        let around = HelpUnit.filterGuide(chapters, query: text + "pipes" + text)
+        #expect(ids(around) == [["s2"]], "clause 3.2: U+\(String(character.unicodeScalars.first!.value, radix: 16, uppercase: true)) around \"pipes\" expected A [s2], got \(ids(around))")
+        let blank = HelpUnit.filterGuide(chapters, query: text + text)
+        #expect(blank == chapters, "clause 3.2: U+\(String(character.unicodeScalars.first!.value, radix: 16, uppercase: true)) only expected every chapter and section, got \(ids(blank))")
+    }
+    let mixed = HelpUnit.filterGuide(chapters, query: "\u{3000}\t\u{00A0} LINKS \u{2003}\u{202F}\t")
+    #expect(ids(mixed) == [["s1"], ["s3"]], "clause 3.2: mixed spaces around \"LINKS\" expected A [s1], B [s3], got \(ids(mixed))")
+}
+
+// clear-clause: help#3.2
+@Test("help#3.2: must not remove white space from inside the search text, and a character that is not a space separator is not trimmed")
+func searchKeepsInnerWhiteSpace() {
+    let chapters = [GuideChapter(id: "A", title: "A", sections: [
+        section("one", "One", "use brackets"), section("two", "Two", "use  brackets"), section("three", "Three", "use\u{00A0}brackets"), section("four", "Four", "usebrackets"),
+    ])]
+    func found(_ query: String) -> [String] { HelpUnit.filterGuide(chapters, query: query).flatMap(\.sections).map(\.id) }
+    #expect(found("use brackets") == ["one"], "clause 3.2: \"use brackets\" expected [one], got \(found("use brackets"))")
+    #expect(found(" use  brackets ") == ["two"], "clause 3.2: inner double space expected [two], got \(found(" use  brackets "))")
+    #expect(found("use\u{00A0}brackets") == ["three"], "clause 3.2: inner no-break space expected [three], got \(found("use\u{00A0}brackets"))")
+    #expect(found("usebrackets") == ["four"], "clause 3.2: no space expected [four], got \(found("usebrackets"))")
+    // U+200B (zero width space) is not a space separator, so it stays and matches nothing here.
+    #expect(found("\u{200B}use brackets").isEmpty, "clause 3.2: U+200B is not trimmed; expected [], got \(found("\u{200B}use brackets"))")
+}
+
 // clear-clause: help#3.2
 @Test("help#3.2: filtering agrees with a simple oracle on generated guides and queries (property)")
 func searchProperty() {
@@ -96,8 +155,13 @@ func searchProperty() {
                 return section("s\(counter)", text(&rng), text(&rng))
             })
         }
-        let query = [" ", "\t", ""].randomElement(using: &rng)! + (Bool.random(using: &rng) ? "" : words.randomElement(using: &rng)!) + [" ", "\t", ""].randomElement(using: &rng)!
-        let trimmed = query.trimmingCharacters(in: CharacterSet(charactersIn: " \t"))
+        let edge = { (rng: inout SeededGenerator) -> String in
+            (0..<Int.random(in: 0...2, using: &rng)).map { _ in String(trimmable.randomElement(using: &rng)!) }.joined()
+        }
+        // Trimmable characters at both ends (sometimes none), the words between, sometimes with extra inner spaces.
+        let inner = Bool.random(using: &rng) ? "" : words.randomElement(using: &rng)! + (Bool.random(using: &rng) ? "" : String(trimmable.randomElement(using: &rng)!) + words.randomElement(using: &rng)!)
+        let query = edge(&rng) + inner + edge(&rng)
+        let trimmed = trimmedOracle(query)
         let expected: [GuideChapter] = trimmed.isEmpty ? chapters : chapters.compactMap { chapter in
             let kept = chapter.sections.filter { $0.title.lowercased().contains(trimmed.lowercased()) || $0.markdown.lowercased().contains(trimmed.lowercased()) }
             return kept.isEmpty ? nil : GuideChapter(id: chapter.id, title: chapter.title, sections: kept)

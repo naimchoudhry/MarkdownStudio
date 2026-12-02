@@ -36,7 +36,9 @@ struct B2SelState: Decodable, Equatable, CustomStringConvertible {
     var collapsed: Bool
     var hidden: Bool           // an end of the selection lies in a hidden block
     var atEndOf: String?       // collapsed at the very end of this heading's text (label), else nil
-    var description: String { present ? "selection(collapsed: \(collapsed), hidden: \(hidden), atEndOf: \(atEndOf ?? "nil"))" : "no selection" }
+    var block: String?         // label of the top-level block the selection's anchor is in
+    var offset: Int?           // the anchor's text offset within that block
+    var description: String { present ? "selection(collapsed: \(collapsed), hidden: \(hidden), atEndOf: \(atEndOf ?? "nil"), at: \(block ?? "nil"):\(offset.map(String.init) ?? "nil"))" : "no selection" }
 }
 
 extension B2EditorPage {
@@ -44,7 +46,7 @@ extension B2EditorPage {
         let json = try await string("""
             const ed = document.getElementById('editor'), s = getSelection();
             if (!s.rangeCount || !s.anchorNode || !s.focusNode || !ed.contains(s.anchorNode) || !ed.contains(s.focusNode))
-              return JSON.stringify({ present: false, collapsed: false, hidden: false, atEndOf: null });
+              return JSON.stringify({ present: false, collapsed: false, hidden: false, atEndOf: null, block: null, offset: null });
             const block = n => { while (n && n.parentNode !== ed) n = n.parentNode; return n; };
             const a = block(s.anchorNode), f = block(s.focusNode);
             const hidden = [a, f].some(b => !b || b.classList.contains('md-hidden') || !!(b.closest && b.closest('.md-hidden')));
@@ -53,7 +55,13 @@ extension B2EditorPage {
               const pre = document.createRange(); pre.selectNodeContents(a); pre.setEnd(s.anchorNode, s.anchorOffset);
               if (pre.toString().length === a.textContent.length) atEndOf = __b2.label(a);
             }
-            return JSON.stringify({ present: true, collapsed: s.isCollapsed, hidden, atEndOf });
+            let blockLabel = null, offset = null;
+            if (a && a.parentNode === ed) {
+              blockLabel = __b2.label(a);
+              const p = document.createRange(); p.selectNodeContents(a); p.setEnd(s.anchorNode, s.anchorOffset);
+              offset = p.toString().length;
+            }
+            return JSON.stringify({ present: true, collapsed: s.isCollapsed, hidden, atEndOf, block: blockLabel, offset });
             """)
         return try JSONDecoder().decode(B2SelState.self, from: Data(json.utf8))
     }

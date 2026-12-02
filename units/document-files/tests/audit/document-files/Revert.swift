@@ -352,3 +352,78 @@ func revertMenuLayout() {
     // each item's enabled state can only be checked in the running app. Scenario: an untitled document changed since
     // it opened shows Revert with Revert to Last Opened enabled and the other two disabled.
 }
+
+// MARK: - 5.5 Revert to Last Opened when the tab has no window
+
+/// A host whose tab has no window. What it does when asked is the host's own business (the app shows an
+/// application-modal alert); through the contract the model sees only `confirmRevertToLastOpened()`'s answer.
+private final class WindowlessRevertHost: DocumentRevertHost {
+    var text: String
+    var answer: Bool
+    private(set) var confirmCount = 0
+    private(set) var replaceCount = 0
+    private(set) var textAtConfirm: String?
+    private(set) var undoStack: [String] = []
+    var hasFile = false
+    var hasUnsavedChanges = true
+    var hasWindow: Bool { false }
+
+    init(text: String, answer: Bool) {
+        self.text = text
+        self.answer = answer
+    }
+
+    func currentText() -> String { text }
+    func replaceText(with newText: String) {
+        undoStack.append(text)
+        text = newText
+        replaceCount += 1
+    }
+    func confirmRevertToLastOpened() async -> Bool {
+        confirmCount += 1
+        textAtConfirm = text
+        await Task.yield()
+        return answer
+    }
+    func revertToSaved() {}
+    func browseVersions() {}
+}
+
+// clear-clause: document-files#5.5, document-files#5.3
+@Test("document-files#5.5: opened \"a\", current \"abc\", no window, Revert chosen: asked once, text \"a\", outcome reverted, undoable")
+func windowlessRevertConfirmed() async {
+    let host = WindowlessRevertHost(text: "abc", answer: true)
+    let model = Unit.makeRevertModel(host: host)
+    model.documentDidOpen(with: "a")
+    let outcome = await model.revertToLastOpened()
+    #expect(outcome == .reverted, "clause 5.5: expected reverted, got \(outcome)")
+    #expect(host.text == "a", "clause 5.5: expected text a, got \(host.text)")
+    #expect(host.confirmCount == 1, "clause 5.5: expected one confirmation, got \(host.confirmCount)")
+    #expect(host.textAtConfirm == "abc", "clause 5.5: must not revert before asking, text at the question was \(String(describing: host.textAtConfirm))")
+    #expect(host.replaceCount == 1, "clause 5.5: expected one change, got \(host.replaceCount)")
+}
+
+// clear-clause: document-files#5.5, document-files#5.3
+@Test("document-files#5.5: opened \"a\", current \"abc\", no window, Cancel chosen: text \"abc\", outcome cancelled (not treated as Cancel without asking)")
+func windowlessRevertCancelled() async {
+    let host = WindowlessRevertHost(text: "abc", answer: false)
+    let model = Unit.makeRevertModel(host: host)
+    model.documentDidOpen(with: "a")
+    let outcome = await model.revertToLastOpened()
+    #expect(outcome == .cancelled, "clause 5.5: expected cancelled, got \(outcome)")
+    #expect(host.text == "abc", "clause 5.5: expected text abc, got \(host.text)")
+    #expect(host.confirmCount == 1, "clause 5.5: the question must still be asked with no window, got \(host.confirmCount) confirmations")
+    #expect(host.replaceCount == 0, "clause 5.5: a cancelled revert must not change the text, got \(host.replaceCount) changes")
+}
+
+// clear-clause: document-files#5.5
+@Test("document-files#5.5: the confirmation shown with no window is an application-modal alert with the message, text and buttons of 5.3", .disabled("BACKLOG: needs a UI scenario test"))
+func windowlessConfirmationIsAppModalAlert() {
+    // Tier 2 BACKLOG, reason: whether the host shows an application-modal alert (not a sheet) when the tab has no
+    // window is behaviour of `app/DocumentRevertHostAdapter`, which the contract names only in a doc comment on
+    // `DocumentRevertHost.confirmRevertToLastOpened()`. A test can't see which kind of dialog was run, and the
+    // model-level end states (Revert and Cancel with no window) are checked above. Scenario: open a document,
+    // type, close its window while the tab's document lives on (or a host with no window), choose Revert to Last
+    // Opened: an NSAlert runs modally with message "Revert to the version you opened?", the text of 5.3 and
+    // buttons Revert and Cancel; Revert gives "a", Cancel keeps "abc".
+}
