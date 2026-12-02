@@ -46,10 +46,20 @@ extension GuideContent {
         section(id: selection) ?? chapters[0].sections[0]
     }
 
+    /// The tab and the Unicode space separators (Zs, all at or below U+3000). Foundation's `.whitespaces` also
+    /// holds U+200B (zero width space), which isn't one (help#3.2).
+    private static let queryEdgeSpace: CharacterSet = {
+        var set = CharacterSet(charactersIn: "\t")
+        for scalar in (0...0x3000).lazy.compactMap(Unicode.Scalar.init) where scalar.properties.generalCategory == .spaceSeparator {
+            set.insert(scalar)
+        }
+        return set
+    }()
+
     /// The sidebar's search: chapters keep only the sections whose title or text contains `query`.
     static func filtered(_ chapters: [GuideChapter], query rawQuery: String) -> [GuideChapter] {
-        // `.whitespaces` is the tab and every Unicode space separator; white space inside the query is kept.
-        let query = rawQuery.trimmingCharacters(in: .whitespaces)
+        // The tab and every Unicode space separator (Zs) only; white space inside the query is kept.
+        let query = rawQuery.trimmingCharacters(in: queryEdgeSpace)
         guard !query.isEmpty else { return chapters }
         return chapters.compactMap { chapter in
             let sections = chapter.sections.filter {
