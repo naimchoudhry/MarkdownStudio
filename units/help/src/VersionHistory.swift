@@ -27,6 +27,39 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 2.0 — December 2026
+
+    Markdown Studio has been rebuilt from the ground up. Every feature is now written down as a set of precise rules, and checked by more than 1,400 automatic tests written separately from the app's code. Along the way, many small faults were found and fixed.
+
+    **Safer links and pages**
+
+    - Clicking a link in Help, Version History or an HTML page with its scripts running opens only web and mail links in your browser or mail app. A link to another file opens it in Markdown Studio, never running it or opening it in another app. Other kinds of links do nothing.
+    - Links that would run a script (`javascript:`) never run, in any pane, and disguised ones are caught too.
+    - A plain click on a link inside raw HTML in a Markdown document no longer opens it.
+    - A folder you've allowed for images no longer gives access through a shortcut (symbolic link) inside it that points somewhere else.
+    - Smart quotes, smart dashes and text replacement are off in the rendered pane, so nothing you type there is changed when it's saved.
+
+    **Editing**
+
+    - Editing an HTML page whose tags overlap (such as `<b><p>x</b>y</p>`) no longer duplicates text or loses end tags in the saved file.
+    - Files that start with a byte order mark keep it when saved.
+    - In regular-expression find, `^` and `$` match at the start and end of every line, as the guide says, in both panes.
+    - Code Block → Body no longer turns the code into inline code, Return inside a code block no longer splits it, and Inline Code toggles off again.
+    - ⇧Tab outdents nested lists written in Markdown, and pasting plain text inside a line works.
+    - Editing an HTML page no longer rewrites `&quot;` in text you didn't touch.
+    - Pasted rich text arrives as plain characters, and read-only panes ignore formatting commands.
+    - Choosing an outline level that hides the insertion point moves it to the end of the nearest visible title, instead of losing it.
+
+    **Windows and panes**
+
+    - Link Scrolling is one setting for all windows: switching it in one window switches it everywhere.
+    - ⌘= zooms in, as well as ⌘+.
+    - The header says "1 word" and "1 line" (not "1 words").
+    - Scrolling linked panes to the top of a document shows the very top, and the first linked scroll is no longer dropped.
+    - A window is placed only once, and moving the divider is no longer undone.
+    - The find bar's count resets when it closes, and an invalid pattern keeps its error while you edit it.
+    - `0xFF_u8` and similar numbers are coloured as one number.
+
     ## 1.7 — November 2026
 
     - **Edit HTML pages side by side:** `.html` files open with their source on the left and the page itself on the right, as a browser shows it. Edit either side: edits on the page change only the part of the source you edited, so the file's indentation, comments and everything else stay as you wrote them.

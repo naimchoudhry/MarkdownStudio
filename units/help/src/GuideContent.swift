@@ -115,7 +115,8 @@ enum GuideContent {
     - Click anywhere and type, just like in a word processor.
     - Use the **formatting toolbar** above it, or the **Format** menu, to apply styles.
     - Click a checklist box to tick it off.
-    - ⌘-click a link to open it in your browser.
+    - ⌘-click a link to open it in your browser. Only web and mail links open this way; links that would run a script never do.
+    - Smart quotes, smart dashes and text replacement are off here too, so what you type is saved exactly as you typed it.
     - Press **Tab** in a list item to indent it (making a nested list), and **⇧Tab** to outdent it.
     - Press **Return** inside a code block to start a new line in the code block.
 
@@ -138,7 +139,7 @@ enum GuideContent {
 
     ## Zooming
 
-    Make the text in both panes larger or smaller with the zoom buttons (small and large **A**) in the window toolbar, or with **View ▸ Zoom In** (⌘+), **Zoom Out** (⌘−) and **Actual Size** (⌘0). You can also pinch on the trackpad to zoom smoothly; it snaps to 100% when you're close. The zoom runs from 70% to 300%, applies to every document and this guide, and is remembered the next time you open the app. Point at a zoom button to see the current zoom.
+    Make the text in both panes larger or smaller with the zoom buttons (small and large **A**) in the window toolbar, or with **View ▸ Zoom In** (⌘+ or ⌘=), **Zoom Out** (⌘−) and **Actual Size** (⌘0). You can also pinch on the trackpad to zoom smoothly; it snaps to 100% when you're close. The zoom runs from 70% to 300%, applies to every document and this guide, and is remembered the next time you open the app. Point at a zoom button to see the current zoom.
 
     ## File path in the title
 
@@ -227,6 +228,8 @@ enum GuideContent {
     ## Scripts
 
     While you edit, the page's scripts are off: nothing runs, and the page is just its HTML and CSS. To see the page as it runs, click **Run Scripts** at the right of the formatting toolbar. Editing on the page pauses while scripts run, since they may change it; you can still edit the HTML pane, and the page reloads when you pause typing. Click the button again to stop them and edit the page.
+
+While scripts run, clicking a link follows it as a browser would, with two safety rules: web and mail links open in your browser or mail app, and a link to another file opens that file in Markdown Studio (it's never run or opened in another app). Links of any other kind do nothing.
 
     ## Stylesheets and images
 
@@ -399,7 +402,7 @@ enum GuideContent {
     | `a+` | one or more a's |
     | `a*` | zero or more a's |
     | `a?` | an optional a |
-    | `^` / `$` | the start / end of a line (Markdown pane) |
+    | `^` / `$` | the start / end of a line (in the rendered pane, each paragraph, heading or list item is a line) |
     | `(…)` | a group you can reuse in the replacement |
     | `a\|b` | a or b |
 
@@ -425,7 +428,7 @@ enum GuideContent {
     | Highlighted | Linked | Scrolling either pane scrolls the other to the same place in the document. |
     | Not highlighted | Independent | Each pane scrolls on its own. |
 
-    Click the button (or press ⌥⌘L) to switch between the two modes. Your choice is remembered for all documents.
+    Click the button (or press ⌥⌘L) to switch between the two modes. It's one setting for every window: switching it in one window switches it in all of them, and it's remembered the next time you open the app. Each window keeps its own choice of which pane to align to.
 
     ## Choosing which pane to align to
 
