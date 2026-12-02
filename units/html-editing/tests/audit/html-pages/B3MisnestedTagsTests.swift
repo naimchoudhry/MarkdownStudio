@@ -35,6 +35,13 @@ private enum B3Mis {
         """, ["word": word])
     }
 
+    /// `source` with `word` (as text between tags, never as a tag name) followed by `insert`.
+    static func typed(_ insert: String, after word: String, in source: String) -> String? {
+        guard let r = source.range(of: ">" + word + "(?=<|\\n|$)", options: .regularExpression)
+                ?? source.range(of: "^" + word + "(?=<|\\n|$)", options: .regularExpression) else { return nil }
+        return source.replacingCharacters(in: r, with: String(source[r]) + insert)
+    }
+
     static func count(_ needle: String, in text: String) -> Int {
         text.components(separatedBy: needle).count - 1
     }
@@ -126,7 +133,7 @@ struct B3MisnestedTagsTests {
                 }
                 #expect(!result.contains("<b></b>") && !result.contains("<i></i>"),
                         "clause 2.10: expected no repaired empty element after editing \(word) in \(source.debugDescription), got \(b3Show(result))")
-                let expected = source.replacingOccurrences(of: word, with: word + "!")
+                let expected = B3Mis.typed("!", after: word, in: source) ?? source
                 #expect(result == expected, "clause 2.10: expected \(b3Show(expected)), got \(b3Show(result))")
             }
         }
@@ -234,7 +241,7 @@ struct B3MisnestedTagsProperties {
             let range = source.range(of: word)!
             let before = String(source[..<range.lowerBound]), after = String(source[range.upperBound...])
             let ok = result == expected && result.hasPrefix(before) && result.hasSuffix(after)
-                && B3Mis.count(word, in: result) == (deleting ? 0 : 1) && B3Mis.count("!", in: result) == (deleting ? 0 : 1)
+                && B3Mis.count(word, in: result) == (deleting ? 0 : 1) && B3Mis.count("!", in: result) == B3Mis.count("!", in: source) + (deleting ? 0 : 1)
             if !ok {
                 failures += 1
                 if failures <= 3 {
