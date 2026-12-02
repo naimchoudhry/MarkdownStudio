@@ -116,10 +116,12 @@ sections, ids), not its wording. Markdown is shown read-only by a renderer the a
 - [4.2] THE Version History page SHALL be "# Version History", a blank line, "You're using Markdown Studio
   **<version>**.", a blank line, then each release as a "## <version> — <Month Year>" section, newest first.
   - Must not: list releases oldest first.
-  - Example: `versionHistoryMarkdown(currentVersion: "1.7 (12)")` starts with "# Version History\n\nYou're using
-    Markdown Studio **1.7 (12)**.\n\n## 1.7 — November 2026".
-  - Example: the release headings run 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0.
+  - Example: `versionHistoryMarkdown(currentVersion: "2.0 (9)")` starts with "# Version History\n\nYou're using
+    Markdown Studio **2.0 (9)**.\n\n## 2.0 — December 2026".
+  - Example: the release headings run 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0.
   - Decided: 2026-12-01. Adopted from release 1.7.
+  - Decided: 2026-12-02. Release 2.0 (December 2026) is the newest section; a section may open with a paragraph
+    before its list (delta REV-2).
 - [4.3] THE running version SHALL read "<CFBundleShortVersionString> (<CFBundleVersion>)" from the app's bundle,
   with "?" for either that's missing.
   - Must not: show an empty version when a key is missing.
