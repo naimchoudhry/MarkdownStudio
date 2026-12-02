@@ -115,7 +115,7 @@ source folder is deleted and `CLAUDE.md` points at `units/help/src/` (delta PROC
 - The first skeleton commit tracked 156 MB of `units/.build`. On 2026-12-02 the history of every `clear-rewrite*`
   branch was rewritten without it, with your approval. The same rewrite relabelled one builder commit whose trailer
   wrongly said auditor, and split the 2.0 docs commit into a builder part and a README part, so `check-pr` passes
-  all five checks. The old refs are kept under `refs/backup/pre-rewrite/` until you say they can go.
+  all five checks. The old refs were then deleted and the repository garbage-collected (87 → 44 MB; the rest is README media from `develop`).
 
 ## What's left before merging
 
