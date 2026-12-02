@@ -117,9 +117,9 @@ source folder is deleted and `CLAUDE.md` points at `units/help/src/` (delta PROC
   wrongly said auditor, and split the 2.0 docs commit into a builder part and a README part, so `check-pr` passes
   all five checks. The old refs were then deleted and the repository garbage-collected (87 → 44 MB; the rest is README media from `develop`).
 
-## What's left before merging
+## What's left
 
 1. New README screenshots of 2.0 (light and dark, demo documents only), taken with the release build per
    `CLAUDE.md`. The visual check itself is done.
-2. Merge `clear-rewrite` into `develop` (only with your approval), then a release build per `CLAUDE.md` if you want
-   one.
+2. ~~Merge `clear-rewrite` into `develop`~~: merged on your approval on 2026-12-02. A release build per `CLAUDE.md`
+   (push, `main`, tag, install) is next if you want one.
