@@ -1,11 +1,11 @@
 // clear-implements: rendered-editing#3.2, rendered-editing#3.3, rendered-editing#3.4, rendered-editing#3.5, rendered-editing#3.6, rendered-editing#3.7
-// clear-implements: outline-folding#2.1, outline-folding#2.6, html-pages#3.1, html-pages#3.2, html-pages#5.1
+// clear-implements: rendered-editing#10.3, outline-folding#2.1, outline-folding#2.6, html-pages#3.1, html-pages#3.2, html-pages#5.1
 import SwiftUI
 import RenderedPaneContract
 
 /// Formatting controls shown above the rendered view.
 struct FormattingToolbar: View {
-    @Bindable var controller: EditorController
+    let controller: any EditorControlling
     /// Shown first, followed by a separator: the Show Source Pane button while the source pane is hidden.
     let leadingAccessory: AnyView?
     /// HTML pages get the formatting that maps onto plain HTML tags, and a switch to run the page's scripts.
@@ -13,6 +13,14 @@ struct FormattingToolbar: View {
     @State private var linkURL = ""
 
     private var state: FormattingState { controller.formattingState }
+
+    private var isEditingLink: Binding<Bool> {
+        Binding(get: { controller.isEditingLink }, set: { controller.isEditingLink = $0 })
+    }
+
+    private var runsScripts: Binding<Bool> {
+        Binding(get: { controller.runsScripts }, set: { controller.runsScripts = $0 })
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -104,7 +112,7 @@ struct FormattingToolbar: View {
             toggle("Link", systemImage: "link", shortcut: "⌘K", isOn: state.link != nil) {
                 controller.isEditingLink = true
             }
-            .popover(isPresented: $controller.isEditingLink, arrowEdge: .bottom) { linkEditor }
+            .popover(isPresented: isEditingLink, arrowEdge: .bottom) { linkEditor }
             Button("Horizontal Rule", systemImage: "minus") { controller.perform(.horizontalRule) }
                 .help("Horizontal Rule")
         }
@@ -114,7 +122,7 @@ struct FormattingToolbar: View {
 
     /// Runs the page's own scripts. Editing in this pane is paused meanwhile, since scripts may change the page.
     private var scriptsToggle: some View {
-        Toggle(isOn: $controller.runsScripts) {
+        Toggle(isOn: runsScripts) {
             Label("Run Scripts", systemImage: "play.rectangle")
         }
         .toggleStyle(.button)

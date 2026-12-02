@@ -22,9 +22,10 @@ final class FolderAccess: FolderAccessing {
         self.chooser = chooser
     }
 
-    /// Whether `file` is inside an allowed folder (starting access to that folder if needed).
+    /// Whether `file` is inside an allowed folder (starting access to that folder if needed). Both paths are
+    /// compared as real paths, so a link inside an allowed folder can't reach outside it.
     func canRead(_ file: URL) -> Bool {
-        let path = file.standardizedFileURL.path
+        let path = Self.realPath(file.path)
         if readable.contains(where: { Self.path(path, isInside: $0) }) { return true }
         var stored = storedBookmarks
         for (folder, data) in stored where Self.path(path, isInside: folder) {
@@ -60,8 +61,34 @@ final class FolderAccess: FolderAccessing {
         defaults.set(stored, forKey: FolderAccessStorage.bookmarksKey)
     }
 
+    /// `path` is a real path; `folder` is a stored (standardized) path, compared by its real path.
     private static func path(_ path: String, isInside folder: String) -> Bool {
-        folder == "/" || path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/")
+        if folder == "/" { return true }
+        let folder = realPath(folder)
+        return folder == "/" || path.hasPrefix(folder + "/")
+    }
+
+    /// The absolute path with each symbolic link replaced by where it leads and each `..` applied after that. Past
+    /// the first folder that doesn't exist, the rest of the path is applied as written.
+    private static func realPath(_ path: String) -> String {
+        var real: [String] = []
+        for component in path.split(separator: "/").map(String.init) {
+            switch component {
+            case ".":
+                continue
+            case "..":
+                _ = real.popLast()
+            default:
+                let candidate = "/" + (real + [component]).joined(separator: "/")
+                if let resolved = realpath(candidate, nil) {
+                    real = String(cString: resolved).split(separator: "/").map(String.init)
+                    free(resolved)
+                } else {
+                    real.append(component)
+                }
+            }
+        }
+        return "/" + real.joined(separator: "/")
     }
 }
 

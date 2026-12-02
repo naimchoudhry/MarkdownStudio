@@ -1,5 +1,7 @@
-// clear-implements: rendered-editing#1.1, rendered-editing#3.2, rendered-editing#6.4, rendered-editing#9.1, rendered-editing#9.2, local-files#3.1, local-files#4.1, local-files#4.2
-// clear-implements: web-content-safety#1.1, web-content-safety#1.2, web-content-safety#2.1, web-content-safety#2.2, web-content-safety#2.3, web-content-safety#2.4, web-content-safety#2.5
+// clear-implements: rendered-editing#1.1, rendered-editing#3.2, rendered-editing#6.4, rendered-editing#9.1, rendered-editing#9.2, rendered-editing#10.3
+// clear-implements: local-files#3.1, local-files#4.2, local-files#4.3
+// clear-implements: web-content-safety#1.1, web-content-safety#1.2, web-content-safety#2.1, web-content-safety#2.2, web-content-safety#2.3, web-content-safety#2.5
+// clear-implements: web-content-safety#2.6, web-content-safety#2.7, web-content-safety#2.8
 import AppKit
 import SwiftUI
 import LocalFilesContract
@@ -44,12 +46,15 @@ public enum RenderedPaneUnit: RenderedPaneEntryPoint {
         if isHTML, navigation.frame == .sub { return .allow }
         if navigation.isLinkActivation {
             if let file = localFiles.fileURL(for: url) {
-                // A relative link: open the file it points to, unless it's just a #heading in this document.
+                // A relative link: open the file it points to in Markdown Studio, unless it's just a #heading in
+                // this document.
                 let folder = URL(string: baseURL).flatMap { localFiles.fileURL(for: $0)?.standardizedFileURL.path }
                 let isThisFolder = file.standardizedFileURL.path == folder
-                return isThisFolder && url.fragment != nil ? .cancel : .cancelAndOpen(file)
+                return isThisFolder && url.fragment != nil ? .cancel : .cancelAndOpen(.document(file))
             }
-            return .cancelAndOpen(url)
+            // Only web and mail addresses go to the system; a file or an app could run something.
+            guard let scheme = url.scheme?.lowercased(), Self.systemSchemes.contains(scheme) else { return .cancel }
+            return .cancelAndOpen(.system(url))
         }
         // A page never opens a window of its own.
         if navigation.frame == .newWindow { return .cancel }
@@ -63,21 +68,21 @@ public enum RenderedPaneUnit: RenderedPaneEntryPoint {
     /// A ⌘-clicked link opens only web and mail addresses.
     public static func linkToOpen(fromMessage body: String) -> URL? {
         guard let url = URL(string: body), let scheme = url.scheme?.lowercased(),
-              ["http", "https", "mailto"].contains(scheme) else { return nil }
+              systemSchemes.contains(scheme) else { return nil }
         return url
     }
+
+    /// The schemes a link may be opened with the system for.
+    private static let systemSchemes: Set<String> = ["http", "https", "mailto"]
 }
 
 /// The whole rendered pane of a document window, stacked: toolbar, access bar (when needed) and editor.
 struct RenderedPane: View {
     @Binding var text: String
     let configuration: RenderedPaneConfiguration
-    @State private var fallbackController = EditorController()
 
-    /// The window's controller, as made by `RenderedPaneUnit.makeEditorController()`.
-    private var controller: EditorController {
-        configuration.controller as? EditorController ?? fallbackController
-    }
+    /// The window's controller: any `EditorControlling`, used through the protocol alone.
+    private var controller: any EditorControlling { configuration.controller }
 
     private var isHTML: Bool { configuration.kind == .html }
 
@@ -96,7 +101,7 @@ struct RenderedPane: View {
                     content: isHTML ? .html(runsScripts: controller.runsScripts) : .markdown, isEditable: true,
                     zoom: configuration.zoom, documentURL: configuration.documentURL, resources: configuration.resources,
                     localFiles: configuration.localFiles, controller: controller, find: configuration.find,
-                    scroll: configuration.scroll
+                    scroll: configuration.scroll, opener: configuration.opener
                 )
             )
         }
