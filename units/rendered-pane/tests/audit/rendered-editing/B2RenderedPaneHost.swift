@@ -231,15 +231,18 @@ struct B2HostTests {
     }
 
     // clear-clause: rendered-editing#9.2
-    @Test("rendered-editing#9.2: a clicked https link in a read-only view is opened by the system, never navigated to")
+    @Test("rendered-editing#9.2: a clicked https link in a read-only view is handed to the opener as .system, never navigated to")
     func readOnlyLinkDecision() async throws {
         let files = B2NoFiles()
         let nav = RenderedNavigation(url: URL(string: "https://example.com"), frame: .main, isLinkActivation: true)
         let d = RenderedPaneUnit.navigationDecision(for: nav, in: .markdown, baseURL: "", isLoadingPage: false, localFiles: files)
-        #expect(d == .cancelAndOpen(URL(string: "https://example.com")!), "clause 9.2: expected cancelAndOpen(https://example.com), got \(d)")
+        #expect(d == .cancelAndOpen(.system(URL(string: "https://example.com")!)), "clause 9.2: expected cancelAndOpen(.system(https://example.com)), got \(d)")
         let mail = RenderedNavigation(url: URL(string: "mailto:a@b.co"), frame: .main, isLinkActivation: true)
         let m = RenderedPaneUnit.navigationDecision(for: mail, in: .markdown, baseURL: "", isLoadingPage: false, localFiles: files)
-        #expect(m != .allow, "clause 9.2: a mailto link must not navigate the view, got \(m)")
+        #expect(m == .cancelAndOpen(.system(URL(string: "mailto:a@b.co")!)), "clause 9.2: expected cancelAndOpen(.system(mailto:a@b.co)), got \(m)")
+        let hosts = RenderedNavigation(url: URL(string: "file:///etc/hosts"), frame: .main, isLinkActivation: true)
+        let h = RenderedPaneUnit.navigationDecision(for: hosts, in: .markdown, baseURL: "", isLoadingPage: false, localFiles: files)
+        #expect(h == .cancel, "clause 9.2: a link to file:///etc/hosts must do nothing, got \(h)")
     }
 
     // MARK: 6.4

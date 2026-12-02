@@ -1,8 +1,7 @@
-// clear-implements: rendered-editing#3.1, rendered-editing#3.8, rendered-editing#5.5, rendered-editing#5.6, rendered-editing#5.13, rendered-editing#10.2
+// clear-implements: rendered-editing#3.1, rendered-editing#3.8, rendered-editing#5.5, rendered-editing#5.6, rendered-editing#5.13, rendered-editing#10.2, rendered-editing#10.3
 // clear-implements: outline-folding#2.6, outline-folding#2.8, local-files#3.2, local-files#3.3, html-pages#1.2
 import Foundation
 import Observation
-import WebKit
 import RenderedPaneContract
 import MarkdownEditingContract
 
@@ -65,37 +64,11 @@ final class EditorController: EditorControlling {
     /// HTML documents only: runs the page's own scripts, showing it as a browser would. The page can't be edited
     /// in the rendered pane meanwhile, since its scripts may change it.
     var runsScripts = false
-
-    @ObservationIgnored weak var webView: WKWebView?
-    /// Where the rendered pane's editing script runs: the page itself for Markdown, or a separate world for HTML,
-    /// apart from the page's own scripts.
-    @ObservationIgnored var contentWorld = WKContentWorld.page
-    /// False while the pane is read-only: formatting commands are ignored then, without moving the focus.
-    @ObservationIgnored var isPaneEditable = true
-
-    /// Images whose folder couldn't be read; offers access.
-    func imagesWereBlocked() {
-        guard !isImageAccessNeeded else { return }
-        isImageAccessNeeded = true
-    }
-
-    /// Loads the page's images again, after access to their folder has been allowed.
-    func reloadImages() {
-        webView?.evaluateJavaScript("\(MarkdownEditorScriptAPI.reloadImages)()", in: nil, in: contentWorld)
-    }
+    /// The rendered editor, attached by the pane once it's made.
+    @ObservationIgnored weak var editor: (any RenderedEditorCommanding)?
 
     func perform(_ command: EditorCommand) {
-        guard let webView, isPaneEditable || command.isViewOnly else { return }
-        if !command.isViewOnly { webView.window?.makeFirstResponder(webView) }
-        let (name, value) = command.invocation
-        let world = contentWorld
-        Task {
-            _ = try? await webView.callAsyncJavaScript(
-                "\(MarkdownEditorScriptAPI.editorCommand)(name, value)",
-                arguments: ["name": name, "value": value],
-                contentWorld: world
-            )
-        }
+        editor?.run(command)
     }
 
     func toggleBulletList() {

@@ -4,7 +4,7 @@ import WebKit
 import RenderedPaneContract
 import RenderedPane
 
-// web-content-safety#3.4 and rendered-editing#6.4: a plain click on a link in the editable Markdown pane.
+// web-content-safety#3.4, #2.8 and rendered-editing#6.4: a plain click on a link in the editable Markdown pane.
 
 @MainActor
 struct B1RawLinkClickTests {
@@ -33,9 +33,23 @@ struct B1RawLinkClickTests {
         let afterEditor = try await host.string("return document.getElementById('editor') ? document.getElementById('editor').innerHTML : 'GONE'")
         #expect(afterEditor == beforeEditor, "clause 6.4: the page must stay as it was after the clicks.\nbefore: \(beforeEditor)\nafter: \(afterEditor)")
         #expect(host.changes.isEmpty, "clause 6.4: a click is not an edit, but the pane wrote \(host.changes)")
+        #expect(host.opener.opened.isEmpty, "clause 2.8/6.4: a plain click must hand nothing on, but the opener was handed \(host.opener.opened)")
     }
 
-    // clear-clause: web-content-safety#3.4, rendered-editing#6.4
-    @Test("rendered-editing#6.4: a plain click on a link in an editable pane opens nothing with the system", .disabled("CONTRACT GAP: the host has no injectable opener (NSWorkspace.open) and no record of what it opened, so \"opened\" can't be observed through makeEditorHost; the navigation decision for a followed link is covered by navigationDecision tests"))
-    func plainClickOpensNothing() {}
+    // clear-clause: web-content-safety#2.8, rendered-editing#6.4
+    @Test("web-content-safety#2.8: a plain click on a link in a raw HTML block records nothing in the opener", .timeLimit(.minutes(1)))
+    func plainClickOpensNothing() async throws {
+        let server = B1FakeFileServer()
+        server.allowed = ["/Users/me/Docs"]
+        let host = B1Host(content: .markdown, documentPath: "/Users/me/Docs/note.md", server: server)
+        await host.show("<div><a id=\"web\" href=\"https://example.com\">x</a></div>\n\ntext\n")
+        _ = try await host.call("""
+        const a = document.getElementById('web');
+        if (!a) throw new Error('no link');
+        a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+        a.click();
+        """)
+        _ = await b1WaitUntil(seconds: 1.0) { false }
+        #expect(host.opener.opened.isEmpty, "clause 2.8/6.4: a plain click must hand nothing on, but the opener was handed \(host.opener.opened)")
+    }
 }

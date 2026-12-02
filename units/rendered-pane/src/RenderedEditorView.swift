@@ -1,9 +1,11 @@
-// clear-implements: rendered-editing#1.1, rendered-editing#1.3, rendered-editing#1.4, rendered-editing#1.5, rendered-editing#2.2, rendered-editing#6.4
-// clear-implements: rendered-editing#9.1, rendered-editing#9.2, rendered-editing#10.1, rendered-editing#10.2, outline-folding#3.3
+// clear-implements: rendered-editing#1.1, rendered-editing#1.3, rendered-editing#1.4, rendered-editing#1.5, rendered-editing#2.2, rendered-editing#3.8
+// clear-implements: rendered-editing#5.13, rendered-editing#6.4, rendered-editing#6.5, rendered-editing#9.1, rendered-editing#9.2, rendered-editing#10.1
+// clear-implements: rendered-editing#10.2, rendered-editing#10.3, outline-folding#3.3
 // clear-implements: html-pages#1.1, html-pages#1.2, html-pages#1.4, html-pages#1.5, html-pages#3.2, html-pages#3.3, html-pages#3.4, html-pages#4.2
-// clear-implements: local-files#1.2, local-files#1.3, local-files#4.1, local-files#4.2
+// clear-implements: local-files#1.2, local-files#1.3, local-files#3.2, local-files#3.3, local-files#4.2, local-files#4.3
 // clear-implements: web-content-safety#1.1, web-content-safety#1.2, web-content-safety#1.3, web-content-safety#2.1, web-content-safety#2.2
-// clear-implements: web-content-safety#2.3, web-content-safety#2.4, web-content-safety#2.5, web-content-safety#2.6, web-content-safety#3.4, web-content-safety#4.1
+// clear-implements: web-content-safety#2.3, web-content-safety#2.5, web-content-safety#2.6, web-content-safety#2.7, web-content-safety#2.8
+// clear-implements: web-content-safety#3.4, web-content-safety#4.1
 // clear-implements: find-replace#8.1, find-replace#11.8, linked-scrolling#6.2, linked-scrolling#6.3, linked-scrolling#9.1
 import AppKit
 import SwiftUI
@@ -44,7 +46,7 @@ struct RenderedEditorView: NSViewRepresentable {
 }
 
 /// One rendered editor: the web view, its page, and the glue to find, linked scrolling and local files.
-final class RenderedEditorHost: NSObject, RenderedEditorHosting, WKNavigationDelegate {
+final class RenderedEditorHost: NSObject, RenderedEditorHosting, RenderedEditorCommanding, WKNavigationDelegate {
     let webView: WKWebView
     /// Markdown runs its editor in the page itself; an HTML page's editing script gets a world of its own,
     /// apart from the page's scripts.
@@ -55,7 +57,9 @@ final class RenderedEditorHost: NSObject, RenderedEditorHosting, WKNavigationDel
     private let isEditable: Bool
     private let resources: RenderedPageResources
     private let fileServer: any LocalFileServing
-    private weak var controller: EditorController?
+    private weak var controller: (any EditorControlling)?
+    /// Opens every address the pane hands on: followed links and ⌘-clicked links.
+    private let opener: any RenderedLinkOpening
     private weak var findCoordinator: (any FindCoordinating)?
     private weak var scrollCoordinator: (any ScrollCoordinating)?
 
@@ -80,14 +84,18 @@ final class RenderedEditorHost: NSObject, RenderedEditorHosting, WKNavigationDel
 
     private var isHTML: Bool { content != .markdown }
     private var runsScripts: Bool { content == .html(runsScripts: true) }
+    /// False while the pane is read-only or an HTML page's scripts run: formatting commands are ignored then,
+    /// without moving the focus.
+    private var isPaneEditable: Bool { isEditable && !runsScripts }
 
     init(configuration: RenderedEditorConfiguration, onTextChange: @escaping (String) -> Void) {
         content = configuration.content
         isEditable = configuration.isEditable
         resources = configuration.resources
         fileServer = configuration.localFiles?.server ?? NoLocalFileServer()
-        let controller = configuration.controller as? EditorController
+        let controller = configuration.controller
         self.controller = controller
+        opener = configuration.opener ?? SystemLinkOpener()
         findCoordinator = configuration.find
         scrollCoordinator = configuration.scroll
         self.onTextChange = onTextChange
@@ -107,22 +115,25 @@ final class RenderedEditorHost: NSObject, RenderedEditorHosting, WKNavigationDel
             )
         }
         if let localFiles = configuration.localFiles {
-            let fileHandler = localFiles.server.makeSchemeHandler { [weak controller] in controller?.imagesWereBlocked() }
+            let fileHandler = localFiles.server.makeSchemeHandler { [weak controller] in
+                // Files whose folder couldn't be read: offer access.
+                guard let controller, !controller.isImageAccessNeeded else { return }
+                controller.isImageAccessNeeded = true
+            }
             webConfiguration.setURLSchemeHandler(fileHandler, forURLScheme: LocalFileScheme.scheme)
         }
         baseURL = fileServer.baseURL(forDocument: configuration.documentURL)
 
         // Laid out at a window's size until it's placed in one, so the page's text is measured as in the app.
-        webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: webConfiguration)
+        webView = RenderedWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: webConfiguration,
+                                  keepsTextSubstitutionsOff: configuration.isEditable)
         super.init()
         messageHandler.target = self
         webView.navigationDelegate = self
         // An HTML page has its own colours, on the white a browser gives it.
         if !isHTML { webView.setValue(false, forKey: "drawsBackground") }
         webView.pageZoom = configuration.zoom
-        controller?.webView = webView
-        controller?.contentWorld = contentWorld
-        controller?.isPaneEditable = isEditable && content != .html(runsScripts: true)
+        controller?.editor = self
         findCoordinator?.register(self, for: .rendered)
         scrollCoordinator?.register(self, as: .rendered)
 
@@ -160,7 +171,6 @@ final class RenderedEditorHost: NSObject, RenderedEditorHosting, WKNavigationDel
         guard content != self.content, content != .markdown, isHTML else { return }
         // Scripts were turned on or off: load the page again, as it is now.
         self.content = content
-        controller?.isPaneEditable = isEditable && !runsScripts
         if hasStartedLoading { loadPage(displayedMarkdown ?? "") }
     }
 
@@ -275,7 +285,7 @@ final class RenderedEditorHost: NSObject, RenderedEditorHosting, WKNavigationDel
             findCoordinator?.engine(self, didUpdate: result)
         case MarkdownEditorMessage.openLink.rawValue:
             guard let url = RenderedPaneUnit.linkToOpen(fromMessage: body) else { return }
-            NSWorkspace.shared.open(url)
+            opener.open(.system(url))
         default:
             break
         }
@@ -333,13 +343,31 @@ final class RenderedEditorHost: NSObject, RenderedEditorHosting, WKNavigationDel
             return (.allow, preferences)
         case .cancel:
             return (.cancel, preferences)
-        case .cancelAndOpen(let url):
+        case .cancelAndOpen(let destination):
             // A link in an editable Markdown pane opens only from a ⌘-click (openLink), never by being followed.
             if !isHTML, isEditable { return (.cancel, preferences) }
-            NSWorkspace.shared.open(url)
+            opener.open(destination)
             return (.cancel, preferences)
         }
     }
+}
+
+extension RenderedEditorHost {
+    // MARK: RenderedEditorCommanding
+
+    func run(_ command: EditorCommand) {
+        guard isPaneEditable || command.isViewOnly else { return }
+        if !command.isViewOnly { webView.window?.makeFirstResponder(webView) }
+        let (name, value) = command.invocation
+        Task { _ = await call("\(MarkdownEditorScriptAPI.editorCommand)(name, value)", ["name": name, "value": value]) }
+    }
+
+    /// Loads the page's images (and an HTML page's stylesheets) again, after access to their folder was allowed.
+    func reloadLocalFiles() {
+        Task { _ = await call("\(MarkdownEditorScriptAPI.reloadImages)()") }
+    }
+
+    var window: NSWindow? { webView.window }
 }
 
 extension RenderedEditorHost: FindEngine {
@@ -426,4 +454,72 @@ private final class NoLocalFileSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 
     func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
+}
+
+/// Opens addresses as the app does when no opener is given: web and mail addresses with the system, in their
+/// default app, and local files as documents in Markdown Studio, as File ▸ Open does.
+private final class SystemLinkOpener: RenderedLinkOpening {
+    func open(_ destination: RenderedLinkDestination) {
+        switch destination {
+        case .system(let url):
+            NSWorkspace.shared.open(url)
+        case .document(let url):
+            Task {
+                do {
+                    _ = try await NSDocumentController.shared.openDocument(withContentsOf: url, display: true)
+                } catch {
+                    NSDocumentController.shared.presentError(error)
+                }
+            }
+        }
+    }
+}
+
+/// The pane's web view. In an editable pane it keeps WebKit's smart quotes, smart dashes and text replacement off,
+/// so what the user types reaches the document unchanged. WebKit keeps these settings for the whole app, so they
+/// are turned off again whenever the pane takes focus or a key is typed, and Edit ▸ Substitutions shows them off.
+private final class RenderedWebView: WKWebView {
+    private static let substitutionActions = [
+        #selector(NSTextView.toggleAutomaticQuoteSubstitution(_:)),
+        #selector(NSTextView.toggleAutomaticDashSubstitution(_:)),
+        #selector(NSTextView.toggleAutomaticTextReplacement(_:)),
+    ]
+    private let keepsTextSubstitutionsOff: Bool
+
+    init(frame: NSRect, configuration: WKWebViewConfiguration, keepsTextSubstitutionsOff: Bool) {
+        self.keepsTextSubstitutionsOff = keepsTextSubstitutionsOff
+        super.init(frame: frame, configuration: configuration)
+        turnOffTextSubstitutions()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func becomeFirstResponder() -> Bool {
+        turnOffTextSubstitutions()
+        return super.becomeFirstResponder()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        turnOffTextSubstitutions()
+        super.keyDown(with: event)
+    }
+
+    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+        guard keepsTextSubstitutionsOff, let action = item.action, Self.substitutionActions.contains(action) else {
+            return super.validateUserInterfaceItem(item)
+        }
+        (item as? NSMenuItem)?.state = .off
+        return false
+    }
+
+    /// Toggles each substitution WebKit has on, reading its state as WebKit reports it to the Edit menu.
+    private func turnOffTextSubstitutions() {
+        guard keepsTextSubstitutionsOff else { return }
+        for action in Self.substitutionActions {
+            let probe = NSMenuItem(title: "", action: action, keyEquivalent: "")
+            _ = super.validateUserInterfaceItem(probe)
+            if probe.state == .on { _ = tryToPerform(action, with: nil) }
+        }
+    }
 }

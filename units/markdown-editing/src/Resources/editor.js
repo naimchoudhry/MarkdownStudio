@@ -95,6 +95,14 @@ editor.addEventListener('click', event => {
   if (event.metaKey) window.webkit?.messageHandlers?.openLink?.postMessage(link.href);
 });
 
+// A javascript: link never runs, read-only views included: WebKit runs one without asking the app first.
+for (const type of ['click', 'auxclick']) {
+  document.addEventListener(type, event => {
+    const link = closestInEditor(event.target, 'a[href]');
+    if (link?.protocol === 'javascript:') event.preventDefault();
+  }, true);
+}
+
 // ---------------------------------------------------------------------------
 // Formatting state, reported to Swift so the toolbar and Format menu reflect the selection
 // ---------------------------------------------------------------------------

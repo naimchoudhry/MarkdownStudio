@@ -13,6 +13,7 @@ struct MarkdownStudioApp: App {
     private var services: AppServices { appDelegate.services }
 
     var body: some Scene {
+        // clear-implements: document-files#2.2 (DocumentGroup saves an opened document back to its own file and type)
         DocumentGroup(newDocument: DocumentFilesUnit.Document()) { file in
             DocumentWindowView(document: file.$document, fileURL: file.fileURL, services: services)
         }

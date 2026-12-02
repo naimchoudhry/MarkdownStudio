@@ -167,6 +167,61 @@ struct B1ConversionInlineTests {
         await h.html("[a]: u\n[b]: v\nx", #"<p data-line="2">x</p>"#, "10.1")
     }
 
+    // clear-clause: markdown-conversion#10.1, markdown-conversion#5.5
+    @Test("markdown-conversion#10.1: a task item writes class=\"task\" before data-line; every other tag has data-line first")
+    func taskItemAttributeOrder() async throws {
+        let h = try await B1Harness.shared()
+        await h.html("- a\n- [ ] b", #"<ul data-line="0" data-marker="-"><li data-line="0">a</li><li class="task" data-line="1"><input type="checkbox" contenteditable="false">b</li></ul>"#, "10.1")
+        await h.html("1. [x] done", #"<ol data-line="0" data-marker="."><li class="task" data-line="0"><input type="checkbox" contenteditable="false" checked>done</li></ol>"#, "10.1")
+        await h.html("- [ ] a\n\n\n- [X] b", #"<ul data-line="0" data-marker="-"><li class="task" data-line="0"><input type="checkbox" contenteditable="false"><p data-line="0">a</p></li><li class="task" data-line="3"><input type="checkbox" contenteditable="false" checked><p data-line="3">b</p></li></ul>"#, "10.1")
+    }
+
+    // clear-clause: markdown-conversion#10.1
+    @Test("markdown-conversion#10.1: property: a task item is exactly <li class=\"task\" data-line=N>; no other tag carries class=\"task\" or any attribute before data-line", .timeLimit(.minutes(2)))
+    func taskItemProperty() async throws {
+        let h = try await B1Harness.shared()
+        let seed = b1Seed()
+        var rng = B1SplitMix64(seed: seed)
+        var documents: [String] = []
+        for _ in 0..<120 {
+            var lines: [String] = []
+            for _ in 0..<rng.b1Int(1...6) {
+                let bullet = rng.b1Pick(["-", "*", "+", "1.", "2)"])
+                let box = rng.b1Pick(["[ ] ", "[x] ", "[X] ", "", ""])
+                let indent = rng.b1Chance(25) ? "  " : ""
+                lines.append("\(indent)\(bullet) \(box)item \(rng.b1Int(0...99))")
+                if rng.b1Chance(20) { lines.append("") }
+            }
+            if rng.b1Chance(30) { lines.insert("> quote", at: 0); lines.insert("", at: 1) }
+            documents.append(lines.joined(separator: "\n"))
+        }
+        let json = try await h.string("""
+        return JSON.stringify(list.map(m => {
+          const html = harnessToHTML(m);
+          const bad = [];
+          const tags = html.match(/<[a-z][^>]*>/g) || [];
+          for (const tag of tags) {
+            const name = tag.slice(1).split(/[ >]/)[0];
+            if (name === 'input' || name === 'br') continue;
+            const isTask = / class="task"/.test(tag);
+            if (name === 'li') {
+              if (isTask && !/^<li class="task" data-line="\\d+">$/.test(tag)) bad.push(tag);
+              if (!isTask && !/^<li data-line="\\d+">$/.test(tag)) bad.push(tag);
+            } else if (isTask) bad.push(tag);
+          }
+          // a checkbox is the first child of a task item, and only of a task item
+          const boxes = (html.match(/<input type="checkbox"/g) || []).length;
+          const taskItems = (html.match(/<li class="task" data-line="\\d+"><input type="checkbox"/g) || []).length;
+          if (boxes !== taskItems) bad.push('boxes ' + boxes + ' vs task items ' + taskItems);
+          return bad;
+        }))
+        """, ["list": documents])
+        let results = try JSONDecoder().decode([[String]].self, from: Data(json.utf8))
+        for (i, document) in documents.enumerated() {
+            #expect(results[i].isEmpty, "clause 10.1 (seed \(seed)): \(document.debugDescription) wrote item tags in the wrong form: \(results[i])")
+        }
+    }
+
     // clear-clause: markdown-conversion#10.1
     @Test("markdown-conversion#10.1: property: every top-level block carries the line it starts on, as its first attribute", .timeLimit(.minutes(2)))
     func dataLineProperty() async throws {

@@ -65,6 +65,27 @@ struct B1MarkdownPageSafetyTests {
     }
 
     // clear-clause: web-content-safety#3.4
+    @Test("web-content-safety#3.4: clicking or ⌘-clicking a javascript: link in the read-only page runs nothing")
+    func javascriptLinkDoesNotRunReadOnly() async throws {
+        let page = try await B1EditorPage()
+        try await page.webView.b1Call("\(MarkdownEditorScriptAPI.setEditable)(false)")
+        try await page.setMarkdown("[x](javascript:document.title='ran')")
+        let titleBefore = try await page.string("return document.title")
+        _ = try await page.webView.b1Call("""
+        const a = document.querySelector('#editor a');
+        if (!a) throw new Error('no link');
+        a.click();
+        a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, metaKey: true }));
+        for (const type of ['mousedown', 'mouseup', 'click']) {
+          a.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, metaKey: true, button: 0 }));
+        }
+        """)
+        _ = await b1WaitUntil(seconds: 0.8) { false }
+        let title = try await page.string("return document.title")
+        #expect(title == titleBefore, "clause 3.4: the read-only page's title should still be \(titleBefore.debugDescription), but the javascript: link ran: \(title.debugDescription)")
+    }
+
+    // clear-clause: web-content-safety#3.4
     @Test("web-content-safety#3.4: clicking places the insertion point; ⌘-clicking does nothing", .disabled("BACKLOG: needs a UI scenario test (real mouse events and the rendered pane's openLink handling)"))
     func javascriptLinkScenario() {}
 }
