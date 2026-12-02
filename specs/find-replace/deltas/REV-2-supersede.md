@@ -23,3 +23,8 @@ source-pane (uses `TextMatching`; no change of its own). Contract: the doc comme
 `TextMatching.replacementText(forMatchAt:in:search:replacement:)` in
 `units/find-replace/contract/FindReplaceContract.swift` names the 9.14 fallback; no signature change. User docs:
 the guide already promises line anchors; nothing to change there.
+
+**9.13, end of text (added 2026-12-02, from the first full evidence run):** after a final line break there is no
+further line for the Text_Matcher: ICU's multi-line `^` doesn't match at the very end of a text that ends with a
+line break, while JavaScript's does. Like the line-break set, this follows each pane's syntax; an Example pins the
+Text_Matcher's answer.

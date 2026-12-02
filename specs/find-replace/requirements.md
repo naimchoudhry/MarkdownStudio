@@ -233,11 +233,13 @@ rendered pages' by `findSearch` (subject Rendered_Page). Ranges in `TextMatching
 - [9.12] WHILE Regular Expression is off, THE Text_Matcher SHALL never throw, whatever characters the query holds.
   - Must not: fail on a query of pattern syntax such as "(" or "[".
   - Example: literal query "(" in "f(x)" → [{1, 1}].
-- [9.13] WHILE Regular Expression is on, THE Text_Matcher and THE Rendered_Page SHALL match with line anchors (the multi-line option): `^` matches at the start of the searched text and just after every line break, and `$` at its end and just before every line break. Line breaks are those the pane's syntax (9.6) recognises in multi-line mode; a line feed is one in both panes, and in the rendered pane so is the "\n" between blocks (11.1). `.` still doesn't match a line break.
+- [9.13] WHILE Regular Expression is on, THE Text_Matcher and THE Rendered_Page SHALL match with line anchors (the multi-line option): `^` matches at the start of the searched text and just after every line break, and `$` at its end and just before every line break. Line breaks are those the pane's syntax (9.6) recognises in multi-line mode; a line feed is one in both panes, and in the rendered pane so is the "\n" between blocks (11.1). `.` still doesn't match a line break. Whether `^` also matches at the very end of a text that ends with a line break follows the pane's syntax too: the Text_Matcher (ICU) doesn't; the Rendered_Page (JavaScript) may.
   - Must not: match `^` and `$` only at the start and end of the whole searched text; let `.` match a line break.
   - Example: `^b` in "a\nb" → 1 match {2, 1}. `a$` in "a\nb" → 1 match {0, 1}. `a.b` in "a\nb" → "No matches".
   - Example: source pane, `^#{3} ` in "# A\n### B\n### C" → 2 matches, {4, 4} and {10, 4}; ` +$` replaced with "" by Replace All in "a  \nb \n" → "a\nb\n", "Replaced 2 matches".
   - Example: rendered pane, two paragraphs "a" and "b" → `^b` 1 match, `a$` 1 match, `^a$` 1 match.
+  - Example: Text_Matcher, `b\n^` in "ab\n" → "No matches"; `^` in "a\n" → 1 match {0, 0} (the end of a text that
+    ends with a line break isn't the start of another line, as ICU decides).
   - Decided: 2026-12-02. `^` and `$` are line anchors in both panes, as the guide promises (`^#{3} `, `\s+$`); they used to match only at the ends of the whole text (delta REV-2).
 - [9.14] WHILE Regular Expression is on, WHEN `replacementText(forMatchAt:in:search:replacement:)` is given a range inside which the pattern finds no match (seeing the text around the range for lookarounds and anchors, as when the matches were found), THE Text_Matcher SHALL return the Replace field's text exactly as typed, with no `$` or `\` expanded.
   - Must not: throw, return an empty text, or expand the replacement against a match outside the range.
