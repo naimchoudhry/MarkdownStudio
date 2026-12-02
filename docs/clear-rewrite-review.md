@@ -47,8 +47,9 @@ screen.
   back to the auditors, who fixed them or explained why not.
 - **Backward check:** three fresh auditor sessions mapped about 320 behaviours to clauses; findings in
   `specs/*/findings/clear-rewrite-b{1,2,3}.md`.
-- **Release build:** succeeds with no warnings. The app launches and quits cleanly; I couldn't look at it on
-  screen because the screen was locked.
+- **Release build:** 2.0 (build 9) succeeds with no warnings. Checked on screen on 2026-12-02 with a demo
+  document, in light and dark mode: paper and grain, the source margin, line 1 at the very top, header word
+  count, rendered tables and code, linked scrolling on. Nothing looked wrong.
 
 ## Your decisions and what they changed
 
@@ -116,8 +117,8 @@ source folder is deleted and `CLAUDE.md` points at `units/help/src/` (delta PROC
 
 ## What's left before merging
 
-1. Visual check of the Release app and new README screenshots, with your screen unlocked (the screen was locked
-   throughout, so no window was ever drawn).
+1. New README screenshots of 2.0 (light and dark, demo documents only), taken with the release build per
+   `CLAUDE.md`. The visual check itself is done.
 2. Rewrite the branch history to drop the 156 MB build output from the first skeleton commit.
 3. Merge `clear-rewrite` into `develop` (only with your approval), then a release build per `CLAUDE.md` if you want
    one.
