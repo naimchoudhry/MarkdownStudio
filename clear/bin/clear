@@ -504,7 +504,7 @@ def write_report(spec, seed, shared):
     fp = fingerprints(a.spec)
     findings = sorted(p.name for p in (s["folder"] / "findings").glob("*.md")) if (s["folder"] / "findings").exists() else []
     report = {
-        "spec": a.spec, "tier": s["tier"], "clear": "1.2", "written_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "spec": a.spec, "tier": s["tier"], "clear": "0.2", "written_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "written_by": "clear/bin/clear report (local, unsigned)", "head": git("rev-parse", "HEAD").strip(),
         "fingerprints": fp, "seed": seed,
         "clauses": [{"id": r[0], "result": r[1], "tests": r[2], "lines": r[3], "notes": r[4]} for r in rows],

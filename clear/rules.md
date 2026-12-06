@@ -1,6 +1,6 @@
 # CLEAR rules for Markdown Studio
 
-Markdown Studio follows CLEAR 1.2 (Clause-anchored contracts, Ledgered change, Explicit local units,
+Markdown Studio follows CLEAR 0.2 (Clause-anchored contracts, Ledgered change, Explicit local units,
 Audited independently, Regenerable not repaired). Every agent except the auditor follows this file. The
 auditor follows only its role file in `clear/roles/`.
 

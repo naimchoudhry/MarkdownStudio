@@ -19,7 +19,7 @@ behaviour, the existing source.
 
 ```yaml
 ---
-clear: 1.2
+clear: 0.2
 spec: <spec-name>
 tier: 2
 owners:
