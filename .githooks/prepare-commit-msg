@@ -1,6 +1,6 @@
 #!/bin/sh
 # Trailers come from this checkout's settings, never from the model.
-# Enable with: git config core.hooksPath .githooks
+# Enable per checkout with: git config --worktree core.hooksPath .githooks
 case "$2" in merge|squash) exit 0 ;; esac
 role=$(git config clear.role || echo person)
 tool=$(git config clear.tool || echo none)

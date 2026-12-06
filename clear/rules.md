@@ -89,9 +89,10 @@ it. New third-party dependencies need a delta.
 ## Commits
 
 - Role settings belong to one checkout, never the shared config: with `extensions.worktreeConfig` on, run
-  `git config --worktree core.hooksPath .githooks`, `git config --worktree clear.role <drafter|builder|auditor>`,
-  `git config --worktree clear.tool …` and `git config --worktree clear.model …`. Never set `clear.*` or
-  `core.hooksPath` without `--worktree`: every other checkout would inherit them.
+  `git config --worktree core.hooksPath .githooks`,
+  `git config --worktree clear.role <person|drafter|builder|auditor>`, `git config --worktree clear.tool …` and
+  `git config --worktree clear.model …`. Never set `clear.*` or `core.hooksPath` without `--worktree`: every other
+  checkout would inherit them.
 - One role per commit. The builder never commits under `tests/audit/` or `findings/`.
 
 ## Checks
