@@ -1,0 +1,123 @@
+{
+  "spec": "help",
+  "tier": 3,
+  "clear": "0.2",
+  "written_at": "2026-12-07T20:16:34Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "3c958305c38ccfe39fa065bb4544b1c48f32d566",
+  "fingerprints": {
+    "spec": "a25076332839",
+    "contract": "4022e2377745",
+    "evidence": "b10491d83276",
+    "units": "d0e22a57b88c",
+    "environment": "3ba40d47c52d"
+  },
+  "seed": 69918283351616,
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "1.3",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "disabled: BACKLOG"
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 4,
+      "notes": "2 tests for 4 lines"
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "2.5",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 4,
+      "notes": "3 tests for 4 lines"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 tests for 3 lines"
+    },
+    {
+      "id": "4.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 4,
+      "notes": "2 tests for 4 lines"
+    },
+    {
+      "id": "4.4",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 4,
+      "notes": "3 tests for 4 lines"
+    }
+  ],
+  "findings": [
+    "MS-1-2.md",
+    "MS-1.md",
+    "MS-2.md",
+    "clear-rewrite-b1.md"
+  ],
+  "verdict": "PASS \u00b7 BACKLOG \u00d71"
+}
