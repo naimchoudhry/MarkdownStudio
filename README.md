@@ -13,7 +13,7 @@
 
 ## Demo
 
-https://github.com/user-attachments/assets/1f30c089-55db-43c4-b378-e175f5edafdf
+https://github.com/user-attachments/assets/e3367b8f-3abf-4afb-ab6a-28edb3d71b8c
 
 An 80-second tour: Markdown edited on either side, outline, find, linked scrolling, appearance and zoom, front matter, then HTML pages (editing the page and running its scripts), Swift code, JSON folding, a shell config file and plain text. ([MP4, 7 MB](docs/videos/demo.mp4))
 
