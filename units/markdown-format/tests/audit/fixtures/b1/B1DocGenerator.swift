@@ -187,6 +187,9 @@ nonisolated struct B1DocGenerator {
             lines += next.lines
             previous = next.kind
         }
+        // markdown-conversion#15.1: a first line `---` with a later `---` or `...` line starts front matter, not a rule.
+        // A document may start with a rule only when no later line is `---` or `...`; otherwise the rule becomes a word.
+        if lines.first == "---", lines.dropFirst().contains(where: { $0 == "---" || $0 == "..." }) { lines[0] = word() }
         return Document(text: lines.joined(separator: "\n") + "\n", topLevelLines: starts)
     }
 }
