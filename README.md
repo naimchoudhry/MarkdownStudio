@@ -19,6 +19,10 @@ A 77-second tour: Markdown edited on either side, outline, find, linked scrollin
 
 ## What's new
 
+**2.1** — December 2026
+- **Front matter.** A document that starts with front matter (`name: value` lines between two `---` lines) shows its fields in a quiet panel at the top of the rendered pane, instead of as a rule and a heading.
+- Editing in the rendered pane keeps front matter exactly as it was; before, any edit there could turn its fields into a heading in the saved file.
+
 **2.0** — December 2026
 - **Rebuilt from the ground up.** Every feature is written down as precise rules (`specs/`) and checked by more than 1,400 automatic tests written separately from the code, which found and fixed many small faults along the way.
 - **Safer links.** Clicked links in Help and in HTML pages with scripts running open only web and mail links; a link to a file opens it in Markdown Studio, never runs it. `javascript:` links never run, and an image folder you allowed no longer gives access through symbolic links pointing elsewhere.
@@ -78,7 +82,7 @@ A 77-second tour: Markdown edited on either side, outline, find, linked scrollin
 - **Tabs or windows.** Choose whether opened files go in a new tab, a new window, or ask each time. The tab bar's **+** button offers a new document or opening existing ones.
 - **Built-in guide.** Help ▸ Markdown Studio Guide covers every feature, with a complete Markdown syntax reference.
 
-Supported Markdown includes CommonMark plus GitHub-Flavored Markdown tables, strikethrough, task lists and automatic links. Embedded HTML blocks are rendered and preserved exactly as written.
+Supported Markdown includes CommonMark plus GitHub-Flavored Markdown tables, strikethrough, task lists and automatic links. Embedded HTML blocks are rendered and preserved exactly as written, and front matter at the top of a document is shown as a panel of its fields and kept exactly as written.
 
 ## Screenshots
 
@@ -149,7 +153,7 @@ The script builds into `build/`, quits the app if it's running, replaces `/Appli
 
 ## How it works
 
-The left pane is an `NSTextView` holding the source, which is the document that's saved. The right pane is a `WKWebView` running a small, dependency-free Markdown engine (`markdown.js`) that converts Markdown to HTML for display and converts the edited HTML back to Markdown. Every rendered block records the source line it came from, which is what keeps linked scrolling aligned.
+The left pane is an `NSTextView` holding the source, which is the document that's saved. The right pane is a `WKWebView` running a small, dependency-free Markdown engine (`markdown.js`) that converts Markdown to HTML for display and converts the edited HTML back to Markdown. Every rendered block records the source line it came from, which is what keeps linked scrolling aligned. Raw HTML blocks and front matter also carry their exact source, which is written back unchanged.
 
 HTML pages are shown as themselves, loaded from the document's text with their scripts off. `htmleditor.js` runs in its own JavaScript world: it tokenizes the source with the position of every element, matches each element on the page to the tag it came from, and watches edits with a `MutationObserver`. After an edit, it writes again only the source of what changed, reusing the original source for every child, gap and comment that didn't, even where the page's tags overlap.
 
