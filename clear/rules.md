@@ -93,6 +93,10 @@ it. New third-party dependencies need a delta.
   `git config --worktree clear.role <person|drafter|builder|auditor>`, `git config --worktree clear.tool …` and
   `git config --worktree clear.model …`. Never set `clear.*` or `core.hooksPath` without `--worktree`: every other
   checkout would inherit them.
+- `git worktree add` copies these settings from the checkout it runs in, so a worktree made from a person's
+  checkout starts as `person`, and the roles check lets `person` write anything. Before a new worktree's first
+  commit, set its own `clear.role`, `clear.tool` and `clear.model`, or give the role with each commit:
+  `git -c clear.role=<role> commit`.
 - One role per commit. The builder never commits under `tests/audit/` or `findings/`.
 
 ## Checks

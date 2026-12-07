@@ -54,5 +54,5 @@ gap** in your report (which clause, what the contract is missing). If a clause i
 
 ## Commit
 
-Commit only under `tests/audit/`, as the auditor (`git config clear.role auditor`). Your tests are expected
-to fail or not compile until the builder has written the implementation.
+Commit only under `tests/audit/`, as the auditor (`git config --worktree clear.role auditor`). Your tests
+are expected to fail or not compile until the builder has written the implementation.
