@@ -1,5 +1,5 @@
 ---
-clear: 1.2
+clear: 0.2
 spec: rendered-editing
 tier: 2
 owners:
@@ -79,6 +79,34 @@ Subjects: THE Rendered_Pane (`RenderedEditorHosting` and the SwiftUI pane), THE 
   SHALL keep their source unchanged when anything else is edited (markdown-conversion#11.10).
   - Must not: place the insertion point inside a raw HTML block or change it by typing.
   - Example: in `"<div>\nhi\n</div>\n\npara\n"`, typing "!" after "para" writes `"<div>\nhi\n</div>\n\npara!\n"`.
+
+- [1.9] THE Markdown_Editor SHALL show a document's front matter (markdown-conversion#15.1) as a panel at the top
+  of the page, not editable and kept unchanged when anything else is edited (markdown-conversion#15.3), as raw
+  HTML blocks are (1.8): a box with a 1-point border in the rule colour (`#d1d9e0`, dark `#3d444d`), 6-point
+  rounded corners and 8 × 14 points of padding, its text at 0.85 of the page's size with line height 1.5, each
+  field's name in the muted colour (`#59636e`, dark `#9198a1`) in a column as wide as the widest name, 16 points
+  before its value, and each value in the code font (`ui-monospace`) and the text colour, keeping its line breaks
+  and spaces and wrapping long lines. A front matter with no fields shows no panel. The panel's text can't be
+  selected, so a selection over the page, such as Select All, takes only the text around it. WHEN a paste brings
+  a front matter block (7.5) and only empty paragraphs are above it, THE Markdown_Editor SHALL remove them, so the
+  panel stays at the top.
+  - Must not: place the insertion point inside the panel, or change it by typing or by Replace; show the fields as
+    a heading; remove anything after a paste but empty paragraphs above a pasted panel.
+  - Example: in `"---\nkind: add\nticket: MS-1\n---\nWhy\n"`, the panel shows "kind" beside "add" and "ticket" beside
+    "MS-1", above the paragraph "Why"; typing "!" after "Why" writes `"---\nkind: add\nticket: MS-1\n---\n\nWhy!\n"`.
+  - Example: in `"---\nkind: add\n---\n\nadd\n"`, replacing every "add" with "x" in the rendered pane writes
+    `"---\nkind: add\n---\n\nx\n"`.
+  - Example: with View ▸ Dark Mode set to On, the panel's border is `#3d444d` and a field's name `#9198a1`.
+  - Example: `"---\n---\n\ntext\n"` shows no panel; typing "!" after "text" writes `"---\n---\n\ntext!\n"`.
+  - Example: in `"---\nkind: add\n---\n\nWhy\n\nMore\n"`, Edit ▸ Select All selects from "Why" to "More"; typing "new"
+    then writes `"---\nkind: add\n---\n\nnew\n"`, and Delete instead writes `"---\nkind: add\n---\n"`.
+  - Example: with the insertion point at the very start of the page, before the panel, typing "Z" in
+    `"---\nkind: add\n---\n\nWhy\n"` writes `"---\nkind: add\n---\n\nZWhy\n"`.
+  - Example: in an empty document, pasting the plain text `"---\na: 1\n---\n\nx"` shows the panel ("a" beside "1")
+    above the paragraph "x", and writes `"---\na: 1\n---\n\nx\n"`; pasting `"---\na: 1\n---"` instead shows the
+    panel alone and writes `"---\na: 1\n---\n"`.
+  - Decided: 2026-12-07. Front matter is data about the document, not part of its text, so it sits apart in a
+    quiet box above it and is changed in the source pane. The owner chose this look from a preview.
 
 ### Requirement 2: Writing edits back
 

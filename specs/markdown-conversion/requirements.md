@@ -1,5 +1,5 @@
 ---
-clear: 1.2
+clear: 0.2
 spec: markdown-conversion
 tier: 2
 owners:
@@ -17,11 +17,15 @@ The Markdown converter (`markdown.js`) turns a Markdown document into the HTML t
 edited rendered document back into Markdown. It supports a CommonMark subset with the common GitHub (GFM)
 extensions. Rendering a document never changes its Markdown; only edits made in the rendered pane write Markdown
 through this converter, in a consistent style (Requirement 13).
+A document may start with YAML front matter, which isn't Markdown: the converter lists its fields and
+writes it back exactly as it was (Requirement 15).
 
 Examples write Markdown and HTML as JSON-style strings: `"a\nb"` is two lines. `toHTML(x)` is
 `Markdown.toHTML(x)`; `fromHTML(h)` is `Markdown.fromDOM` of a connected element whose `innerHTML` is `h`;
 `roundTrip(x)` is `fromHTML(toHTML(x))` (`MarkdownHarnessScriptAPI`). In HTML examples, every block's `data-line`
 attribute is shown only where it matters, unless the example shows the whole output.
+
+A blank line is one that is empty or holds only spaces and tabs.
 
 Subjects: THE Markdown_Converter (the script), THE Converter_Host (`MarkdownConverting`).
 
@@ -511,3 +515,86 @@ Subjects: THE Markdown_Converter (the script), THE Converter_Host (`MarkdownConv
   - Must not: return a result that differs from the script's.
   - Example: `try await converter.html(for: "# T")` → `"<h1 data-line=\"0\">T</h1>"`.
   - Example: `try await converter.roundTrip("__b__\n")` → `"**b**\n"`.
+
+### Requirement 15: Front matter
+
+- [15.1] WHEN a document's first line is `---` and a later line is `---` or `...`, each with nothing after it but
+  spaces or tabs, THE Markdown_Converter SHALL make those two lines and the lines between them the document's
+  front matter, one block before the rest: `<div data-line="0" class="md-raw md-front-matter"
+  contenteditable="false" data-raw="SOURCE">FIELDS</div>`, where SOURCE is the front matter's lines exactly as
+  written (attribute-escaped, joined by `"\n"`) and FIELDS is the list of its fields (15.2). The lines after it
+  are converted as the rest of the document (Requirements 2–9) and keep their own line numbers (Requirement 10);
+  the front matter's own lines are not Markdown, so none of those requirements reads them.
+  - Must not: change SOURCE, its tabs and trailing spaces included; start front matter at a `---` that isn't the
+    document's first line, or at a first line with spaces before the `---`; take a reference definition (9.3)
+    from the front matter.
+  - Example: `toHTML("---\nkind: add\n---\nWhy")` → `<div data-line="0" class="md-raw md-front-matter"
+    contenteditable="false" data-raw="---\nkind: add\n---"><dl><dt>kind</dt><dd>add</dd></dl></div><p
+    data-line="3">Why</p>` (the whole output).
+  - Example: `toHTML("--- \na: 1\n...\t\n\n# T")` → a front matter block whose `data-raw` is `"--- \na: 1\n...\t"`,
+    then `<h1 data-line="4">T</h1>`.
+  - Example: `toHTML("---\nno end")` → `<hr data-line="0"><p data-line="1">no end</p>`;
+    `toHTML(" ---\na: 1\n---")` → `<hr data-line="0"><h2 data-line="1">a: 1</h2>`; `toHTML("x\n\n---\na: 1\n---")` → `<p data-line="0">x</p><hr
+    data-line="2"><h2 data-line="3">a: 1</h2>` (no front matter in any of them).
+  - Example: `toHTML("---\n[id]: http://e.com\n---\n[r][id]")` → a front matter block, then `<p
+    data-line="3">[r][id]</p>` (the definition isn't read).
+  - Example: `toHTML("---\n\tkey: a\n---")` → a front matter block whose `data-raw` is `"---\n\tkey: a\n---"`;
+    `toHTML("---\n---")` → `<div data-line="0" class="md-raw md-front-matter" contenteditable="false"
+    data-raw="---\n---"><dl></dl></div>`.
+  - Decided: 2026-12-07. Front matter is marked as YAML and Jekyll mark it, so a document that starts with a rule
+    and has a later `---` line is read as front matter too, and kept exactly. It is a raw block (`md-raw`), so the
+    editor shows it but doesn't edit it, and writes it back as its source, as it does raw HTML (7.1, 11.10).
+
+- [15.2] THE Markdown_Converter SHALL list the front matter's fields as FIELDS (15.1): one `<dl>`, in order, made
+  from the lines between its first and last lines:
+  - a line that starts with neither a space, a tab, `#` nor `-`, and has a `:` followed by a space, a tab or the
+    line's end, starts a field: its `<dt>` is the text before the first such `:`, and its `<dd>` the text after
+    it, trimmed;
+  - a line that starts with a space, a tab or `-` and isn't blank adds a line to the `<dd>` of the entry before it,
+    if there is one, and an entry's added lines lose the leading spaces and tabs they all start with, compared
+    character by character;
+  - any other line that isn't blank is an entry of its own: an empty `<dt>`, and the line, trimmed, as its `<dd>`.
+
+  The lines of a `<dd>` are joined by `"\n"`, leaving out an empty first line. Trimming removes spaces and tabs at
+  both ends, nothing else. All text is escaped and shown as written, with no formatting, links or entity references.
+  - Must not: drop or format the text of a line that isn't blank; list a blank line; read YAML values, so quotes,
+    comments and brackets stay as written.
+  - Example: `toHTML("---\nclear: 0.3\nowners:\n  spec: \"@a\"\n  product: \"@b\"\nunits: [x, y]\n---")` → FIELDS
+    `<dl><dt>clear</dt><dd>0.3</dd><dt>owners</dt><dd>spec: "@a"\nproduct: "@b"</dd><dt>units</dt><dd>[x,
+    y]</dd></dl>`.
+  - Example: `"---\nvisible: true  # docs\nrun: \"cd u && swift test\"\n---"` → `<dt>visible</dt><dd>true  #
+    docs</dd><dt>run</dt><dd>"cd u &amp;&amp; swift test"</dd>`.
+  - Example: `"---\n# note\ntags:\n- a\n-   b\n\ntext only\nurl: http://e.com/x\nkey:value\n---"` →
+    `<dt></dt><dd># note</dd><dt>tags</dt><dd>- a\n-   b</dd><dt></dt><dd>text only</dd><dt>url</dt><dd>http://e.com/x</dd><dt></dt><dd>key:value</dd>`.
+  - Example: `"---\ndescription: >\n  first\n    second\n---"` → `<dt>description</dt><dd>&gt;\nfirst\n  second</dd>`;
+    `"---\n  indented: x\nkey:\n---"` → `<dt></dt><dd>indented: x</dd><dt>key</dt><dd></dd>`.
+  - Example: `"---\nowners:\n  # who signs\n  spec: a\n# end\n  more\n---"` → `<dt>owners</dt><dd># who signs\nspec:
+    a</dd><dt></dt><dd># end\nmore</dd>`.
+  - Example: `"---\ntitle: <b>*x*</b> &amp; y\n---"` → `<dt>title</dt><dd>&lt;b&gt;*x*&lt;/b&gt; &amp;amp; y</dd>`.
+
+- [15.3] THE Markdown_Converter SHALL write the first front matter block (`div.md-raw.md-front-matter`) among the root's
+  children as its `data-raw` source exactly, before every other block, wherever it is among them. Any other front
+  matter block is a raw block like any other, written where it stands (11.10).
+  - Must not: write the fields' text in place of the source; write anything before the front matter.
+  - Example: `fromHTML("<div class=\"md-raw md-front-matter\" contenteditable=\"false\" data-raw=\"---\na:
+    1\n---\"><dl><dt>a</dt><dd>2</dd></dl></div><p>x</p>")` → `"---\na: 1\n---\n\nx\n"`.
+  - Example: `fromHTML("<p>typed</p><div class=\"md-raw md-front-matter\" contenteditable=\"false\" data-raw=\"---\na:
+    1\n---\"><dl></dl></div><p>x</p>")` → `"---\na: 1\n---\n\ntyped\n\nx\n"`.
+  - Example: `fromHTML("<div class=\"md-raw md-front-matter\" contenteditable=\"false\" data-raw=\"---\na:
+    1\n---\"><dl></dl></div><p>x</p><div class=\"md-raw md-front-matter\" contenteditable=\"false\"
+    data-raw=\"---\nb: 2\n---\"><dl></dl></div>")` → `"---\na: 1\n---\n\nx\n\n---\nb: 2\n---\n"`.
+  - Decided: 2026-12-07. A document keeps its front matter only while the front matter comes first, so text typed
+    above the block is written after it. A document pasted as plain text (rendered-editing#7.5) brings its front
+    matter block with it: written first when the document had none, and as its exact source where it was pasted
+    when it had.
+
+- [15.4] WHEN a document starts with front matter, THE Markdown_Converter's `roundTrip` SHALL give back the front
+  matter byte for byte, then, if anything follows it, one blank line and the rest of the document as Requirement 13
+  writes it.
+  - Must not: change any byte of the front matter.
+  - Example: `roundTrip("---\nclear: 0.3\nspec: x\n---\n\n# T\n")` → the same.
+  - Example: `roundTrip("---\nkind: add\n---\nWhy\n")` → `"---\nkind: add\n---\n\nWhy\n"`.
+  - Example: `roundTrip("---\n# c\n\tx:  y \n...\n")` → the same.
+  - Example: a document of random front matter (fields, indented and `-` lines, comments, blank lines, quotes,
+    tabs, trailing spaces, closed by `---` or `...`) followed by a document generated as in 13.2 → its front
+    matter comes back byte for byte and the rest as `roundTrip` gives the rest alone, over at least 100 documents.

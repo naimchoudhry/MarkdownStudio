@@ -11,11 +11,11 @@ import Foundation
 nonisolated public enum MarkdownScriptAPI {
     /// The global object the script defines.
     public static let globalObject = "Markdown"
-    /// `Markdown.toHTML(markdown: String) -> String`: the HTML for a Markdown document (markdown-conversion,
-    /// Requirements 1–10). Returns "" for an empty document.
+    /// `Markdown.toHTML(markdown: String) -> String`: the HTML for a Markdown document, its front matter first
+    /// (markdown-conversion, Requirements 1–10 and 15). Returns "" for an empty document.
     public static let toHTML = "Markdown.toHTML"
-    /// `Markdown.fromDOM(root: Element) -> String`: the Markdown for the children of `root`
-    /// (markdown-conversion, Requirements 11–12). Returns "" or text ending in exactly one "\n".
+    /// `Markdown.fromDOM(root: Element) -> String`: the Markdown for the children of `root`, front matter first
+    /// (markdown-conversion, Requirements 11–12 and 15.3). Returns "" or text ending in exactly one "\n".
     public static let fromDOM = "Markdown.fromDOM"
     /// `Markdown.isInlineCode(node: Node) -> Bool`: whether `fromDOM` writes `node` as a code span
     /// (markdown-conversion#12.11).
@@ -32,14 +32,20 @@ nonisolated public enum MarkdownHTMLAttribute: String, CaseIterable, Sendable {
     /// On `<ul>`: the bullet character `-`, `*` or `+`. On `<ol>`: the delimiter `.` or `)`
     /// (markdown-conversion#5.1, #11.7).
     case marker = "data-marker"
-    /// On a raw HTML block's `<div class="md-raw">`: the block's exact source (markdown-conversion#7.1, #11.10).
+    /// On a raw block's `<div class="md-raw">`, raw HTML or front matter: the block's exact source
+    /// (markdown-conversion#7.1, #11.10, #15.1, #15.3).
     case rawSource = "data-raw"
 }
 
 /// Classes in the HTML that `toHTML` writes and `fromDOM` reads.
 nonisolated public enum MarkdownHTMLClass: String, CaseIterable, Sendable {
-    /// A raw HTML block, shown sanitised and not editable (`contenteditable="false"`).
+    /// A raw block, not editable (`contenteditable="false"`) and written back as its `data-raw` source: a raw HTML
+    /// block, shown sanitised (markdown-conversion#7.1), or the front matter.
     case rawHTMLBlock = "md-raw"
+    /// The document's front matter, `<div data-line="0" class="md-raw md-front-matter" contenteditable="false"
+    /// data-raw="…">`, showing its fields as one `<dl>` of `<dt>` name and `<dd>` value pairs
+    /// (markdown-conversion#15.1, #15.2). `fromDOM` writes it first (#15.3).
+    case frontMatter = "md-front-matter"
     /// A task-list item `<li class="task">`, whose first child is `<input type="checkbox" contenteditable="false">`.
     case taskItem = "task"
 }
