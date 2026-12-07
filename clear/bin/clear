@@ -9,7 +9,7 @@ Needs only git, Python 3's standard library and the Swift toolchain. Run from an
   clear tags                   contract, implementation and evidence tags cite live clauses
   clear radius <spec>          units implementing the spec, plus consumers of their contracts
   clear evidence <spec> [--seed N]   runs the evidence on a fresh (or given) seed, per clause
-  clear report <spec>          runs the evidence and writes the report to the clear-records branch
+  clear report [spec ...]      runs the evidence and writes each spec's report to clear-records (every spec if none)
   clear ledger <spec>          the spec's deltas
   clear check-pr [--base REF]  every required check, and a summary
 """
@@ -504,14 +504,13 @@ def write_record(path, content, message):
 
 def cmd_report(a):
     seed = random.getrandbits(48)
-    if a.spec == "--all":
-        targets = sorted(n for n, (path, _) in package_targets().items() if n.endswith("Audit"))
-        shared = run_evidence(None, seed, targets)
-        failed = 0
-        for spec in sorted(spec_dirs()):
-            failed += write_report(spec, seed, shared)
-        return 1 if failed else 0
-    return write_report(a.spec, seed, None)
+    specs = list(dict.fromkeys(a.specs)) or sorted(spec_dirs())
+    # Each audit target runs once, however many of the specs share it; each report holds its own spec's targets only.
+    runs = run_audit_targets(seed, sorted({m for spec in specs for m in audit_modules_of(spec)}))
+    failed = 0
+    for spec in specs:
+        failed += write_report(spec, seed, evidence_of(runs, audit_modules_of(spec)))
+    return 1 if failed else 0
 
 
 def write_report(spec, seed, shared):
@@ -623,7 +622,7 @@ def main():
     sub.add_parser("radius").add_argument("spec")
     e = sub.add_parser("evidence"); e.add_argument("spec", nargs="?", default="--all"); e.add_argument("--seed", type=int)
     e.add_argument("--all", action="store_true"); e.add_argument("-v", "--verbose", action="store_true")
-    sub.add_parser("report").add_argument("spec", nargs="?", default="--all")
+    sub.add_parser("report").add_argument("specs", nargs="*", metavar="spec")
     sub.add_parser("ledger").add_argument("spec")
     sub.add_parser("check-pr").add_argument("--base", default="develop")
     a = p.parse_args()
