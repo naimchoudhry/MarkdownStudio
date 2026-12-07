@@ -22,6 +22,7 @@ A 77-second tour: Markdown edited on either side, outline, find, linked scrollin
 **2.1** — December 2026
 - **Front matter.** A document that starts with front matter (`name: value` lines between two `---` lines) shows its fields in a quiet panel at the top of the rendered pane, instead of as a rule and a heading.
 - Editing in the rendered pane keeps front matter exactly as it was; before, any edit there could turn its fields into a heading in the saved file.
+- Saving, closing or quitting with ⌘S, ⌘W or ⌘Q straight after typing in the rendered pane keeps the last edit; before, it could be left out of the saved file.
 
 **2.0** — December 2026
 - **Rebuilt from the ground up.** Every feature is written down as precise rules (`specs/`) and checked by more than 1,400 automatic tests written separately from the code, which found and fixed many small faults along the way.
@@ -153,7 +154,7 @@ The script builds into `build/`, quits the app if it's running, replaces `/Appli
 
 ## How it works
 
-The left pane is an `NSTextView` holding the source, which is the document that's saved. The right pane is a `WKWebView` running a small, dependency-free Markdown engine (`markdown.js`) that converts Markdown to HTML for display and converts the edited HTML back to Markdown. Every rendered block records the source line it came from, which is what keeps linked scrolling aligned. Raw HTML blocks and front matter also carry their exact source, which is written back unchanged.
+The left pane is an `NSTextView` holding the source, which is the document that's saved. The right pane is a `WKWebView` running a small, dependency-free Markdown engine (`markdown.js`) that converts Markdown to HTML for display and converts the edited HTML back to Markdown. An edit is written back a tenth of a second after typing stops, or at once when a ⌘ shortcut (Save, Close, Quit) reaches the page, so the document has it before the shortcut acts. Every rendered block records the source line it came from, which is what keeps linked scrolling aligned. Raw HTML blocks and front matter also carry their exact source, which is written back unchanged.
 
 HTML pages are shown as themselves, loaded from the document's text with their scripts off. `htmleditor.js` runs in its own JavaScript world: it tokenizes the source with the position of every element, matches each element on the page to the tag it came from, and watches edits with a `MutationObserver`. After an edit, it writes again only the source of what changed, reusing the original source for every child, gap and comment that didn't, even where the page's tags overlap.
 
