@@ -1,4 +1,4 @@
-// clear-implements: rendered-editing#1.2, rendered-editing#1.3, rendered-editing#1.6, rendered-editing#1.8, rendered-editing#1.9, rendered-editing#2.1, rendered-editing#2.3, rendered-editing#2.4, rendered-editing#3.1, rendered-editing#3.8, rendered-editing#4.3
+// clear-implements: rendered-editing#1.2, rendered-editing#1.3, rendered-editing#1.6, rendered-editing#1.8, rendered-editing#1.9, rendered-editing#2.1, rendered-editing#2.3, rendered-editing#2.4, rendered-editing#2.5, rendered-editing#3.1, rendered-editing#3.8, rendered-editing#4.3
 // clear-implements: rendered-editing#5.1, rendered-editing#5.2, rendered-editing#5.3, rendered-editing#5.4, rendered-editing#5.5, rendered-editing#5.6, rendered-editing#5.7, rendered-editing#5.8, rendered-editing#5.9, rendered-editing#5.10, rendered-editing#5.11, rendered-editing#5.12, rendered-editing#5.13
 // clear-implements: rendered-editing#6.1, rendered-editing#6.2, rendered-editing#6.3, rendered-editing#6.4, rendered-editing#7.1, rendered-editing#7.2, rendered-editing#7.3, rendered-editing#7.4, rendered-editing#7.5, rendered-editing#8.1, rendered-editing#9.1
 // clear-implements: outline-folding#1.1, outline-folding#1.2, outline-folding#1.3, outline-folding#1.4, outline-folding#2.3, outline-folding#2.4, outline-folding#2.5, outline-folding#2.6, outline-folding#2.7, outline-folding#2.8, outline-folding#3.1, outline-folding#3.2, outline-folding#3.3, outline-folding#4.1, outline-folding#4.2
@@ -66,6 +66,13 @@ function scheduleSync() {
   syncTimer = setTimeout(postMarkdown, 120);
 }
 
+// Writes an edit still waiting for its 120 ms pause now.
+function writeWaitingEdit() {
+  if (syncTimer === null) return;
+  clearTimeout(syncTimer);
+  postMarkdown();
+}
+
 function closestInEditor(node, selector) {
   const el = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
   const match = el?.closest(selector);
@@ -85,6 +92,12 @@ editor.addEventListener('input', () => {
   scheduleFindRefresh();
 });
 editor.addEventListener('change', scheduleSync); // task-list checkboxes
+
+// A key pressed with ⌘ (Save, Close, Quit…) reaches the page before the app's menus act on it, so an edit still
+// waiting is written first and the document has it.
+document.addEventListener('keydown', event => {
+  if (event.metaKey) writeWaitingEdit();
+}, true);
 
 // ⌘-click opens a link while editing; a plain click just places the caret, and is never followed, even on a link
 // inside a raw HTML block, which isn't editable text. Read-only views follow links as a page does.

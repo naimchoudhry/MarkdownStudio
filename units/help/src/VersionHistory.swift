@@ -32,6 +32,7 @@ enum VersionHistory {
     - **Front matter:** a document that starts with front matter (a block of `name: value` lines between two `---` lines, as many tools put at the top of a file) shows its fields in a quiet panel at the top of the rendered pane, names beside values, instead of as a rule and a heading.
     - Editing in the rendered pane keeps the front matter exactly as it was. Before, any edit there could turn its fields into a heading in the saved file.
     - The panel can't be edited or selected there: Select All and typing replace only the text below it, and Replace and Replace All leave it alone. Change or copy front matter in the Markdown pane.
+    - Saving, closing a window or quitting with ⌘S, ⌘W or ⌘Q straight after typing in the rendered pane keeps what you typed. Before, an edit made a split second before the shortcut could be left out of the saved file, and closing or quitting lost it.
 
     ## 2.0 — December 2026
 

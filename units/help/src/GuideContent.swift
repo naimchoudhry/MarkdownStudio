@@ -124,7 +124,7 @@ enum GuideContent {
     ## How syncing works
 
     - When you type in the **Markdown** pane, the rendered pane updates as you type.
-    - When you edit in the **rendered** pane, Markdown Studio converts the result back to Markdown and updates the left pane about a tenth of a second after you stop typing.
+    - When you edit in the **rendered** pane, Markdown Studio converts the result back to Markdown and updates the left pane about a tenth of a second after you stop typing. A keyboard shortcut such as Save (⌘S), Close (⌘W) or Quit (⌘Q) doesn't wait for that pause: what you typed just before it is always saved.
 
     When the source is regenerated from the rendered pane, it's written in a consistent style. For example, reference-style links become inline links. Front matter and raw HTML blocks are always kept exactly as you wrote them. Editing only in the Markdown pane never reformats anything.
 
