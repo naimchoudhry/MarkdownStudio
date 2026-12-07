@@ -350,14 +350,17 @@ def cmd_radius(a):
     print(f"Consumers    {', '.join(consumers) or 'none'}  (+ app/)")
 
 
-def run_evidence(spec, seed, modules=None):
-    """Runs the audit targets serially: main-actor timing evidence needs an unloaded main actor."""
-    if modules is None:
-        s = load_spec(spec)
-        modules = [f"{unit_module(u)}Audit" for u in s["units"] if unit_module(u)]
+def audit_modules_of(spec):
+    """The spec's audit targets, in the order of its units."""
+    return [f"{unit_module(u)}Audit" for u in load_spec(spec)["units"] if unit_module(u)]
+
+
+def run_audit_targets(seed, modules):
+    """Builds, then runs the audit targets serially: main-actor timing evidence needs an unloaded main actor.
+    Returns target -> (output, hung, return code)."""
     env = dict(os.environ, CLEAR_SEED=str(seed))
     subprocess.run(["swift", "build", "--build-tests", "--package-path", str(UNITS)], capture_output=True, env=env)
-    out, code = "", 0
+    runs = {}
     for module in modules:  # one target at a time, so a hung test is named and the rest still run
         with tempfile.TemporaryFile() as sink:  # a file, not a pipe: output can't block or be lost
             proc = subprocess.Popen(["swift", "test", "--skip-build", "--no-parallel", "--package-path", str(UNITS),
@@ -376,12 +379,19 @@ def run_evidence(spec, seed, modules=None):
             ended = set(re.findall(r'Test "(.*)" (?:passed|failed|skipped)', text))
             hung = [n for n in started if n not in ended]
             text += "".join(f'Test "{n}" failed (hung: no result within {TARGET_TIME_LIMIT} s)\n' for n in hung)
-            code = 1
-        else:
-            code = code or proc.returncode
-        out += text
+        runs[module] = (text, hung_out, proc.returncode)
     if os.environ.get("CLEAR_LOG"):
-        Path(os.environ["CLEAR_LOG"]).write_text(out)
+        Path(os.environ["CLEAR_LOG"]).write_text("".join(text for text, _, _ in runs.values()))
+    return runs
+
+
+def evidence_of(runs, modules):
+    """(results, code, output) for these audit targets alone, from a run that included them."""
+    out, code = "", 0
+    for module in modules:
+        text, hung_out, returncode = runs[module]
+        code = 1 if hung_out else code or returncode
+        out += text
     results = {}
     for m in re.finditer(r'^.*?Test "(.*)" (passed|failed|skipped)\b', out, re.M):
         name, state = m.group(1), m.group(2)
@@ -389,6 +399,13 @@ def run_evidence(spec, seed, modules=None):
             results[name] = state
     # Tests that recorded an issue print "... failed after" on their own line too.
     return results, code, out
+
+
+def run_evidence(spec, seed, modules=None):
+    """Runs the spec's audit targets, or the given ones: (results, code, output)."""
+    if modules is None:
+        modules = audit_modules_of(spec)
+    return evidence_of(run_audit_targets(seed, modules), modules)
 
 
 def evaluate(spec, seed, shared=None):
@@ -576,8 +593,10 @@ def cmd_check_pr(a):
                    or any(c.startswith(spec_dirs()[n].relative_to(ROOT).as_posix()) for c in changed))
     evidence = []
     seed = random.getrandbits(48)
+    # Each audit target runs once, however many of the specs share it; each spec is judged on its own targets.
+    runs = run_audit_targets(seed, sorted({m for spec in specs for m in audit_modules_of(spec)})) if specs else {}
     for spec in specs:
-        rows, built, out, _ = evaluate(spec, seed)
+        rows, built, out, _ = evaluate(spec, seed, evidence_of(runs, audit_modules_of(spec)))
         v = verdict_of(rows, load_spec(spec)["tier"])
         print(f"  evidence {spec:26} {v}")
         if not v.startswith("PASS"):
