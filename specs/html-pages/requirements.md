@@ -1,5 +1,5 @@
 ---
-clear: 1.2
+clear: 0.2
 spec: html-pages
 tier: 2
 owners:
@@ -154,6 +154,19 @@ THE Document_Window.
   - Decided: 2026-12-02. Editing such a page duplicated text and lost end tags in the saved source (1.7 did the
     same: typing after "y" wrote `"<!DOCTYPE html>\n<b><p>x</b><p><b>x</b>y!\n"`). An edit must never damage the
     rest of the page (html-pages adopt open question 1, delta REV-2).
+
+- [2.11] WHEN a key is pressed with ⌘ held while an edit on the page is waiting to be written (2.1), THE HTML_Editor
+  SHALL write it as the key reaches the page, instead of 120 milliseconds after the last edit, so that the document
+  has the edit before the app acts on the key (saving, closing the window, quitting), as the Markdown editor does
+  (rendered-editing#2.5).
+  - Must not: save without the edit, or close the window or quit and lose it; write when no edit is waiting; write
+    anything but what 2.1 would have written, or write it again 120 ms later.
+  - Example: typing "!" at the end of "Second" in `"<p>Second</p>"` and pressing ⌘S at once writes
+    `"<p>Second!</p>"`, and the file is saved with the "!".
+  - Example: pressing ⌘S with nothing typed since the last write writes nothing.
+  - Decided: 2026-12-07. An HTML page waits 120 ms before writing too, and nothing wrote a waiting edit sooner, so a
+    shortcut pressed right after typing on the page saved or closed the file without the edit, as in a Markdown
+    document (rendered-editing#2.5, delta MS-2).
 
 ### Requirement 3: Run Scripts
 

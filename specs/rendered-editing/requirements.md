@@ -132,6 +132,21 @@ Subjects: THE Rendered_Pane (`RenderedEditorHosting` and the SwiftUI pane), THE 
   - Must not: write Markdown in any other style than markdown-conversion's.
   - Example: in `"Title\n=====\n\nx\n"`, typing "y" after "x" writes `"# Title\n\nxy\n"`.
 
+- [2.5] WHEN a key is pressed with ⌘ held while an edit in the pane is waiting to be written (2.1), THE
+  Markdown_Editor SHALL write it as the key reaches the page, instead of 120 milliseconds after the last change, so
+  that the document has the edit before the app acts on the key (saving, closing the window, quitting).
+  - Must not: save without the edit, or close the window or quit and lose it; write when no edit is waiting; write
+    anything but what 2.1 would have written, or write it again 120 ms later.
+  - Example: typing "!" at the end of `"Hello"` and pressing ⌘S at once writes `"Hello!\n"`, and the file is saved
+    with the "!".
+  - Example: typing "!" at the end of `"Hello"` and pressing ⌘W or ⌘Q at once writes `"Hello!\n"` before the window
+    closes or the app quits, so the "!" is saved.
+  - Example: typing "abc" quickly at the end of `"x"`, then pressing ⌘C at once, writes `"xabc\n"` once, at ⌘C.
+  - Example: pressing ⌘S with nothing typed since the last write writes nothing.
+  - Decided: 2026-12-07. In release 2.1 (10), ⌘S, ⌘W or ⌘Q pressed within 120 ms of the last edit in the rendered
+    pane wrote the file without that edit, and closing or quitting lost it (delta MS-2). The app acts on a shortcut
+    only after the page has seen the key, so the page writes the waiting edit first.
+
 ### Requirement 3: Formatting state and the toolbar
 
 - [3.1] WHEN the selection, the focus or the content changes, THE Markdown_Editor SHALL post the formatting at the
