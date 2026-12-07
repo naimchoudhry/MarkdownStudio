@@ -119,13 +119,14 @@ enum GuideContent {
     - Smart quotes, smart dashes and text replacement are off here too, so what you type is saved exactly as you typed it.
     - Press **Tab** in a list item to indent it (making a nested list), and **⇧Tab** to outdent it.
     - Press **Return** inside a code block to start a new line in the code block.
+    - Front matter at the top of a document shows as a panel of its fields (see **Syntax Overview**). It can't be edited or selected here: Select All takes only the text below it, and Replace and Replace All leave it alone. Change or copy it in the Markdown pane.
 
     ## How syncing works
 
     - When you type in the **Markdown** pane, the rendered pane updates as you type.
     - When you edit in the **rendered** pane, Markdown Studio converts the result back to Markdown and updates the left pane about a tenth of a second after you stop typing.
 
-    When the source is regenerated from the rendered pane, it's written in a consistent style. For example, reference-style links become inline links. Editing only in the Markdown pane never reformats anything.
+    When the source is regenerated from the rendered pane, it's written in a consistent style. For example, reference-style links become inline links. Front matter and raw HTML blocks are always kept exactly as you wrote them. Editing only in the Markdown pane never reformats anything.
 
     ## Resizing
 
@@ -596,6 +597,21 @@ enum GuideContent {
     - A list
     - with two items
     ~~~
+
+    ## Front matter
+
+    A document may start with **front matter**: lines of `name: value` between two `---` lines, which many tools use to keep details about a file.
+
+    ~~~markdown
+    ---
+    title: Release notes
+    tags: [draft, notes]
+    ---
+
+    # Release notes
+    ~~~
+
+    The rendered pane shows its fields in a panel at the top, names beside values. Front matter isn't Markdown: nothing in it is formatted, and it's saved exactly as you wrote it. Change it in the Markdown pane.
 
     Choose a topic in the sidebar for the full details on each element.
     """#)
@@ -1071,6 +1087,8 @@ enum GuideContent {
     Spaces between the characters are allowed: `- - -`.
 
     > Leave a blank line above `---`. Directly under a line of text, `---` turns that text into a Title 2 heading instead.
+
+    > On the very first line of a document, `---` starts front matter instead when a later line is `---` too (see **Syntax Overview**).
     """#)
 
     static let html = GuideSection(id: "html", title: "HTML", symbol: "curlybraces", markdown: #"""

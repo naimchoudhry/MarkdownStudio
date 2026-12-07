@@ -1,4 +1,4 @@
-// clear-implements: help#4.1, help#4.2, help#4.3
+// clear-implements: help#4.1, help#4.3, help#4.4
 import HelpContract
 import SwiftUI
 
@@ -27,6 +27,12 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 2.1 — December 2026
+
+    - **Front matter:** a document that starts with front matter (a block of `name: value` lines between two `---` lines, as many tools put at the top of a file) shows its fields in a quiet panel at the top of the rendered pane, names beside values, instead of as a rule and a heading.
+    - Editing in the rendered pane keeps the front matter exactly as it was. Before, any edit there could turn its fields into a heading in the saved file.
+    - The panel can't be edited or selected there: Select All and typing replace only the text below it, and Replace and Replace All leave it alone. Change or copy front matter in the Markdown pane.
+
     ## 2.0 — December 2026
 
     Markdown Studio has been rebuilt from the ground up. Every feature is now written down as a set of precise rules, and checked by more than 1,400 automatic tests written separately from the app's code. Along the way, many small faults were found and fixed.

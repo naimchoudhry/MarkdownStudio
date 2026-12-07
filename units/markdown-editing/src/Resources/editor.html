@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- clear-implements: rendered-editing#1.7, rendered-editing#1.8, outline-folding#1.2, syntax-colouring#4.1, syntax-colouring#4.6, find-replace#10.1 -->
+<!-- clear-implements: rendered-editing#1.7, rendered-editing#1.8, rendered-editing#1.9, outline-folding#1.2, syntax-colouring#4.1, syntax-colouring#4.6, find-replace#10.1 -->
 <html>
 <head>
 <meta charset="utf-8">
@@ -76,6 +76,31 @@
   tr:nth-child(2n) td { background: var(--code-bg); }
   del { color: var(--muted); }
   .md-raw { cursor: default; }
+  /* Front matter: a quiet panel of its fields, names beside values */
+  .md-front-matter {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.85em;
+    line-height: 1.5;
+    /* Not selectable, so Select All and typing over the page take only the text around it */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .md-front-matter:has(> dl:empty) { display: none; }
+  .md-front-matter > dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px 16px;
+    margin: 0;
+  }
+  .md-front-matter dt { color: var(--muted); }
+  .md-front-matter dd {
+    margin: 0;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
   /* Collapsible sections */
   #editor > .md-hidden { display: none !important; }
   #editor > .md-foldable { position: relative; }

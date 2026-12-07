@@ -4,6 +4,7 @@
 // clear-implements: markdown-conversion#11.1, markdown-conversion#11.2, markdown-conversion#11.3, markdown-conversion#11.4, markdown-conversion#11.5, markdown-conversion#11.6, markdown-conversion#11.7, markdown-conversion#11.8, markdown-conversion#11.9, markdown-conversion#11.10
 // clear-implements: markdown-conversion#12.1, markdown-conversion#12.2, markdown-conversion#12.3, markdown-conversion#12.4, markdown-conversion#12.5, markdown-conversion#12.6, markdown-conversion#12.7, markdown-conversion#12.8, markdown-conversion#12.9, markdown-conversion#12.10, markdown-conversion#12.11
 // clear-implements: markdown-conversion#13.1, markdown-conversion#13.2, markdown-conversion#13.3, web-content-safety#3.1, web-content-safety#3.2, web-content-safety#3.3
+// clear-implements: markdown-conversion#15.1, markdown-conversion#15.2, markdown-conversion#15.3, markdown-conversion#15.4
 'use strict';
 
 // Converts Markdown (CommonMark + common GFM extensions) to HTML, and an edited
@@ -37,8 +38,9 @@ const Markdown = (() => {
   const escapeAttr = s => escapeCode(s).replace(/"/g, '&quot;');
 
   function toHTML(markdown) {
-    const lines = markdown.replace(/\r\n?/g, '\n').split('\n')
-      .map(line => line.replace(/^[ \t]+/, ws => ws.replace(/\t/g, '    ')));
+    const source = markdown.replace(/\r\n?/g, '\n').split('\n');
+    const frontEnd = frontMatterEnd(source);
+    const lines = source.map(line => line.replace(/^[ \t]+/, ws => ws.replace(/\t/g, '    ')));
 
     // Collect reference definitions ([id]: url "title"), skipping fenced code.
     refs = new Map();
@@ -46,6 +48,7 @@ const Markdown = (() => {
     const lineMap = []; // body index → source line number, for scroll alignment
     let fence = null;
     lines.forEach((line, number) => {
+      if (number <= frontEnd) return; // front matter isn't Markdown
       const f = line.match(FENCE);
       const d = !fence && !f && line.match(REF_DEF);
       if (fence) {
@@ -60,7 +63,38 @@ const Markdown = (() => {
       body.push(line);
       lineMap.push(number);
     });
-    return parseBlocks(body, false, lineMap);
+    const front = frontEnd < 0 ? '' : frontMatterHTML(source.slice(0, frontEnd + 1));
+    return front + parseBlocks(body, false, lineMap);
+  }
+
+  // Front matter: a first line `---` to the next `---` or `...`. Returns the closing line's index, or -1.
+  function frontMatterEnd(lines) {
+    if (!/^---[ \t]*$/.test(lines[0])) return -1;
+    return lines.findIndex((line, i) => i > 0 && /^(?:---|\.\.\.)[ \t]*$/.test(line));
+  }
+
+  // Front matter is kept as its source and shown as a list of its fields: a line `name: value` starts a field,
+  // an indented or `-` line adds a line to the entry before it, and any other line is an entry of its own.
+  function frontMatterHTML(lines) {
+    const trim = text => text.replace(/^[ \t]+|[ \t]+$/g, ''); // spaces and tabs only
+    const entries = [];
+    for (const line of lines.slice(1, -1)) {
+      if (isBlank(line)) continue;
+      const field = /^[^ \t#-]/.test(line) && line.match(/^(.*?):(?=[ \t]|$)/);
+      if (field) entries.push({ name: field[1], first: trim(line.slice(field[0].length)), added: [] });
+      else if (/^[ \t-]/.test(line) && entries.length) entries[entries.length - 1].added.push(line);
+      else entries.push({ name: '', first: trim(line), added: [] });
+    }
+    const items = entries.map(({ name, first, added }) => {
+      const indents = added.map(line => line.match(/^[ \t]*/)[0]);
+      let common = indents[0] ?? '';
+      for (const indent of indents) while (!indent.startsWith(common)) common = common.slice(0, -1);
+      const value = [first, ...added.map(line => line.slice(common.length))];
+      if (value[0] === '' && value.length > 1) value.shift();
+      return `<dt>${escapeCode(name)}</dt><dd>${escapeCode(value.join('\n'))}</dd>`;
+    }).join('');
+    const raw = escapeAttr(lines.join('\n'));
+    return `<div data-line="0" class="md-raw md-front-matter" contenteditable="false" data-raw="${raw}"><dl>${items}</dl></div>`;
   }
 
   function isHtmlBlockStart(line, allowStandalone) {
@@ -389,11 +423,14 @@ const Markdown = (() => {
   const CODE_SPACE = '\uE000';
 
   function fromDOM(root) {
-    const markdown = blocks(root).join('\n\n').replace(/\uE000/g, ' ');
+    // Front matter only counts while it comes first, so it is written first wherever it is.
+    const front = [...root.children].find(el => el.matches('.md-raw.md-front-matter'));
+    const rest = blocks(root, front).join('\n\n').replace(/\uE000/g, ' ');
+    const markdown = [front ? block(front) : '', rest].filter(Boolean).join('\n\n');
     return markdown ? markdown + '\n' : '';
   }
 
-  function blocks(container) {
+  function blocks(container, skip) {
     const out = [];
     let run = [];
     const flush = () => {
@@ -403,7 +440,9 @@ const Markdown = (() => {
       run = [];
     };
     for (const node of container.childNodes) {
-      if (isBlockNode(node)) {
+      if (node === skip) {
+        flush();
+      } else if (isBlockNode(node)) {
         flush();
         const md = block(node);
         if (md) out.push(md);

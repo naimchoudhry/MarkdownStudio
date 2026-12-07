@@ -1,4 +1,4 @@
-// clear-implements: rendered-editing#1.2, rendered-editing#1.3, rendered-editing#1.6, rendered-editing#1.8, rendered-editing#2.1, rendered-editing#2.3, rendered-editing#2.4, rendered-editing#3.1, rendered-editing#3.8, rendered-editing#4.3
+// clear-implements: rendered-editing#1.2, rendered-editing#1.3, rendered-editing#1.6, rendered-editing#1.8, rendered-editing#1.9, rendered-editing#2.1, rendered-editing#2.3, rendered-editing#2.4, rendered-editing#3.1, rendered-editing#3.8, rendered-editing#4.3
 // clear-implements: rendered-editing#5.1, rendered-editing#5.2, rendered-editing#5.3, rendered-editing#5.4, rendered-editing#5.5, rendered-editing#5.6, rendered-editing#5.7, rendered-editing#5.8, rendered-editing#5.9, rendered-editing#5.10, rendered-editing#5.11, rendered-editing#5.12, rendered-editing#5.13
 // clear-implements: rendered-editing#6.1, rendered-editing#6.2, rendered-editing#6.3, rendered-editing#6.4, rendered-editing#7.1, rendered-editing#7.2, rendered-editing#7.3, rendered-editing#7.4, rendered-editing#7.5, rendered-editing#8.1, rendered-editing#9.1
 // clear-implements: outline-folding#1.1, outline-folding#1.2, outline-folding#1.3, outline-folding#1.4, outline-folding#2.3, outline-folding#2.4, outline-folding#2.5, outline-folding#2.6, outline-folding#2.7, outline-folding#2.8, outline-folding#3.1, outline-folding#3.2, outline-folding#3.3, outline-folding#4.1, outline-folding#4.2
@@ -432,9 +432,23 @@ editor.addEventListener('paste', event => {
     const trail = nbsp(text.match(/[ \t]*$/)[0]);
     document.execCommand('insertHTML', false, lead + single[1] + trail);
   } else {
+    const panels = () => [...editor.querySelectorAll(':scope > .md-front-matter')];
+    const before = new Set(panels());
     document.execCommand('insertHTML', false, html);
+    const pasted = panels().find(panel => !before.has(panel));
+    if (pasted) keepFrontMatterAtTop(pasted);
   }
 });
+
+// Pasting front matter into an empty document leaves its empty paragraph above the pasted panel, which belongs at the
+// top: drop empty paragraphs above it when nothing else is there (rendered-editing#1.9).
+function keepFrontMatterAtTop(front) {
+  const above = [];
+  for (let el = front.previousSibling; el; el = el.previousSibling) above.push(el);
+  const empty = node => node.nodeType === Node.TEXT_NODE ? !node.textContent.trim()
+    : node.tagName === 'P' && !node.textContent.trim() && [...node.children].every(child => child.tagName === 'BR');
+  if (above.every(empty)) above.forEach(node => node.remove());
+}
 
 editor.innerHTML = '<p><br></p>';
 
