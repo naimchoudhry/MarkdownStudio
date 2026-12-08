@@ -572,6 +572,18 @@ def check_roles(base):
     return problems
 
 
+def check_process():
+    """Process deltas no one has signed: `approved_by` is missing, empty or still says pending. Report only."""
+    pending = []
+    for d in sorted((ROOT / "clear" / "deltas").glob("*.md")):
+        who = str(front_matter(d.read_text()).get("approved_by", "")).strip()
+        if not who:
+            pending.append(f"{d.relative_to(ROOT)}: no approved_by")
+        elif "pending" in who.lower():
+            pending.append(f"{d.relative_to(ROOT)}: approved_by is {who}")
+    return pending
+
+
 def cmd_check_pr(a):
     base = a.base
     changed = git("diff", "--name-only", f"{base}...HEAD").split()
@@ -608,6 +620,10 @@ def cmd_check_pr(a):
             print(f"                 - {p}")
         if len(problems) > 20:
             print(f"                 … {len(problems) - 20} more")
+    pending = check_process()
+    print(f"{'clear/process':16} {'pass' if not pending else f'report only ({len(pending)})'}")
+    for p in pending[:30]:
+        print(f"                 - {p}")
     print(f"\nSeed {seed}. Specs checked: {', '.join(specs) or 'none'}")
     return 1 if any(status.values()) else 0
 

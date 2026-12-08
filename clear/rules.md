@@ -102,6 +102,7 @@ it. New third-party dependencies need a delta.
 ## Checks
 
 `clear/bin/clear check-pr` runs every required check locally: ids, deltas, tags, roles, evidence, radius.
+It also lists, as a report only, the process deltas in `clear/deltas/` that the process owner hasn't signed.
 Run it before asking for review. Only reports written by `clear/bin/clear report` to `clear-records` count.
 
 ## Project docs
