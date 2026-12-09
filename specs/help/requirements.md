@@ -1,5 +1,5 @@
 ---
-clear: 0.2
+clear: 0.4
 spec: help
 tier: 3
 owners:
@@ -120,11 +120,12 @@ sections, ids), not its wording. Markdown is shown read-only by a renderer the a
   - Example: {"CFBundleShortVersionString": "1.7", "CFBundleVersion": "12"} → "1.7 (12)".
   - Example: {"CFBundleShortVersionString": "1.7"} → "1.7 (?)"; nil → "? (?)".
   - Decided: 2026-12-01. Adopted from release 1.7.
-- [4.4] THE Version History page SHALL be "# Version History", a blank line, "You're using Markdown Studio
+- [4.4] SUPERSEDED by 4.5 on 2026-12-09 (delta MS-3)
+- [4.5] THE Version History page SHALL be "# Version History", a blank line, "You're using Markdown Studio
   **<version>**.", a blank line, then each release as a "## <version> — <Month Year>" section, newest first.
   - Must not: list releases oldest first.
-  - Example: `versionHistoryMarkdown(currentVersion: "2.1 (10)")` starts with "# Version History\n\nYou're using
-    Markdown Studio **2.1 (10)**.\n\n## 2.1 — December 2026".
-  - Example: the release headings run 2.1, 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0.
-  - Decided: 2026-12-07. The rule of 4.2, whose Examples named 2.0 as the newest release; release 2.1 (December
-    2026) is now the newest section, and a section may open with a paragraph before its list (delta MS-1).
+  - Example: `versionHistoryMarkdown(currentVersion: "2.1.2 (11)")` starts with "# Version History\n\nYou're using
+    Markdown Studio **2.1.2 (11)**.\n\n## 2.1.2 — December 2026".
+  - Example: the release headings run 2.1.2, 2.1, 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0.
+  - Decided: 2026-12-09. The rule of 4.4, whose Examples named 2.1 as the newest release; release 2.1.2 (December
+    2026) is now the newest section (delta MS-3).

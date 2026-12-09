@@ -37,7 +37,8 @@ nonisolated public struct FindResult: Equatable, Codable, Sendable {
     public var current: Int
     /// A message when the search can't run, such as an invalid regular expression.
     public var error: String?
-    /// After Replace All: how many matches were replaced.
+    /// After Replace All: how many matches were replaced. Nil, with `error` saying why, when the pane stopped
+    /// before replacing anything (find-replace#6.7).
     public var replaced: Int?
 
     public init(count: Int = 0, current: Int = -1, error: String? = nil, replaced: Int? = nil) {
@@ -102,6 +103,8 @@ nonisolated public enum RenderedFindScriptAPI {
 nonisolated public enum FindError: Error, Equatable, Sendable {
     /// The query isn't a valid regular expression.
     case invalidPattern
+    /// A regular-expression search ran for 5 seconds without finishing and was stopped (find-replace#9.15).
+    case tooSlow
 }
 
 /// The matching rules of find & replace over plain text, used by the source pane. Ranges are UTF-16 offsets,

@@ -1,5 +1,5 @@
 ---
-clear: 1.2
+clear: 0.4
 spec: find-replace
 tier: 2
 owners:
@@ -119,6 +119,10 @@ system alert sound in the app).
 - [4.6] WHEN the query is a regular expression the target pane can't compile, THE Find_Bar SHALL show the pane's error in red (2.3) with no matches and no highlights. The source pane's error is exactly "Invalid regular expression"; the rendered pane's is the page's own message, which starts "Invalid regular expression".
   - Must not: keep the highlights or count of the previous valid query.
   - Example: source pane, "a(" → "Invalid regular expression", Previous/Next disabled. Rendered pane, "a(" → "Invalid regular expression: missing )".
+- [4.7] WHEN the Text_Matcher stops the source pane's search for running too long (9.15), THE Find_Bar SHALL show the source pane's error "Search took too long" in red (2.3), with no matches and no highlights.
+  - Must not: show "No matches", or keep the highlights or count of the previous query.
+  - Example: source pane holding "x", Regular Expression on, query `^+?é` → about 5 seconds later, "Search took too long" in red, Previous/Next disabled.
+  - Decided: 2026-12-09. The owner chose to stop a search that runs too long after 5 seconds and say so (MS-3).
 
 ### Requirement 5: Moving between matches
 
@@ -161,6 +165,10 @@ system alert sound in the app).
 - [6.6] THE Find_Bar SHALL clear the status message whenever a search starts, the current match moves, a Replace is made, or the bar closes.
   - Must not: keep showing "Replaced N matches" after the query changes.
   - Example: "Replaced 3 matches", type in the search field → the status disappears.
+- [6.7] WHEN the Text_Matcher stops a Replace or Replace All in the source pane for running too long (9.15), THE Source_Pane SHALL leave the text unchanged, and THE Find_Bar SHALL show "Search took too long" in red (2.3) with no matches.
+  - Must not: replace some of the matches, or show a "Replaced N matches" status.
+  - Example: a source pane whose `TextMatching` throws `.tooSlow` from `replacingAll` → after Replace All the text is as it was, the error is "Search took too long" and there is no status message.
+  - Decided: 2026-12-09. Replace and Replace All match again in the Text_Matcher, so one can be stopped there even after the search before it finished (MS-3). A search that is stopped after a replacement is 4.7's: the text has changed, and Replace All's status still shows (6.3).
 
 ### Requirement 7: Use Selection for Find
 
@@ -246,6 +254,11 @@ rendered pages' by `findSearch` (subject Rendered_Page). Ranges in `TextMatching
   - Example: pattern `(a)`, text "xyz", range {0, 1}, replacement `[$1]\n` (backslash, n) → `[$1]\n`, unchanged.
   - Example: pattern `(c)at`, text "cat dog", replacement `<$1>`: range {4, 3} → `<$1>`; range {0, 3} → `<c>` (9.8).
   - Decided: 2026-12-02. Adopted from the rebuild (backward-check flag): with no match to expand against, the replacement is used as typed. The source pane searches again after every change (12.1), so the ranges it passes normally hold a match (delta REV-2).
+- [9.15] WHILE Regular Expression is on, WHEN a `TextMatching` function has been matching for 5 seconds without finishing, THE Text_Matcher SHALL stop and throw `FindError.tooSlow`.
+  - Must not: go on matching much past 5 seconds, or return the matches, replacement or text found before it stopped.
+  - Example: `matches(of: FindSearch(query: "^+?é", isRegex: true, matchCase: false, mode: .contains), in: "x")` throws `.tooSlow` after about 5 seconds; ICU on its own never finishes this match.
+  - Example: `(a+)+b` over 40 "a"s → `.tooSlow`. `abc` over a text of a million characters → its matches, well inside the limit.
+  - Decided: 2026-12-09. ICU (`NSRegularExpression`) can go on matching for ever, and the source pane searches on the main thread as you type, so one such pattern froze the app; the owner chose a 5-second limit (MS-3). With Regular Expression off nothing can run away, and 9.12 still holds.
 
 ### Requirement 10: Highlights and revealing matches
 
