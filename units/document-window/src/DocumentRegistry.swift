@@ -20,6 +20,11 @@ final class DocumentRegistry<Entry: AnyObject>: DocumentWindowRegistering {
         self.isRenderedPaneFocused = isRenderedPaneFocused
     }
 
+    /// Written out only to leave it unoptimised: in Release builds, Xcode 26's compiler (Swift 6.3.1) crashes while
+    /// inlining into this generic class's deinit.
+    @_optimize(none)
+    deinit {}
+
     func startObservingWindows() {
         guard observers.isEmpty else { return }
         let center = NotificationCenter.default
