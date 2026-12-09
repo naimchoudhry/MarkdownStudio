@@ -1,11 +1,11 @@
 # CLEAR rules for Markdown Studio
 
-Markdown Studio follows CLEAR 0.2 (Clause-anchored contracts, Ledgered change, Explicit local units,
-Audited independently, Regenerable not repaired). Every agent except the auditor follows this file. The
-auditor follows only its role file in `clear/roles/`.
+Markdown Studio follows CLEAR 0.4 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
+independently, Regenerable not repaired). Every agent except the auditor follows this file. The auditor follows
+only its role file in `clear/roles/`, plus the platform facts in `clear/environment.md`, which every role may read.
 
-Run `clear/bin/clear status` at the start of a session. If a spec is current, start from its
-`requirements.md` instead of re-reading source.
+Run `clear/bin/clear status` at the start of a session. If a spec is current, start from its `requirements.md`
+instead of re-reading source.
 
 ## Zones
 
@@ -13,9 +13,9 @@ Run `clear/bin/clear status` at the start of a session. If a spec is current, st
 |---|---|---|---|
 | Source | `specs/*/requirements.md`, `specs/*/deltas/`, `units/*/contract/` | Drafter or a person | A delta that the spec owner approves |
 | Evidence | `units/*/tests/audit/`, `specs/*/findings/` | Auditor only | The auditor, from the spec and contracts alone |
-| Derived | `units/*/src/`, `units/*/tests/unit/`, `app/`, `specs/*/design.md`, `specs/*/tasks.md` | Builder or a person | Anything that passes the evidence |
-| Process | `clear/`, `.githooks/`, `AGENTS.md`, `CLAUDE.md` | A person | The process owner, with a delta in `clear/deltas/` |
-| Records | the `clear-records` branch | `clear/bin/clear report` only | Never rewritten |
+| Derived | `units/*/src/`, `units/*/tests/unit/`, `units/Package.swift`, `app/`, `Support/`, `MarkdownStudio.xcodeproj/`, `install.sh`, `Design/`, `specs/*/design.md`, `specs/*/tasks.md`, and the user docs (`README.md`, `docs/`) | Builder or a person | Anything that passes the evidence |
+| Process | `clear/`, `.githooks/`, `.gitignore`, `AGENTS.md`, `CLAUDE.md` | A person | The process owner, with a delta in `clear/deltas/` |
+| Records | the `clear-records` branch | `clear/bin/clear report`, `approve` and `handcheck` only; `approve` and `handcheck` are a person's, never an agent's | Never rewritten |
 
 The builder can read and run evidence, never edit it. A failing audit test means the code is wrong, or the
 clause is: raise it, don't change the test.
@@ -42,6 +42,9 @@ units/<unit>/
   and audit targets import implementations.
 - Each implementation target exposes one entry point, an `enum <Module>Unit` (or the type the contract
   names), that the evidence and `app/` call.
+- The provider owns a contract. A consumer that relies on parts of it may test them in
+  `units/<consumer>/tests/audit/contracts/<provider>/`, and `check-pr` runs those tests on every change to the
+  provider, even one that leaves the contract alone. There are none yet.
 
 ## Clauses
 
@@ -55,25 +58,88 @@ units/<unit>/
 - IDs are written out and permanent once cited. Never renumber, reuse or insert; append the next free ID.
 - A removed clause stays as a tombstone: `- [2.1] SUPERSEDED by 2.4 on <date> (delta <ticket>)`, `RETIRED`, or
   `MOVED to <spec>#<id>`.
-- Every Tier 2 clause has at least one Example. Tier 3 clauses should.
+- Every Tier 0, 1 and 2 clause has at least one Example. Tier 3 clauses should.
 - Cross-spec references carry the spec: `find-replace#3.2`.
 - Quote IDs in YAML: `"2.10"`.
+- Split a spec before it grows past about 40 live clauses, along a line a user would recognise, such as one window
+  or one flow: Move deltas carry the clauses across, and each old ID stays as a tombstone that points to the new
+  one. Reports, approvals and staleness are counted for a whole spec, so every change to a large spec is a large
+  change. On 9 December 2026 three specs are past it: `find-replace` (74 live clauses), `markdown-conversion` (63)
+  and `rendered-editing` (54).
 
 ## Deltas
 
 Every change to clauses is a file `specs/<spec>/deltas/<ticket>-<kind>.md`, kind one of add, supersede,
-clarify, retire, move. A bug fix is an Add whose regression test cites the new clause and the violated one.
-A change with no delta (a refactor) must pass the existing evidence unchanged. A revert takes its delta with
-it. New third-party dependencies need a delta.
+clarify, retire, move. One ticket that changes two specs has a delta file in each, under the same key. Ticket keys
+are `MS-<n>` (no tracker); each spec's first delta, `adopt.md`, is from before deltas were named by ticket. A bug
+fix is an Add whose regression test cites the new clause and the violated one. A change with no delta (a refactor)
+must pass the existing evidence unchanged. A revert is a new delta: undo a merged change with a delta that
+supersedes or retires its clauses, so the earlier wording returns under the next free ID and the ledger shows the
+change and its undoing. New third-party dependencies need a delta. A delta whose change users can see says
+`visible: true`, and the user docs change with it (`clear/docs`).
 
 ## Tags
 
 - Contract files start with `// clear-contract: <spec>[, <spec>…]`.
-- Implementation files (Swift, JavaScript, HTML/CSS) list the clauses they implement near the top:
-  `// clear-implements: <spec>#<id>, <spec>#<id>`. Every file in `src/` carries at least one tag.
+- Implementation files (Swift, JavaScript, HTML, CSS) list the clauses they implement near the top, **one
+  clause per line**, in ID order: `// clear-implements: <spec>#<id>`. Every file in `src/` and `app/` carries at
+  least one. (Two branches adding clauses to one shared tag line would conflict.)
 - Each audit test is preceded by `// clear-clause: <spec>#<id>[, …]` and its name starts `<spec>#<id>:`.
+- A test that needs something a runner may lack says so on the line after its clause tag:
+  `// clear-needs: display`. See Tests.
 - Code shaped by a performance budget carries `// clear-budget: <spec>#<id>`. There are no budgets yet, so
   there is no optimised code: readable first.
+
+## Tests
+
+- Evidence uses Swift Testing. Results are PASS, FAIL, NOT RUN (a declared need the runner lacks, with the reason;
+  it blocks the release until it passes elsewhere or a named person checks it by hand) and BACKLOG (no evidence
+  yet; allowed at Tier 2 and 3, never at Tier 0 or 1).
+- Needs the runner can provide: `display` (a logged-in macOS session with a window server: WebKit and AppKit
+  views), `network`, `app` (the built app running, which is never provided: those clauses are checked by hand).
+  `clear/bin/clear` sets `CLEAR_PROVIDES` to what this runner has. Markdown Studio's evidence declares no needs
+  yet, so on a runner without a display its WebKit and AppKit tests fail instead of giving NOT RUN; the auditor
+  adds `clear-needs` lines as it next writes each spec's evidence.
+- A hand check belongs to one clause. It lapses when the clause's text changes, when a file tagged
+  `clear-implements` with that clause changes, when a file with no tag changes in the spec's units or in the app
+  shell (`app/`, `Support/`, the Xcode project), or when the Xcode project's settings change apart from its two
+  version numbers. A contract change counts through the tagged source that changes with it. So tag every source
+  file, and keep each file to few clauses: a file tagged with many clauses lapses them all.
+- A hand check records the build it was made on. One that hasn't lapsed is carried into the next release, and
+  `clear status` and the reports say so, with that build. It is done again once 5 releases of later versions than
+  that build have been tagged. Sign one clause at a time, on the build that will ship: dozens signed in one minute
+  were confirmed, not done, and say that the rules ask for more checks than a person can make.
+- Each hand check is a debt, paid at every change that reaches its clause. `clear status` counts each spec's. Keep
+  each test's `clear-needs` line accurate, move a clause to evidence that runs as soon as a runner can provide what
+  it needs, and say in the test when only an eye can judge a clause, such as how a layout looks.
+- Every test has a time limit: `time_limit` (seconds) in the spec's front matter, 60 when it sets none. A test past
+  its limit is a FAIL that names the test and the limit. (Swift Testing's own `.timeLimit` takes whole minutes.)
+- A test that measures (pixels, timing, colours) first measures a known reference in the same run, and fails as
+  an instrument fault if the reference reads wrong.
+- Property tests take their seed from `CLEAR_SEED` and print it on failure. A failure on a new seed is triaged by
+  the auditor first: a wrong generator or oracle is fixed in the evidence, a code fault becomes a regression test
+  with that seed.
+- Keep shared helpers and fixtures small: a change to one that many specs share makes all their reports stale.
+  Anything one spec needs lives in its own folder.
+
+## Gates
+
+- Gate 1 approves a delta: `clear/bin/clear approve <ticket> --spec <spec> --as <role> --gate 1`, by the spec
+  owner at Tier 3, and by the spec owner and the product owner at Tier 2. A person holding two roles approves in
+  each capacity, and at Tier 2 and 3 one approval may name several (`--as spec,product`); the record lists each.
+  Before Gate 1, check each Example against the other clauses: an Example that another clause contradicts goes
+  back to the drafter.
+- Gate 2 checks the evidence at Tier 2, on a sample of the delta's clauses: `--as evidence --gate 2`. Tier 3 has
+  no Gate 2.
+- An approval covers what was approved. Gate 1 records the intent (the spec's and its contracts' fingerprints) and
+  Gate 2 the evidence fingerprint; a later change to either makes the approval stale, and it is given again. The
+  tier a change is approved at is the base's, or the change's own when that is more critical, so a change can't
+  lower the tier that judges it.
+- At Tier 2 and 3 a delta needn't be approved before the build. A small change may take Gate 1 and Gate 2 in one
+  sitting at the end, with the delta, the evidence and the report side by side: five clauses or fewer, no contract
+  change, and no units changed but those its spec lists. Anything larger takes the gates in order.
+- A release with only Tier 2 and 3 changes is released by policy: every report PASS and current, and no NOT RUN
+  result without a hand check that stands. Nothing ships with a blocked or stale report.
 
 ## Code
 
@@ -97,15 +163,52 @@ it. New third-party dependencies need a delta.
   checkout starts as `person`, and the roles check lets `person` write anything. Before a new worktree's first
   commit, set its own `clear.role`, `clear.tool` and `clear.model`, or give the role with each commit:
   `git -c clear.role=<role> commit`.
-- One role per commit. The builder never commits under `tests/audit/` or `findings/`.
+- One role per commit. `.githooks/prepare-commit-msg` writes the Role, Tool, Model and Session trailers from those
+  settings; nobody types them. The builder never commits under `tests/audit/` or `findings/`.
 
 ## Checks
 
-`clear/bin/clear check-pr` runs every required check locally: ids, deltas, tags, roles, evidence, radius.
-It also lists, as a report only, the process deltas in `clear/deltas/` that the process owner hasn't signed.
-Run it before asking for review. Only reports written by `clear/bin/clear report` to `clear-records` count.
+`clear/bin/clear check-pr` runs every check locally: ids, deltas, tags, roles, evidence, docs and hygiene, which
+fail it, and approvals, specs past 40 live clauses and the process deltas in `clear/deltas/` that the process owner
+hasn't signed, which it lists as a report only. There is no CI, so run it before every merge, in a detached worktree of the commit
+(`git worktree add --detach <folder> <commit>`), so that nothing edits the files while it runs. The checks come
+from the base: when a change edits `clear/bin/clear`, the base's copy runs them, so a change can't choose the
+checks that judge it, and `--own` tries the change's own copy.
+
+Only reports written by `clear/bin/clear report` to `clear-records` count, and only approvals and hand checks
+written there by a person running `clear/bin/clear approve` or `handcheck`. An approval in a chat is not a gate.
+Each report run adds its own record, filed under the spec's five fingerprints and the run, so no run writes over
+another. A spec is current when the latest report for its fingerprints is PASS and no run on the same fingerprints
+failed a test: a failure can't be re-run until it passes, only fixed in the code or the evidence.
+
+## The command
+
+`clear/bin/clear` keeps what CLEAR 0.4 asks of a clear command. It calls no model and needs no network: the same
+files, seed and environment give the same verdict. It works the fingerprints out again from the files in front of
+it at every run. Agents and the person run the same subcommands and get the same lines. A failed check exits
+non-zero and names the clause, file or commit at fault. A name that isn't a spec, an argument it doesn't know or a
+`--base` that names no commit stops it before anything is built or written. Only `report`, `approve` and
+`handcheck` add to the records, and they only ever add; only `worktree` writes files, and every other subcommand
+only reads. Reports and approvals have a fixed shape, each spec is judged on its own units' evidence, and it needs
+only git, Python's standard library and the Swift toolchain. Its version is pinned in `clear/VERSION`.
+
+Where it departs, and why: there is no CI, so `approve` and `handcheck` write a person's records. There is no
+`selftest`, `examples`, `matrix` or `qualify` yet. Every change to the command is a process delta that says what
+was compared: the old and new command run on the same inputs, in a copy of the repository, so that the trial
+writes no real record. A change that could alter a verdict takes a new command version, which makes every report
+stale.
+
+## Auditing without CI
+
+The auditor works in a sandbox made by `clear/bin/clear worktree auditor <spec…> --export <dir>`: its role file,
+`clear/environment.md`, `units/Package.swift`, every spec and delta, every contract and the named specs' existing
+evidence, never the implementation. Its tests can't be built there, so a coordinating agent copies the evidence
+back, runs it with `clear/bin/clear evidence` and returns only the results. The backward check is a fresh auditor
+session on a full, read-only checkout.
 
 ## Project docs
 
 User-visible changes still follow the documentation rules in `CLAUDE.md` (version history, guide, Help menu,
-README).
+README). The user docs are Derived: the builder writes them, and they never count as evidence. A delta marked
+`visible: true` needs `README.md` and `units/help/src/VersionHistory.swift` to change in the same change, which
+`clear/docs` checks.

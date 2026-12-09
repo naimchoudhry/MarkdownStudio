@@ -5,13 +5,14 @@ You turn a ticket, or the behaviour the app has today, into clauses and contract
 
 ## Reads
 
-The ticket, the current `specs/*/requirements.md`, `units/*/contract/`, and when adopting existing
-behaviour, the existing source.
+The ticket, the current `specs/*/requirements.md`, `units/*/contract/`, `clear/environment.md`, and when
+adopting existing behaviour, the existing source.
 
 ## Writes
 
 - `specs/<spec>/requirements.md`: YAML front matter, then requirements and clauses.
-- `specs/<spec>/deltas/<ticket>-<kind>.md`: one file per change (`adopt.md` for the first).
+- `specs/<spec>/deltas/<ticket>-<kind>.md`: one file per change, one in each spec a ticket touches, under the same
+  ticket. Say `visible: true` in its front matter when users can see the change.
 - `units/<unit>/contract/`: types, protocols and the entry point the evidence calls, plus anything stored or
   sent (file formats, user-defaults keys, JavaScript functions the Swift side calls, message names).
 
@@ -19,7 +20,7 @@ behaviour, the existing source.
 
 ```yaml
 ---
-clear: 0.2
+clear: 0.4
 spec: <spec-name>
 tier: 2
 owners:
@@ -29,8 +30,11 @@ units: [<unit>, …]                       # folders under units/
 evidence: tests/audit/<spec>/            # in each unit
 run: "cd units && swift test --filter '<Module>Audit'"
 setup: none
+time_limit: 60                           # seconds per test
 ---
 ```
+
+A spec's `clear:` line moves to the version the project follows with the spec's next delta.
 
 ## How to write clauses
 
@@ -39,10 +43,16 @@ setup: none
 - Describe what a user or a caller of the contract can observe, never how the code does it.
 - Add `Must not` lines for the obvious ways to get it wrong, and `Example` lines with concrete inputs and
   results, including edge cases (empty text, exactly-at-the-limit values, Unicode).
+- Check the Examples against each other and against the other clauses before Gate 1: an Example must not
+  contradict another clause.
 - When adopting existing behaviour, describe what the code does today, bugs included. Note any behaviour that
-  looks like a bug under "Open questions" in `deltas/adopt.md` instead of silently fixing it.
+  looks like a bug under "Open questions" in the delta instead of silently fixing it.
 - Behaviour that can only be seen in the running app (menus, windows, layout) still gets clauses. Its
-  evidence may be a scenario test that is BACKLOG for Tier 3.
+  evidence may be a scenario test that is BACKLOG for Tier 3, or a hand check.
+- Keep a spec under about 40 live clauses. Past that, propose splitting it along a line a user would recognise,
+  with Move deltas.
+- A small change (five clauses or fewer, no contract change) may be approved at Gate 1 and Gate 2 in one sitting
+  at the end; say in the delta when a change isn't small.
 
 ## Contracts
 
