@@ -1,4 +1,32 @@
-// clear-implements: find-replace#1.1, find-replace#1.2, find-replace#1.3, find-replace#1.4, find-replace#1.5, find-replace#1.8, find-replace#2.3, find-replace#3.3, find-replace#4.1, find-replace#4.2, find-replace#4.3, find-replace#4.5, find-replace#5.1, find-replace#5.2, find-replace#5.3, find-replace#5.4, find-replace#5.5, find-replace#6.1, find-replace#6.2, find-replace#6.3, find-replace#6.4, find-replace#6.6, find-replace#7.1, find-replace#7.2, find-replace#7.3, find-replace#8.1, find-replace#8.2, find-replace#8.4, find-replace#8.5
+// clear-implements: find-replace#1.1
+// clear-implements: find-replace#1.2
+// clear-implements: find-replace#1.3
+// clear-implements: find-replace#1.4
+// clear-implements: find-replace#1.5
+// clear-implements: find-replace#1.8
+// clear-implements: find-replace#2.3
+// clear-implements: find-replace#3.3
+// clear-implements: find-replace#4.1
+// clear-implements: find-replace#4.2
+// clear-implements: find-replace#4.3
+// clear-implements: find-replace#4.5
+// clear-implements: find-replace#5.1
+// clear-implements: find-replace#5.2
+// clear-implements: find-replace#5.3
+// clear-implements: find-replace#5.4
+// clear-implements: find-replace#5.5
+// clear-implements: find-replace#6.1
+// clear-implements: find-replace#6.2
+// clear-implements: find-replace#6.3
+// clear-implements: find-replace#6.4
+// clear-implements: find-replace#6.6
+// clear-implements: find-replace#7.1
+// clear-implements: find-replace#7.2
+// clear-implements: find-replace#7.3
+// clear-implements: find-replace#8.1
+// clear-implements: find-replace#8.2
+// clear-implements: find-replace#8.4
+// clear-implements: find-replace#8.5
 import Foundation
 import Observation
 import FindReplaceContract

@@ -1,4 +1,12 @@
-// clear-implements: json-folding#1.2, json-folding#1.3, json-folding#2.2, json-folding#2.3, json-folding#2.5, json-folding#2.6, json-folding#3.1, json-folding#3.2, json-folding#4.1
+// clear-implements: json-folding#1.2
+// clear-implements: json-folding#1.3
+// clear-implements: json-folding#2.2
+// clear-implements: json-folding#2.3
+// clear-implements: json-folding#2.5
+// clear-implements: json-folding#2.6
+// clear-implements: json-folding#3.1
+// clear-implements: json-folding#3.2
+// clear-implements: json-folding#4.1
 import Foundation
 import JSONFoldingContract
 

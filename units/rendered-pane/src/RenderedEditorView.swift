@@ -1,12 +1,49 @@
-// clear-implements: rendered-editing#1.1, rendered-editing#1.3, rendered-editing#1.4, rendered-editing#1.5, rendered-editing#2.2, rendered-editing#3.8
-// clear-implements: rendered-editing#5.13, rendered-editing#6.4, rendered-editing#6.5, rendered-editing#9.1, rendered-editing#9.2, rendered-editing#10.1
-// clear-implements: rendered-editing#10.2, rendered-editing#10.3, outline-folding#3.3
-// clear-implements: html-pages#1.1, html-pages#1.2, html-pages#1.4, html-pages#1.5, html-pages#3.2, html-pages#3.3, html-pages#3.4, html-pages#4.2
-// clear-implements: local-files#1.2, local-files#1.3, local-files#3.2, local-files#3.3, local-files#4.2, local-files#4.3
-// clear-implements: web-content-safety#1.1, web-content-safety#1.2, web-content-safety#1.3, web-content-safety#2.1, web-content-safety#2.2
-// clear-implements: web-content-safety#2.3, web-content-safety#2.5, web-content-safety#2.6, web-content-safety#2.7, web-content-safety#2.8
-// clear-implements: web-content-safety#3.4, web-content-safety#4.1
-// clear-implements: find-replace#8.1, find-replace#11.8, linked-scrolling#6.2, linked-scrolling#6.3, linked-scrolling#9.1
+// clear-implements: find-replace#8.1
+// clear-implements: find-replace#11.8
+// clear-implements: html-pages#1.1
+// clear-implements: html-pages#1.2
+// clear-implements: html-pages#1.4
+// clear-implements: html-pages#1.5
+// clear-implements: html-pages#3.2
+// clear-implements: html-pages#3.3
+// clear-implements: html-pages#3.4
+// clear-implements: html-pages#4.2
+// clear-implements: linked-scrolling#6.2
+// clear-implements: linked-scrolling#6.3
+// clear-implements: linked-scrolling#9.1
+// clear-implements: local-files#1.2
+// clear-implements: local-files#1.3
+// clear-implements: local-files#3.2
+// clear-implements: local-files#3.3
+// clear-implements: local-files#4.2
+// clear-implements: local-files#4.3
+// clear-implements: outline-folding#3.3
+// clear-implements: rendered-editing#1.1
+// clear-implements: rendered-editing#1.3
+// clear-implements: rendered-editing#1.4
+// clear-implements: rendered-editing#1.5
+// clear-implements: rendered-editing#2.2
+// clear-implements: rendered-editing#3.8
+// clear-implements: rendered-editing#5.13
+// clear-implements: rendered-editing#6.4
+// clear-implements: rendered-editing#6.5
+// clear-implements: rendered-editing#9.1
+// clear-implements: rendered-editing#9.2
+// clear-implements: rendered-editing#10.1
+// clear-implements: rendered-editing#10.2
+// clear-implements: rendered-editing#10.3
+// clear-implements: web-content-safety#1.1
+// clear-implements: web-content-safety#1.2
+// clear-implements: web-content-safety#1.3
+// clear-implements: web-content-safety#2.1
+// clear-implements: web-content-safety#2.2
+// clear-implements: web-content-safety#2.3
+// clear-implements: web-content-safety#2.5
+// clear-implements: web-content-safety#2.6
+// clear-implements: web-content-safety#2.7
+// clear-implements: web-content-safety#2.8
+// clear-implements: web-content-safety#3.4
+// clear-implements: web-content-safety#4.1
 import AppKit
 import SwiftUI
 import WebKit

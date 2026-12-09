@@ -1,4 +1,12 @@
-// clear-implements: syntax-colouring#1.1, syntax-colouring#1.2, syntax-colouring#1.3, syntax-colouring#1.4, syntax-colouring#1.5, syntax-colouring#1.6, syntax-colouring#1.7, syntax-colouring#1.8, syntax-colouring#1.9
+// clear-implements: syntax-colouring#1.1
+// clear-implements: syntax-colouring#1.2
+// clear-implements: syntax-colouring#1.3
+// clear-implements: syntax-colouring#1.4
+// clear-implements: syntax-colouring#1.5
+// clear-implements: syntax-colouring#1.6
+// clear-implements: syntax-colouring#1.7
+// clear-implements: syntax-colouring#1.8
+// clear-implements: syntax-colouring#1.9
 'use strict';
 
 // A small syntax highlighter for fenced code blocks. It only produces token ranges; editor.js

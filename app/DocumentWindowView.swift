@@ -1,9 +1,37 @@
-// clear-implements: document-window#1.1, document-window#1.2, document-window#1.3, document-window#1.4, document-window#1.5, document-window#1.6
-// clear-implements: document-window#2.1, document-window#2.3, document-window#2.5, document-window#2.6, document-window#3.1, document-window#3.4
-// clear-implements: document-window#4.1, document-window#5.4, document-window#5.5, find-replace#1.7, find-replace#2.6, find-replace#8.3, find-replace#8.4
-// clear-implements: linked-scrolling#1.1, linked-scrolling#5.2, rendered-editing#3.3, file-path-display#2.1, file-path-display#3.2
-// clear-implements: file-path-display#4.1, file-path-display#4.2, document-files#4.6, document-files#5.1, document-files#7.1
-// clear-implements: view-options#2.6, view-options#4.4, window-placement#1.2, window-placement#5.1, window-placement#6.1
+// clear-implements: document-files#4.6
+// clear-implements: document-files#5.1
+// clear-implements: document-files#7.1
+// clear-implements: document-window#1.1
+// clear-implements: document-window#1.2
+// clear-implements: document-window#1.3
+// clear-implements: document-window#1.4
+// clear-implements: document-window#1.5
+// clear-implements: document-window#1.6
+// clear-implements: document-window#2.1
+// clear-implements: document-window#2.3
+// clear-implements: document-window#2.5
+// clear-implements: document-window#2.6
+// clear-implements: document-window#3.1
+// clear-implements: document-window#3.4
+// clear-implements: document-window#4.1
+// clear-implements: document-window#5.4
+// clear-implements: document-window#5.5
+// clear-implements: file-path-display#2.1
+// clear-implements: file-path-display#3.2
+// clear-implements: file-path-display#4.1
+// clear-implements: file-path-display#4.2
+// clear-implements: find-replace#1.7
+// clear-implements: find-replace#2.6
+// clear-implements: find-replace#8.3
+// clear-implements: find-replace#8.4
+// clear-implements: linked-scrolling#1.1
+// clear-implements: linked-scrolling#5.2
+// clear-implements: rendered-editing#3.3
+// clear-implements: view-options#2.6
+// clear-implements: view-options#4.4
+// clear-implements: window-placement#1.2
+// clear-implements: window-placement#5.1
+// clear-implements: window-placement#6.1
 import AppKit
 import DocumentFiles
 import DocumentFilesContract

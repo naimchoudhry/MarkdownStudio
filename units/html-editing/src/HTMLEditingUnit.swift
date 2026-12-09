@@ -1,4 +1,5 @@
-// clear-implements: html-pages#1.3, web-content-safety#1.3
+// clear-implements: html-pages#1.3
+// clear-implements: web-content-safety#1.3
 import Foundation
 import HTMLEditingContract
 

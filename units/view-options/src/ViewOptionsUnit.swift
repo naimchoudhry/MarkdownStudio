@@ -1,4 +1,10 @@
-// clear-implements: view-options#1.1, view-options#2.5, view-options#2.6, view-options#3.4, view-options#4.3, view-options#4.4, view-options#4.5
+// clear-implements: view-options#1.1
+// clear-implements: view-options#2.5
+// clear-implements: view-options#2.6
+// clear-implements: view-options#3.4
+// clear-implements: view-options#4.3
+// clear-implements: view-options#4.4
+// clear-implements: view-options#4.5
 import AppKit
 import SwiftUI
 import ViewOptionsContract

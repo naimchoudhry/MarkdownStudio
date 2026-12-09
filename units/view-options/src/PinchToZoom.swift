@@ -1,4 +1,8 @@
-// clear-implements: view-options#3.1, view-options#3.2, view-options#3.3, view-options#3.4, view-options#3.5
+// clear-implements: view-options#3.1
+// clear-implements: view-options#3.2
+// clear-implements: view-options#3.3
+// clear-implements: view-options#3.4
+// clear-implements: view-options#3.5
 import AppKit
 import ViewOptionsContract
 import WebKit

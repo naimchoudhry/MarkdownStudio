@@ -1,4 +1,8 @@
-// clear-implements: view-options#4.1, view-options#4.2, view-options#4.3, view-options#4.4, view-options#4.5
+// clear-implements: view-options#4.1
+// clear-implements: view-options#4.2
+// clear-implements: view-options#4.3
+// clear-implements: view-options#4.4
+// clear-implements: view-options#4.5
 import Foundation
 import Observation
 import SwiftUI

@@ -1,4 +1,10 @@
-// clear-implements: help#2.1, help#2.2, help#2.3, help#2.4, help#3.1, help#3.2, help#3.3
+// clear-implements: help#2.1
+// clear-implements: help#2.2
+// clear-implements: help#2.3
+// clear-implements: help#2.4
+// clear-implements: help#3.1
+// clear-implements: help#3.2
+// clear-implements: help#3.3
 import HelpContract
 import Observation
 import SwiftUI

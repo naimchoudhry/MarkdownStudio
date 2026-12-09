@@ -1,4 +1,5 @@
-// clear-implements: help#2.5, help#2.3
+// clear-implements: help#2.3
+// clear-implements: help#2.5
 import Foundation
 import HelpContract
 

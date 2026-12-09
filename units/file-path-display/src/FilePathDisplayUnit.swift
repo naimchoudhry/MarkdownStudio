@@ -1,4 +1,13 @@
-// clear-implements: file-path-display#1.1, file-path-display#2.1, file-path-display#2.2, file-path-display#3.1, file-path-display#3.2, file-path-display#3.3, file-path-display#4.1, file-path-display#4.2, file-path-display#4.3, file-path-display#4.4
+// clear-implements: file-path-display#1.1
+// clear-implements: file-path-display#2.1
+// clear-implements: file-path-display#2.2
+// clear-implements: file-path-display#3.1
+// clear-implements: file-path-display#3.2
+// clear-implements: file-path-display#3.3
+// clear-implements: file-path-display#4.1
+// clear-implements: file-path-display#4.2
+// clear-implements: file-path-display#4.3
+// clear-implements: file-path-display#4.4
 import FilePathDisplayContract
 import Observation
 import SwiftUI

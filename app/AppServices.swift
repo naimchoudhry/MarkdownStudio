@@ -1,5 +1,15 @@
-// clear-implements: view-options#1.1, view-options#4.3, document-window#5.1, document-window#5.2, document-window#5.3, window-placement#6.2
-// clear-implements: local-files#2.1, help#2.3, help#2.4, help#4.1, help#4.3, file-path-display#3.1
+// clear-implements: document-window#5.1
+// clear-implements: document-window#5.2
+// clear-implements: document-window#5.3
+// clear-implements: file-path-display#3.1
+// clear-implements: help#2.3
+// clear-implements: help#2.4
+// clear-implements: help#4.1
+// clear-implements: help#4.3
+// clear-implements: local-files#2.1
+// clear-implements: view-options#1.1
+// clear-implements: view-options#4.3
+// clear-implements: window-placement#6.2
 import AppKit
 import Combine
 import DocumentFiles

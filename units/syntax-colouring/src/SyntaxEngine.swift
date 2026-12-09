@@ -1,4 +1,6 @@
-// clear-implements: syntax-colouring#1.1, syntax-colouring#1.3, syntax-colouring#1.9
+// clear-implements: syntax-colouring#1.1
+// clear-implements: syntax-colouring#1.3
+// clear-implements: syntax-colouring#1.9
 import Foundation
 import JavaScriptCore
 import SyntaxColouringContract

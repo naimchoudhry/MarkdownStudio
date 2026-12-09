@@ -1,4 +1,8 @@
-// clear-implements: window-placement#1.3, window-placement#4.1, window-placement#4.3, window-placement#5.2, document-window#5.3
+// clear-implements: document-window#5.3
+// clear-implements: window-placement#1.3
+// clear-implements: window-placement#4.1
+// clear-implements: window-placement#4.3
+// clear-implements: window-placement#5.2
 import AppKit
 import DocumentWindowContract
 import UniformTypeIdentifiers

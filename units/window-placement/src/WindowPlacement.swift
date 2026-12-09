@@ -1,4 +1,17 @@
-// clear-implements: window-placement#1.1, window-placement#1.2, window-placement#1.3, window-placement#1.4, window-placement#1.5, window-placement#1.6, window-placement#2.1, window-placement#2.2, window-placement#3.1, window-placement#4.1, window-placement#4.2, window-placement#4.3, window-placement#5.2, window-placement#5.3
+// clear-implements: window-placement#1.1
+// clear-implements: window-placement#1.2
+// clear-implements: window-placement#1.3
+// clear-implements: window-placement#1.4
+// clear-implements: window-placement#1.5
+// clear-implements: window-placement#1.6
+// clear-implements: window-placement#2.1
+// clear-implements: window-placement#2.2
+// clear-implements: window-placement#3.1
+// clear-implements: window-placement#4.1
+// clear-implements: window-placement#4.2
+// clear-implements: window-placement#4.3
+// clear-implements: window-placement#5.2
+// clear-implements: window-placement#5.3
 import AppKit
 import Observation
 import UniformTypeIdentifiers

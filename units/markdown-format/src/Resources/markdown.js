@@ -1,10 +1,68 @@
-// clear-implements: markdown-conversion#1.1, markdown-conversion#1.2, markdown-conversion#1.3, markdown-conversion#1.4, markdown-conversion#1.5, markdown-conversion#2.1, markdown-conversion#2.2, markdown-conversion#2.3, markdown-conversion#2.4, markdown-conversion#2.5, markdown-conversion#2.6
-// clear-implements: markdown-conversion#3.1, markdown-conversion#3.2, markdown-conversion#3.3, markdown-conversion#4.1, markdown-conversion#5.1, markdown-conversion#5.2, markdown-conversion#5.3, markdown-conversion#5.4, markdown-conversion#5.5, markdown-conversion#6.1, markdown-conversion#6.2, markdown-conversion#7.1, markdown-conversion#7.2
-// clear-implements: markdown-conversion#8.1, markdown-conversion#8.2, markdown-conversion#8.3, markdown-conversion#8.4, markdown-conversion#9.1, markdown-conversion#9.2, markdown-conversion#9.3, markdown-conversion#9.4, markdown-conversion#9.5, markdown-conversion#10.1
-// clear-implements: markdown-conversion#11.1, markdown-conversion#11.2, markdown-conversion#11.3, markdown-conversion#11.4, markdown-conversion#11.5, markdown-conversion#11.6, markdown-conversion#11.7, markdown-conversion#11.8, markdown-conversion#11.9, markdown-conversion#11.10
-// clear-implements: markdown-conversion#12.1, markdown-conversion#12.2, markdown-conversion#12.3, markdown-conversion#12.4, markdown-conversion#12.5, markdown-conversion#12.6, markdown-conversion#12.7, markdown-conversion#12.8, markdown-conversion#12.9, markdown-conversion#12.10, markdown-conversion#12.11
-// clear-implements: markdown-conversion#13.1, markdown-conversion#13.2, markdown-conversion#13.3, web-content-safety#3.1, web-content-safety#3.2, web-content-safety#3.3
-// clear-implements: markdown-conversion#15.1, markdown-conversion#15.2, markdown-conversion#15.3, markdown-conversion#15.4
+// clear-implements: markdown-conversion#1.1
+// clear-implements: markdown-conversion#1.2
+// clear-implements: markdown-conversion#1.3
+// clear-implements: markdown-conversion#1.4
+// clear-implements: markdown-conversion#1.5
+// clear-implements: markdown-conversion#2.1
+// clear-implements: markdown-conversion#2.2
+// clear-implements: markdown-conversion#2.3
+// clear-implements: markdown-conversion#2.4
+// clear-implements: markdown-conversion#2.5
+// clear-implements: markdown-conversion#2.6
+// clear-implements: markdown-conversion#3.1
+// clear-implements: markdown-conversion#3.2
+// clear-implements: markdown-conversion#3.3
+// clear-implements: markdown-conversion#4.1
+// clear-implements: markdown-conversion#5.1
+// clear-implements: markdown-conversion#5.2
+// clear-implements: markdown-conversion#5.3
+// clear-implements: markdown-conversion#5.4
+// clear-implements: markdown-conversion#5.5
+// clear-implements: markdown-conversion#6.1
+// clear-implements: markdown-conversion#6.2
+// clear-implements: markdown-conversion#7.1
+// clear-implements: markdown-conversion#7.2
+// clear-implements: markdown-conversion#8.1
+// clear-implements: markdown-conversion#8.2
+// clear-implements: markdown-conversion#8.3
+// clear-implements: markdown-conversion#8.4
+// clear-implements: markdown-conversion#9.1
+// clear-implements: markdown-conversion#9.2
+// clear-implements: markdown-conversion#9.3
+// clear-implements: markdown-conversion#9.4
+// clear-implements: markdown-conversion#9.5
+// clear-implements: markdown-conversion#10.1
+// clear-implements: markdown-conversion#11.1
+// clear-implements: markdown-conversion#11.2
+// clear-implements: markdown-conversion#11.3
+// clear-implements: markdown-conversion#11.4
+// clear-implements: markdown-conversion#11.5
+// clear-implements: markdown-conversion#11.6
+// clear-implements: markdown-conversion#11.7
+// clear-implements: markdown-conversion#11.8
+// clear-implements: markdown-conversion#11.9
+// clear-implements: markdown-conversion#11.10
+// clear-implements: markdown-conversion#12.1
+// clear-implements: markdown-conversion#12.2
+// clear-implements: markdown-conversion#12.3
+// clear-implements: markdown-conversion#12.4
+// clear-implements: markdown-conversion#12.5
+// clear-implements: markdown-conversion#12.6
+// clear-implements: markdown-conversion#12.7
+// clear-implements: markdown-conversion#12.8
+// clear-implements: markdown-conversion#12.9
+// clear-implements: markdown-conversion#12.10
+// clear-implements: markdown-conversion#12.11
+// clear-implements: markdown-conversion#13.1
+// clear-implements: markdown-conversion#13.2
+// clear-implements: markdown-conversion#13.3
+// clear-implements: markdown-conversion#15.1
+// clear-implements: markdown-conversion#15.2
+// clear-implements: markdown-conversion#15.3
+// clear-implements: markdown-conversion#15.4
+// clear-implements: web-content-safety#3.1
+// clear-implements: web-content-safety#3.2
+// clear-implements: web-content-safety#3.3
 'use strict';
 
 // Converts Markdown (CommonMark + common GFM extensions) to HTML, and an edited

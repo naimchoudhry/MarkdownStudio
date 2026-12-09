@@ -1,4 +1,5 @@
-// clear-implements: markdown-conversion#1.1, markdown-conversion#14.1
+// clear-implements: markdown-conversion#1.1
+// clear-implements: markdown-conversion#14.1
 import Foundation
 import WebKit
 import MarkdownFormatContract

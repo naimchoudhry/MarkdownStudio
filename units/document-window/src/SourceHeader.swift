@@ -1,4 +1,9 @@
-// clear-implements: document-window#2.3, document-window#2.4, document-window#3.1, document-window#3.2, document-window#3.3, document-window#3.4
+// clear-implements: document-window#2.3
+// clear-implements: document-window#2.4
+// clear-implements: document-window#3.1
+// clear-implements: document-window#3.2
+// clear-implements: document-window#3.3
+// clear-implements: document-window#3.4
 import DocumentWindowContract
 import SwiftUI
 

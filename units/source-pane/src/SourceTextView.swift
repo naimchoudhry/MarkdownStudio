@@ -1,4 +1,8 @@
-// clear-implements: source-pane#1.2, source-pane#1.7, source-pane#3.5, source-pane#3.6, json-folding#2.4
+// clear-implements: json-folding#2.4
+// clear-implements: source-pane#1.2
+// clear-implements: source-pane#1.7
+// clear-implements: source-pane#3.5
+// clear-implements: source-pane#3.6
 import AppKit
 import JSONFoldingContract
 

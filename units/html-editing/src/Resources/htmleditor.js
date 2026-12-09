@@ -1,8 +1,51 @@
-// clear-implements: html-pages#1.3, html-pages#1.4, html-pages#2.1, html-pages#2.2, html-pages#2.3, html-pages#2.4, html-pages#2.5, html-pages#2.6, html-pages#2.7, html-pages#2.8, html-pages#2.9, html-pages#2.10, html-pages#2.11, html-pages#3.2
-// clear-implements: html-pages#4.1, html-pages#4.2, html-pages#4.3, html-pages#5.2, html-pages#5.3, html-pages#5.4, html-pages#5.5, html-pages#5.6, html-pages#5.7, local-files#3.3, web-content-safety#1.3
-// clear-implements: find-replace#9.1, find-replace#9.2, find-replace#9.3, find-replace#9.4, find-replace#9.6, find-replace#9.7, find-replace#9.9, find-replace#9.13, find-replace#10.1, find-replace#10.2, find-replace#10.4, find-replace#10.5
-// clear-implements: find-replace#11.1, find-replace#11.3, find-replace#11.5, find-replace#11.6, find-replace#11.7, find-replace#11.8, find-replace#12.2
-// clear-implements: linked-scrolling#6.4, linked-scrolling#8.2, linked-scrolling#8.3, linked-scrolling#8.4
+// clear-implements: find-replace#9.1
+// clear-implements: find-replace#9.2
+// clear-implements: find-replace#9.3
+// clear-implements: find-replace#9.4
+// clear-implements: find-replace#9.6
+// clear-implements: find-replace#9.7
+// clear-implements: find-replace#9.9
+// clear-implements: find-replace#9.13
+// clear-implements: find-replace#10.1
+// clear-implements: find-replace#10.2
+// clear-implements: find-replace#10.4
+// clear-implements: find-replace#10.5
+// clear-implements: find-replace#11.1
+// clear-implements: find-replace#11.3
+// clear-implements: find-replace#11.5
+// clear-implements: find-replace#11.6
+// clear-implements: find-replace#11.7
+// clear-implements: find-replace#11.8
+// clear-implements: find-replace#12.2
+// clear-implements: html-pages#1.3
+// clear-implements: html-pages#1.4
+// clear-implements: html-pages#2.1
+// clear-implements: html-pages#2.2
+// clear-implements: html-pages#2.3
+// clear-implements: html-pages#2.4
+// clear-implements: html-pages#2.5
+// clear-implements: html-pages#2.6
+// clear-implements: html-pages#2.7
+// clear-implements: html-pages#2.8
+// clear-implements: html-pages#2.9
+// clear-implements: html-pages#2.10
+// clear-implements: html-pages#2.11
+// clear-implements: html-pages#3.2
+// clear-implements: html-pages#4.1
+// clear-implements: html-pages#4.2
+// clear-implements: html-pages#4.3
+// clear-implements: html-pages#5.2
+// clear-implements: html-pages#5.3
+// clear-implements: html-pages#5.4
+// clear-implements: html-pages#5.5
+// clear-implements: html-pages#5.6
+// clear-implements: html-pages#5.7
+// clear-implements: linked-scrolling#6.4
+// clear-implements: linked-scrolling#8.2
+// clear-implements: linked-scrolling#8.3
+// clear-implements: linked-scrolling#8.4
+// clear-implements: local-files#3.3
+// clear-implements: web-content-safety#1.3
 'use strict';
 
 // Edits an HTML document in place, in the rendered pane. Runs in its own JavaScript world, apart from the page's

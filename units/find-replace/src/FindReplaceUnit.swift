@@ -1,4 +1,8 @@
-// clear-implements: find-replace#3.1, find-replace#3.2, find-replace#1.7, find-replace#1.8, find-replace#9.10
+// clear-implements: find-replace#1.7
+// clear-implements: find-replace#1.8
+// clear-implements: find-replace#3.1
+// clear-implements: find-replace#3.2
+// clear-implements: find-replace#9.10
 import SwiftUI
 import FindReplaceContract
 

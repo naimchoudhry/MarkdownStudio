@@ -1,7 +1,24 @@
-// clear-implements: rendered-editing#4.1, rendered-editing#4.2, outline-folding#2.2, find-replace#3.1, find-replace#3.2, find-replace#3.3
-// clear-implements: document-window#2.4, document-window#5.1, document-window#5.6, view-options#2.5, view-options#4.5
-// clear-implements: file-path-display#3.3, file-path-display#4.3, linked-scrolling#1.4, linked-scrolling#1.5
-// clear-implements: window-placement#1.1, window-placement#4.1, document-files#5.4, help#1.1, help#1.2, help#1.3
+// clear-implements: document-files#5.4
+// clear-implements: document-window#2.4
+// clear-implements: document-window#5.1
+// clear-implements: document-window#5.6
+// clear-implements: file-path-display#3.3
+// clear-implements: file-path-display#4.3
+// clear-implements: find-replace#3.1
+// clear-implements: find-replace#3.2
+// clear-implements: find-replace#3.3
+// clear-implements: help#1.1
+// clear-implements: help#1.2
+// clear-implements: help#1.3
+// clear-implements: linked-scrolling#1.4
+// clear-implements: linked-scrolling#1.5
+// clear-implements: outline-folding#2.2
+// clear-implements: rendered-editing#4.1
+// clear-implements: rendered-editing#4.2
+// clear-implements: view-options#2.5
+// clear-implements: view-options#4.5
+// clear-implements: window-placement#1.1
+// clear-implements: window-placement#4.1
 import AppKit
 import DocumentFilesContract
 import DocumentWindow

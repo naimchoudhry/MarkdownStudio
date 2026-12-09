@@ -1,4 +1,9 @@
-// clear-implements: file-path-display#2.1, file-path-display#2.2, file-path-display#2.3, file-path-display#2.4, file-path-display#2.5, file-path-display#2.6
+// clear-implements: file-path-display#2.1
+// clear-implements: file-path-display#2.2
+// clear-implements: file-path-display#2.3
+// clear-implements: file-path-display#2.4
+// clear-implements: file-path-display#2.5
+// clear-implements: file-path-display#2.6
 import AppKit
 import FilePathDisplayContract
 import SwiftUI

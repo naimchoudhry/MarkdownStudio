@@ -1,4 +1,7 @@
-// clear-implements: source-pane#1.1, source-pane#2.1, source-pane#3.1, source-pane#3.2
+// clear-implements: source-pane#1.1
+// clear-implements: source-pane#2.1
+// clear-implements: source-pane#3.1
+// clear-implements: source-pane#3.2
 import AppKit
 import SwiftUI
 import SourcePaneContract

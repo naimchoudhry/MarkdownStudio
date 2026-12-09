@@ -1,5 +1,15 @@
-// clear-implements: rendered-editing#3.2, rendered-editing#3.3, rendered-editing#3.4, rendered-editing#3.5, rendered-editing#3.6, rendered-editing#3.7
-// clear-implements: rendered-editing#10.3, outline-folding#2.1, outline-folding#2.6, html-pages#3.1, html-pages#3.2, html-pages#5.1
+// clear-implements: html-pages#3.1
+// clear-implements: html-pages#3.2
+// clear-implements: html-pages#5.1
+// clear-implements: outline-folding#2.1
+// clear-implements: outline-folding#2.6
+// clear-implements: rendered-editing#3.2
+// clear-implements: rendered-editing#3.3
+// clear-implements: rendered-editing#3.4
+// clear-implements: rendered-editing#3.5
+// clear-implements: rendered-editing#3.6
+// clear-implements: rendered-editing#3.7
+// clear-implements: rendered-editing#10.3
 import SwiftUI
 import RenderedPaneContract
 

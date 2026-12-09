@@ -1,4 +1,7 @@
-// clear-implements: document-files#5.3, document-files#5.5, document-files#6.1, document-files#6.2
+// clear-implements: document-files#5.3
+// clear-implements: document-files#5.5
+// clear-implements: document-files#6.1
+// clear-implements: document-files#6.2
 import AppKit
 import DocumentFilesContract
 import SwiftUI

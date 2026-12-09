@@ -1,5 +1,15 @@
-// clear-implements: local-files#1.1, local-files#1.4, local-files#1.5, local-files#1.6, local-files#2.1, local-files#2.2, local-files#2.3
-// clear-implements: local-files#2.4, local-files#2.5, local-files#2.6, local-files#2.7, web-content-safety#4.1
+// clear-implements: local-files#1.1
+// clear-implements: local-files#1.4
+// clear-implements: local-files#1.5
+// clear-implements: local-files#1.6
+// clear-implements: local-files#2.1
+// clear-implements: local-files#2.2
+// clear-implements: local-files#2.3
+// clear-implements: local-files#2.4
+// clear-implements: local-files#2.5
+// clear-implements: local-files#2.6
+// clear-implements: local-files#2.7
+// clear-implements: web-content-safety#4.1
 import AppKit
 import Foundation
 import UniformTypeIdentifiers

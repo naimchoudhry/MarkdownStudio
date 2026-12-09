@@ -1,4 +1,8 @@
-// clear-implements: document-window#5.1, document-window#5.2, document-window#5.3, document-window#5.4, document-window#5.5
+// clear-implements: document-window#5.1
+// clear-implements: document-window#5.2
+// clear-implements: document-window#5.3
+// clear-implements: document-window#5.4
+// clear-implements: document-window#5.5
 import AppKit
 import Combine
 import DocumentWindowContract

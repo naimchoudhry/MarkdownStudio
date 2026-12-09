@@ -1,4 +1,16 @@
-// clear-implements: find-replace#1.4, find-replace#1.6, find-replace#1.7, find-replace#2.1, find-replace#2.2, find-replace#2.3, find-replace#2.4, find-replace#2.5, find-replace#2.6, find-replace#2.7, find-replace#2.8, find-replace#2.9, find-replace#2.10
+// clear-implements: find-replace#1.4
+// clear-implements: find-replace#1.6
+// clear-implements: find-replace#1.7
+// clear-implements: find-replace#2.1
+// clear-implements: find-replace#2.2
+// clear-implements: find-replace#2.3
+// clear-implements: find-replace#2.4
+// clear-implements: find-replace#2.5
+// clear-implements: find-replace#2.6
+// clear-implements: find-replace#2.7
+// clear-implements: find-replace#2.8
+// clear-implements: find-replace#2.9
+// clear-implements: find-replace#2.10
 import SwiftUI
 import FindReplaceContract
 

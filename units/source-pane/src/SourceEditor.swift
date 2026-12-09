@@ -1,4 +1,47 @@
-// clear-implements: source-pane#1.1, source-pane#1.2, source-pane#1.3, source-pane#1.4, source-pane#1.5, source-pane#1.6, source-pane#1.7, source-pane#1.8, source-pane#2.1, source-pane#2.2, source-pane#2.3, source-pane#3.3, source-pane#3.4, source-pane#3.5, source-pane#3.6, source-pane#3.7, syntax-colouring#2.1, syntax-colouring#2.2, syntax-colouring#3.1, syntax-colouring#3.2, syntax-colouring#3.3, syntax-colouring#3.4, syntax-colouring#3.5, syntax-colouring#3.6, syntax-colouring#3.7, json-folding#1.1, json-folding#3.1, json-folding#3.2, json-folding#4.1, find-replace#4.4, find-replace#4.6, find-replace#6.1, find-replace#6.3, find-replace#6.5, find-replace#10.1, find-replace#10.2, find-replace#10.3, find-replace#10.5, find-replace#11.7, find-replace#12.1, linked-scrolling#4.5, linked-scrolling#7.1, linked-scrolling#7.2, linked-scrolling#7.3
+// clear-implements: find-replace#4.4
+// clear-implements: find-replace#4.6
+// clear-implements: find-replace#6.1
+// clear-implements: find-replace#6.3
+// clear-implements: find-replace#6.5
+// clear-implements: find-replace#10.1
+// clear-implements: find-replace#10.2
+// clear-implements: find-replace#10.3
+// clear-implements: find-replace#10.5
+// clear-implements: find-replace#11.7
+// clear-implements: find-replace#12.1
+// clear-implements: json-folding#1.1
+// clear-implements: json-folding#3.1
+// clear-implements: json-folding#3.2
+// clear-implements: json-folding#4.1
+// clear-implements: linked-scrolling#4.5
+// clear-implements: linked-scrolling#7.1
+// clear-implements: linked-scrolling#7.2
+// clear-implements: linked-scrolling#7.3
+// clear-implements: source-pane#1.1
+// clear-implements: source-pane#1.2
+// clear-implements: source-pane#1.3
+// clear-implements: source-pane#1.4
+// clear-implements: source-pane#1.5
+// clear-implements: source-pane#1.6
+// clear-implements: source-pane#1.7
+// clear-implements: source-pane#1.8
+// clear-implements: source-pane#2.1
+// clear-implements: source-pane#2.2
+// clear-implements: source-pane#2.3
+// clear-implements: source-pane#3.3
+// clear-implements: source-pane#3.4
+// clear-implements: source-pane#3.5
+// clear-implements: source-pane#3.6
+// clear-implements: source-pane#3.7
+// clear-implements: syntax-colouring#2.1
+// clear-implements: syntax-colouring#2.2
+// clear-implements: syntax-colouring#3.1
+// clear-implements: syntax-colouring#3.2
+// clear-implements: syntax-colouring#3.3
+// clear-implements: syntax-colouring#3.4
+// clear-implements: syntax-colouring#3.5
+// clear-implements: syntax-colouring#3.6
+// clear-implements: syntax-colouring#3.7
 import AppKit
 import FindReplaceContract
 import JSONFoldingContract

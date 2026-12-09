@@ -1,4 +1,8 @@
-// clear-implements: document-window#1.4, document-window#1.6, document-window#2.1, document-window#2.2, document-window#2.5
+// clear-implements: document-window#1.4
+// clear-implements: document-window#1.6
+// clear-implements: document-window#2.1
+// clear-implements: document-window#2.2
+// clear-implements: document-window#2.5
 import AppKit
 import DocumentWindowContract
 import Observation

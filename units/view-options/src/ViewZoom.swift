@@ -1,4 +1,12 @@
-// clear-implements: view-options#1.1, view-options#1.2, view-options#1.3, view-options#1.4, view-options#1.5, view-options#2.1, view-options#2.2, view-options#2.3, view-options#2.4
+// clear-implements: view-options#1.1
+// clear-implements: view-options#1.2
+// clear-implements: view-options#1.3
+// clear-implements: view-options#1.4
+// clear-implements: view-options#1.5
+// clear-implements: view-options#2.1
+// clear-implements: view-options#2.2
+// clear-implements: view-options#2.3
+// clear-implements: view-options#2.4
 import Foundation
 import Observation
 import ViewOptionsContract

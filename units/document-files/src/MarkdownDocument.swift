@@ -1,4 +1,13 @@
-// clear-implements: document-files#1.1, document-files#1.2, document-files#1.3, document-files#1.4, document-files#1.5, document-files#2.1, document-files#2.3, document-files#2.4, document-files#3.1, document-files#3.3
+// clear-implements: document-files#1.1
+// clear-implements: document-files#1.2
+// clear-implements: document-files#1.3
+// clear-implements: document-files#1.4
+// clear-implements: document-files#1.5
+// clear-implements: document-files#2.1
+// clear-implements: document-files#2.3
+// clear-implements: document-files#2.4
+// clear-implements: document-files#3.1
+// clear-implements: document-files#3.3
 import DocumentFilesContract
 import SwiftUI
 import UniformTypeIdentifiers

@@ -1,7 +1,21 @@
-// clear-implements: rendered-editing#1.1, rendered-editing#3.2, rendered-editing#6.4, rendered-editing#9.1, rendered-editing#9.2, rendered-editing#10.3
-// clear-implements: local-files#3.1, local-files#4.2, local-files#4.3
-// clear-implements: web-content-safety#1.1, web-content-safety#1.2, web-content-safety#2.1, web-content-safety#2.2, web-content-safety#2.3, web-content-safety#2.5
-// clear-implements: web-content-safety#2.6, web-content-safety#2.7, web-content-safety#2.8
+// clear-implements: local-files#3.1
+// clear-implements: local-files#4.2
+// clear-implements: local-files#4.3
+// clear-implements: rendered-editing#1.1
+// clear-implements: rendered-editing#3.2
+// clear-implements: rendered-editing#6.4
+// clear-implements: rendered-editing#9.1
+// clear-implements: rendered-editing#9.2
+// clear-implements: rendered-editing#10.3
+// clear-implements: web-content-safety#1.1
+// clear-implements: web-content-safety#1.2
+// clear-implements: web-content-safety#2.1
+// clear-implements: web-content-safety#2.2
+// clear-implements: web-content-safety#2.3
+// clear-implements: web-content-safety#2.5
+// clear-implements: web-content-safety#2.6
+// clear-implements: web-content-safety#2.7
+// clear-implements: web-content-safety#2.8
 import AppKit
 import SwiftUI
 import LocalFilesContract

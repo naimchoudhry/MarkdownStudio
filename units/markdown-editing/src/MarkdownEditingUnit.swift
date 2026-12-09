@@ -1,4 +1,5 @@
-// clear-implements: rendered-editing#1.1, rendered-editing#1.7
+// clear-implements: rendered-editing#1.1
+// clear-implements: rendered-editing#1.7
 import Foundation
 import MarkdownEditingContract
 

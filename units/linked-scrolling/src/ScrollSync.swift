@@ -1,4 +1,17 @@
-// clear-implements: linked-scrolling#1.5, linked-scrolling#2.1, linked-scrolling#2.2, linked-scrolling#2.4, linked-scrolling#2.5, linked-scrolling#3.1, linked-scrolling#3.2, linked-scrolling#3.3, linked-scrolling#4.1, linked-scrolling#4.2, linked-scrolling#4.3, linked-scrolling#4.4, linked-scrolling#5.1, linked-scrolling#6.1
+// clear-implements: linked-scrolling#1.5
+// clear-implements: linked-scrolling#2.1
+// clear-implements: linked-scrolling#2.2
+// clear-implements: linked-scrolling#2.4
+// clear-implements: linked-scrolling#2.5
+// clear-implements: linked-scrolling#3.1
+// clear-implements: linked-scrolling#3.2
+// clear-implements: linked-scrolling#3.3
+// clear-implements: linked-scrolling#4.1
+// clear-implements: linked-scrolling#4.2
+// clear-implements: linked-scrolling#4.3
+// clear-implements: linked-scrolling#4.4
+// clear-implements: linked-scrolling#5.1
+// clear-implements: linked-scrolling#6.1
 import Foundation
 import Observation
 import LinkedScrollingContract

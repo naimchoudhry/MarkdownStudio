@@ -1,4 +1,10 @@
-// clear-implements: document-files#5.1, document-files#5.2, document-files#5.3, document-files#6.1, document-files#6.2, document-files#7.1, document-files#7.2
+// clear-implements: document-files#5.1
+// clear-implements: document-files#5.2
+// clear-implements: document-files#5.3
+// clear-implements: document-files#6.1
+// clear-implements: document-files#6.2
+// clear-implements: document-files#7.1
+// clear-implements: document-files#7.2
 import DocumentFilesContract
 import SwiftUI
 

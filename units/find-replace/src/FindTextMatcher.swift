@@ -1,4 +1,15 @@
-// clear-implements: find-replace#9.1, find-replace#9.2, find-replace#9.3, find-replace#9.4, find-replace#9.6, find-replace#9.7, find-replace#9.8, find-replace#9.10, find-replace#9.11, find-replace#9.12, find-replace#9.13, find-replace#9.14
+// clear-implements: find-replace#9.1
+// clear-implements: find-replace#9.2
+// clear-implements: find-replace#9.3
+// clear-implements: find-replace#9.4
+// clear-implements: find-replace#9.6
+// clear-implements: find-replace#9.7
+// clear-implements: find-replace#9.8
+// clear-implements: find-replace#9.10
+// clear-implements: find-replace#9.11
+// clear-implements: find-replace#9.12
+// clear-implements: find-replace#9.13
+// clear-implements: find-replace#9.14
 import Foundation
 import FindReplaceContract
 

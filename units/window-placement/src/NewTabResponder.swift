@@ -1,4 +1,6 @@
-// clear-implements: window-placement#5.1, window-placement#5.2, window-placement#5.3
+// clear-implements: window-placement#5.1
+// clear-implements: window-placement#5.2
+// clear-implements: window-placement#5.3
 import AppKit
 import WindowPlacementContract
 

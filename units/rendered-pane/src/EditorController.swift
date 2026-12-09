@@ -1,5 +1,15 @@
-// clear-implements: rendered-editing#3.1, rendered-editing#3.8, rendered-editing#5.5, rendered-editing#5.6, rendered-editing#5.13, rendered-editing#10.2, rendered-editing#10.3
-// clear-implements: outline-folding#2.6, outline-folding#2.8, local-files#3.2, local-files#3.3, html-pages#1.2
+// clear-implements: html-pages#1.2
+// clear-implements: local-files#3.2
+// clear-implements: local-files#3.3
+// clear-implements: outline-folding#2.6
+// clear-implements: outline-folding#2.8
+// clear-implements: rendered-editing#3.1
+// clear-implements: rendered-editing#3.8
+// clear-implements: rendered-editing#5.5
+// clear-implements: rendered-editing#5.6
+// clear-implements: rendered-editing#5.13
+// clear-implements: rendered-editing#10.2
+// clear-implements: rendered-editing#10.3
 import Foundation
 import Observation
 import RenderedPaneContract

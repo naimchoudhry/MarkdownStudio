@@ -1,4 +1,7 @@
-// clear-implements: view-options#3.1, view-options#4.3, window-placement#3.1, window-placement#6.2
+// clear-implements: view-options#3.1
+// clear-implements: view-options#4.3
+// clear-implements: window-placement#3.1
+// clear-implements: window-placement#6.2
 import AppKit
 import ViewOptionsContract
 import WindowPlacement

@@ -1,4 +1,7 @@
-// clear-implements: local-files#3.1, local-files#3.2, local-files#3.3, rendered-editing#10.3
+// clear-implements: local-files#3.1
+// clear-implements: local-files#3.2
+// clear-implements: local-files#3.3
+// clear-implements: rendered-editing#10.3
 import SwiftUI
 import LocalFilesContract
 import RenderedPaneContract

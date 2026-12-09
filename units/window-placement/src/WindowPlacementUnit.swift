@@ -1,4 +1,8 @@
-// clear-implements: window-placement#1.1, window-placement#3.1, window-placement#4.1, window-placement#6.1, window-placement#6.2
+// clear-implements: window-placement#1.1
+// clear-implements: window-placement#3.1
+// clear-implements: window-placement#4.1
+// clear-implements: window-placement#6.1
+// clear-implements: window-placement#6.2
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
