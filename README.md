@@ -19,6 +19,9 @@ An 80-second tour: Markdown edited on either side, outline, find, linked scrolli
 
 ## What's new
 
+**2.1.2** — December 2026
+- A regular-expression search in the Markdown pane, an HTML page's source or a text or code file is stopped after 5 seconds, with "Search took too long" in the find bar. Before, some patterns, such as `(a+)+b` over a long run of a's, could search there for ever and freeze the app.
+
 **2.1** — December 2026
 - **Front matter.** A document that starts with front matter (`name: value` lines between two `---` lines) shows its fields in a quiet panel at the top of the rendered pane, instead of as a rule and a heading.
 - Editing in the rendered pane keeps front matter exactly as it was; before, any edit there could turn its fields into a heading in the saved file.
