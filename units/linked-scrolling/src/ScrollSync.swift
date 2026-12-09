@@ -4,8 +4,11 @@ import Observation
 import LinkedScrollingContract
 
 /// Keeps the source and rendered panes aligned while scrolling, when linked.
+///
+/// The conformance's main-actor isolation is written out, not inferred: Xcode 26's compiler can reject an inferred
+/// one for a protocol that refines another, as `LinkedScrollingControlling` refines `ScrollCoordinating`.
 @Observable
-final class ScrollSync: LinkedScrollingControlling {
+final class ScrollSync: @MainActor LinkedScrollingControlling {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let now: () -> ContinuousClock.Instant
     @ObservationIgnored private let isPinching: () -> Bool

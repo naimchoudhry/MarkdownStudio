@@ -8,7 +8,7 @@ public enum SyntaxColouringUnit: SyntaxColouringEntryPoint {
     public static var tokenizerScriptSource: String { SyntaxScript.source }
 
     public static func makeTokenizer() -> any SyntaxTokenizing {
-        JavaScriptSyntaxTokenizer(mainActorTokenizer: MainActorSyntaxTokenizer(),
-                                  backgroundTokenizer: BackgroundSyntaxTokenizer())
+        JavaScriptSyntaxTokenizer(mainActorTokenizer: MainActorSyntaxTokenizer(script: SyntaxScript.source),
+                                  backgroundTokenizer: BackgroundSyntaxTokenizer(script: SyntaxScript.source))
     }
 }

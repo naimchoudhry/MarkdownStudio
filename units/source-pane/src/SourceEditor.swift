@@ -9,7 +9,10 @@ import SyntaxColouringContract
 /// Plain-text source editor backed by `NSTextView` (TextKit 1): the Markdown or HTML pane, or the only pane for
 /// other text files. It applies changes from elsewhere as minimal replacements, colours the text, folds JSON,
 /// searches, and reports its scroll position as a source line.
-final class SourceEditor: NSObject, SourceEditorControlling, NSTextViewDelegate {
+///
+/// The conformance's main-actor isolation is written out, not inferred: Xcode 26's compiler can reject an inferred
+/// one for a protocol that refines others, as `SourceEditorControlling` refines `FindEngine` and `LineScrollable`.
+final class SourceEditor: NSObject, @MainActor SourceEditorControlling, NSTextViewDelegate {
     let scrollView: NSScrollView
     private let sourceTextView: SourceTextView
     var textView: NSTextView { sourceTextView }

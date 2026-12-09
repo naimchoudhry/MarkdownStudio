@@ -3,8 +3,9 @@ import Foundation
 import JavaScriptCore
 import SyntaxColouringContract
 
-/// The tokenizer script, `syntax.js`, shared by the source pane and the rendered page.
-nonisolated enum SyntaxScript {
+/// The tokenizer script, `syntax.js`, shared by the source pane and the rendered page. It's read on the main actor
+/// and handed to each engine: in Xcode 26, the package's `Bundle.module` is main-actor isolated.
+enum SyntaxScript {
     static let source: String = {
         guard let url = Bundle.module.url(forResource: "syntax", withExtension: "js"),
               let source = try? String(contentsOf: url, encoding: .utf8) else { return "" }
@@ -20,14 +21,14 @@ nonisolated final class SyntaxEngine {
     /// The token kinds, in `Syntax.TYPES` order.
     private let kinds: [SyntaxTokenKind?]
 
-    init() {
-        guard !SyntaxScript.source.isEmpty, let context = JSContext() else {
+    init(script: String) {
+        guard !script.isEmpty, let context = JSContext() else {
             context = nil
             tokenizeFunction = nil
             kinds = []
             return
         }
-        context.evaluateScript(SyntaxScript.source)
+        context.evaluateScript(script)
         // Flattens the tokens into [start, end, typeIndex, …] in a typed array, which is cheap to read from Swift.
         context.evaluateScript("""
             function tokenizeFlat(code, language) {
@@ -71,7 +72,11 @@ nonisolated final class SyntaxEngine {
 
 /// Tokenizes large texts away from the main thread, so typing doesn't pause while they're coloured.
 actor BackgroundSyntaxTokenizer {
-    private let engine = SyntaxEngine()
+    private let engine: SyntaxEngine
+
+    init(script: String) {
+        engine = SyntaxEngine(script: script)
+    }
 
     func tokens(in code: String, language: String) -> [SyntaxToken] {
         guard !Task.isCancelled else { return [] }
@@ -82,7 +87,11 @@ actor BackgroundSyntaxTokenizer {
 /// Tokenizes texts up to `SyntaxColouringLimits.backgroundTokenizingLength` on the main actor.
 @MainActor
 final class MainActorSyntaxTokenizer {
-    private let engine = SyntaxEngine()
+    private let engine: SyntaxEngine
+
+    init(script: String) {
+        engine = SyntaxEngine(script: script)
+    }
 
     func tokens(in code: String, language: String) -> [SyntaxToken] {
         engine.tokens(in: code, language: language)

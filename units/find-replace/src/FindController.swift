@@ -4,8 +4,11 @@ import Observation
 import FindReplaceContract
 
 /// Drives the find bar for one document window.
+///
+/// The conformance's main-actor isolation is written out, not inferred: Xcode 26's compiler can reject an inferred
+/// one for a protocol that refines another, as `FindControlling` refines `FindCoordinating`.
 @Observable
-final class FindController: FindControlling {
+final class FindController: @MainActor FindControlling {
     private(set) var isVisible = false
     var showsReplace = false
     var query = "" { didSet { if query != oldValue { search() } } }
