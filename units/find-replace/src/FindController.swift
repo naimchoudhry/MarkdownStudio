@@ -20,6 +20,7 @@
 // clear-implements: find-replace#6.3
 // clear-implements: find-replace#6.4
 // clear-implements: find-replace#6.6
+// clear-implements: find-replace#6.7
 // clear-implements: find-replace#7.1
 // clear-implements: find-replace#7.2
 // clear-implements: find-replace#7.3
@@ -233,6 +234,8 @@ final class FindController: @MainActor FindControlling {
         enqueue { [weak self] in
             let result = await engine.replaceAll(with: replacement)
             self?.apply(result)
+            // A pane that stopped before replacing says why, with no count, and gets no status (find-replace#6.7).
+            guard result.replaced != nil || result.error == nil else { self?.statusMessage = nil; return }
             let replaced = result.replaced ?? 0
             self?.statusMessage = replaced == 1 ? "Replaced 1 match" : "Replaced \(replaced) matches"
         }

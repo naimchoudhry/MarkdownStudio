@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.4
+// clear-implements: help#4.5
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,10 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 2.1.2 — December 2026
+
+    - A regular-expression search in the Markdown pane, an HTML page's source or a text or code file is stopped after 5 seconds, and the find bar says "Search took too long". Before, some patterns, such as `(a+)+b` over a long run of a's, could search there for ever, and the app froze until it was forced to quit, losing unsaved changes.
+
     ## 2.1 — December 2026
 
     - **Front matter:** a document that starts with front matter (a block of `name: value` lines between two `---` lines, as many tools put at the top of a file) shows its fields in a quiet panel at the top of the rendered pane, names beside values, instead of as a rule and a heading.

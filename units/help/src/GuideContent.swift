@@ -410,6 +410,8 @@ enum GuideContent {
 
     In the replacement, `$1`, `$2` and so on insert what each group matched, and `$0` inserts the whole match.
 
+    A search in the Markdown pane, an HTML page's source or a text or code file is stopped after 5 seconds, and the find bar says **Search took too long**. The usual cause is a repeat inside a repeat, such as `(a+)+b` over a long run of a's: rewrite it with a single repeat, such as `a+b`.
+
     ### Examples
 
     | Find | Replace | Effect |

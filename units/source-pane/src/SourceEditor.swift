@@ -1,8 +1,10 @@
 // clear-implements: find-replace#4.4
 // clear-implements: find-replace#4.6
+// clear-implements: find-replace#4.7
 // clear-implements: find-replace#6.1
 // clear-implements: find-replace#6.3
 // clear-implements: find-replace#6.5
+// clear-implements: find-replace#6.7
 // clear-implements: find-replace#10.1
 // clear-implements: find-replace#10.2
 // clear-implements: find-replace#10.3
@@ -460,7 +462,7 @@ final class SourceEditor: NSObject, @MainActor SourceEditorControlling, NSTextVi
             searchError = nil
         } catch {
             matches = []
-            searchError = "Invalid regular expression"
+            searchError = Self.errorMessage(for: error)
         }
         if matches.isEmpty {
             currentMatch = -1
@@ -512,8 +514,16 @@ final class SourceEditor: NSObject, @MainActor SourceEditorControlling, NSTextVi
     func replaceMatch(at index: Int, with replacement: String) async -> FindResult {
         guard let activeSearch, matches.indices.contains(index) else { return result() }
         let range = matches[index]
-        guard let text = try? textMatcher.replacementText(forMatchAt: range, in: textView.string, search: activeSearch,
-                                                          replacement: replacement) else { return result() }
+        let text: String
+        do {
+            text = try textMatcher.replacementText(forMatchAt: range, in: textView.string, search: activeSearch,
+                                                   replacement: replacement)
+        } catch FindError.tooSlow {
+            stopSearch() // the text stays as it was (find-replace#6.7)
+            return result()
+        } catch {
+            return result()
+        }
         replace(range, with: text)
         runSearch(keepingIndex: index)
         revealCurrentMatch()
@@ -521,13 +531,34 @@ final class SourceEditor: NSObject, @MainActor SourceEditorControlling, NSTextVi
     }
 
     func replaceAll(with replacement: String) async -> FindResult {
-        guard let activeSearch, !matches.isEmpty,
-              let replaced = try? textMatcher.replacingAll(of: activeSearch, in: textView.string, with: replacement)
-        else { return result(replaced: 0) }
+        guard let activeSearch, !matches.isEmpty else { return result(replaced: 0) }
+        let replaced: (text: String, count: Int)
+        do {
+            replaced = try textMatcher.replacingAll(of: activeSearch, in: textView.string, with: replacement)
+        } catch FindError.tooSlow {
+            stopSearch() // the text stays as it was, and no "Replaced N matches" (find-replace#6.7)
+            return result()
+        } catch {
+            return result(replaced: 0)
+        }
         // One undoable change covering just the edited span keeps the scroll position.
         applyDifference(replaced.text)
         runSearch()
         return result(replaced: replaced.count)
+    }
+
+    /// A Replace or Replace All the matcher stopped for running too long: no matches, no highlights, and the
+    /// error (find-replace#4.7, 6.7).
+    private func stopSearch() {
+        matches = []
+        currentMatch = -1
+        searchError = Self.errorMessage(for: FindError.tooSlow)
+        highlightMatches()
+    }
+
+    /// The find bar's message for a search the matcher couldn't run (find-replace#4.6) or stopped (4.7).
+    private static func errorMessage(for error: any Error) -> String {
+        error as? FindError == .tooSlow ? "Search took too long" : "Invalid regular expression"
     }
 
     func selectedText() async -> String {
