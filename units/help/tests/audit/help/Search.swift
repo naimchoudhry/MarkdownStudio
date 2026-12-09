@@ -245,31 +245,37 @@ private func releaseHeadings(_ markdown: String) -> [String] {
     markdown.components(separatedBy: "\n").filter { $0.hasPrefix("## ") }
 }
 
-// clear-clause: help#4.4
-@Test("help#4.4: the page starts with the title, the running version and the newest release")
+// clear-clause: help#4.5
+@Test("help#4.5: the page starts with the title, the running version and the newest release")
 func versionPageStart() {
-    let markdown = HelpUnit.versionHistoryMarkdown(currentVersion: "2.1 (10)")
-    let prefix = "# Version History\n\nYou're using Markdown Studio **2.1 (10)**.\n\n## 2.1 — December 2026"
-    #expect(markdown.hasPrefix(prefix), "clause 4.4: expected prefix \(prefix.debugDescription), got \(markdown.prefix(prefix.count + 10).debugDescription)")
+    let markdown = HelpUnit.versionHistoryMarkdown(currentVersion: "2.1.2 (11)")
+    let prefix = "# Version History\n\nYou're using Markdown Studio **2.1.2 (11)**.\n\n## 2.1.2 — December 2026"
+    #expect(markdown.hasPrefix(prefix), "clause 4.5: expected prefix \(prefix.debugDescription), got \(markdown.prefix(prefix.count + 10).debugDescription)")
 }
 
-// clear-clause: help#4.4
-@Test("help#4.4: releases run 2.1, 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, newest first, each as \"## <version> — <Month Year>\"")
+// clear-clause: help#4.5
+@Test("help#4.5: releases run 2.1.2, 2.1, 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, newest first, each as \"## <version> — <Month Year>\"")
 func versionPageOrder() {
-    let headings = releaseHeadings(HelpUnit.versionHistoryMarkdown(currentVersion: "2.1 (10)"))
+    let headings = releaseHeadings(HelpUnit.versionHistoryMarkdown(currentVersion: "2.1.2 (11)"))
     let versions = headings.map { $0.dropFirst(3).components(separatedBy: " — ").first ?? "" }
-    #expect(versions == ["2.1", "2.0", "1.7", "1.5", "1.4", "1.3", "1.2", "1.1", "1.0"], "clause 4.4: expected release order 2.1, 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, got \(versions)")
+    let expected = ["2.1.2", "2.1", "2.0", "1.7", "1.5", "1.4", "1.3", "1.2", "1.1", "1.0"]
+    #expect(versions == expected, "clause 4.5: expected release order \(expected.joined(separator: ", ")), got \(versions)")
     let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    var dates: [Int] = []   // year * 12 + month index, per heading
     for heading in headings {
         let parts = heading.dropFirst(3).components(separatedBy: " — ")
         let dateParts = parts.count == 2 ? parts[1].components(separatedBy: " ") : []
-        #expect(parts.count == 2 && dateParts.count == 2 && months.contains(dateParts[0]) && Int(dateParts[1]) != nil,
-                "clause 4.4: heading \(heading.debugDescription) expected \"## <version> — <Month Year>\"")
+        let month = dateParts.count == 2 ? months.firstIndex(of: dateParts[0]) : nil
+        #expect(parts.count == 2 && month != nil && Int(dateParts[1]) != nil,
+                "clause 4.5: heading \(heading.debugDescription) expected \"## <version> — <Month Year>\"")
+        if let month, dateParts.count == 2, let year = Int(dateParts[1]) { dates.append(year * 12 + month) }
     }
+    // Must not: list releases oldest first.
+    #expect(dates == dates.sorted(by: >), "clause 4.5: releases expected newest first by their dates, got \(headings)")
 }
 
-// clear-clause: help#4.4
-@Test("help#4.4: the running version appears in the preamble for any version text (property)")
+// clear-clause: help#4.5
+@Test("help#4.5: the running version appears in the preamble for any version text (property)")
 func versionPageProperty() {
     var rng = SeededGenerator()
     let seed = rng.seed
@@ -278,7 +284,7 @@ func versionPageProperty() {
         let version = String((0..<Int.random(in: 0...10, using: &rng)).map { _ in alphabet.randomElement(using: &rng)! })
         let markdown = HelpUnit.versionHistoryMarkdown(currentVersion: version)
         let prefix = "# Version History\n\nYou're using Markdown Studio **\(version)**.\n\n## "
-        #expect(markdown.hasPrefix(prefix), "clause 4.4: version \(version.debugDescription) expected preamble \(prefix.debugDescription), got \(markdown.prefix(prefix.count + 5).debugDescription) (CLEAR_SEED=\(seed))")
+        #expect(markdown.hasPrefix(prefix), "clause 4.5: version \(version.debugDescription) expected preamble \(prefix.debugDescription), got \(markdown.prefix(prefix.count + 5).debugDescription) (CLEAR_SEED=\(seed))")
     }
 }
 

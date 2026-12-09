@@ -1,4 +1,4 @@
-// find-replace#9.6, 9.8, 9.10, 9.11, 9.13, 9.14: regular-expression rules of the source pane's TextMatching.
+// find-replace#9.6, 9.8, 9.10, 9.11, 9.12, 9.13, 9.14, 9.15: regular-expression rules of the source pane's TextMatching.
 import Foundation
 import Testing
 import FindReplace
@@ -266,18 +266,23 @@ struct DTextMatchingRegexTests {
         }
     }
 
-    // clear-clause: find-replace#9.11
-    @Test("find-replace#9.11: fuzz, random regular expressions either match validly or throw invalidPattern")
+    // clear-clause: find-replace#9.11, find-replace#9.15, find-replace#9.12
+    @Test("find-replace#9.11: fuzz, random regular expressions either match validly, throw invalidPattern, or (valid patterns only) throw tooSlow")
     func regexFuzz() {
         let seed = DSeed.current()
         var g = DSeededGenerator(seed: seed)
         let atoms = ["a", "b", "(", ")", "[", "]", "*", "+", "?", "|", "\\", ".", "^", "$", "{", "}", "1", ",", "(?", "\\d", "é", "😀"]
+        var tooSlowCount = 0
         for i in 0..<300 {
             let text = g.string(from: dTextAlphabet, length: 0...20)
             let pattern = g.string(from: atoms, length: 1...5)
             let search = dSearch(pattern, regex: true, matchCase: g.bool(), mode: g.pick(FindMode.allCases))
+            // 9.12: the same characters as literal text never throw, never run away.
+            do { _ = try matcher.matches(of: FindSearch(query: pattern, isRegex: false, matchCase: search.matchCase, mode: search.mode), in: text) }
+            catch { Issue.record("clause 9.12 (seed \(seed), case \(i)): literal \(pattern.debugDescription) threw \(error)") }
             do {
                 let r = try matcher.matches(of: search, in: text)
+                // The oracle runs only after the matcher returned: ICU can go on for ever on some patterns (9.15).
                 #expect(DMatchOracle.isValidICU(pattern) || search.mode != .contains,
                         "clause 9.11 (seed \(seed), case \(i)): \(pattern.debugDescription) is invalid ICU but did not throw")
                 let length = (text as NSString).length
@@ -286,8 +291,15 @@ struct DTextMatchingRegexTests {
                     #expect(r == expected, "clause 9.13 (seed \(seed), case \(i)): \(pattern.debugDescription) over \(text.debugDescription) expected \(expected), got \(r)")
                 }
             } catch {
-                #expect(!DMatchOracle.isValidICU(pattern) || search.mode != .contains,
-                        "clause 9.6 (seed \(seed), case \(i)): valid ICU pattern \(pattern.debugDescription) threw \(error)")
+                if (error as? FindError) == .tooSlow {
+                    // 9.15: only a valid pattern, with Regular Expression on (it is), may be stopped. Each costs 5 s: stop after 3.
+                    #expect(DMatchOracle.isValidICU(pattern), "clause 9.15/9.11 (seed \(seed), case \(i)): invalid pattern \(pattern.debugDescription) threw tooSlow, expected invalidPattern")
+                    tooSlowCount += 1
+                    if tooSlowCount >= 3 { break }
+                } else {
+                    #expect(!DMatchOracle.isValidICU(pattern) || search.mode != .contains,
+                            "clause 9.6 (seed \(seed), case \(i)): valid ICU pattern \(pattern.debugDescription) threw \(error)")
+                }
             }
         }
     }

@@ -84,4 +84,10 @@ struct DFindBarViewBacklog {
     func view8_3() {
         // Scenario: a document with no rendered pane (a text or code file) keeps the find bar's target at the source pane.
     }
+
+    // clear-clause: find-replace#4.7
+    @Test("find-replace#4.7: view, see comments", .disabled("BACKLOG: needs a UI scenario test"))
+    func view4_7() {
+        // Scenario: "Search took too long" shows in red at the end of the search field (the text and the empty count are covered by model tests).
+    }
 }
