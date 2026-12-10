@@ -1180,17 +1180,29 @@ def check_process():
     return pending
 
 
+# From PROC-9 until PROC-10, base_command compared the base's copy with the working tree's, not with the copy that's
+# running, so the base's copy, run for a change that edits this command, started another copy of itself, without end.
+RUNS_ITSELF = re.compile(r'^ +if not old\.strip\(\) or old == \(ROOT / "clear/bin/clear"\)\.read_text\(\):$', re.M)
+
+
 def base_command(base):
-    """The base's copy of this command when the change edits it, else None: the checks come from the base, so a
-    change can't choose the checks that judge it."""
+    """The base's copy of this command when it isn't the copy that's running, else None: the checks come from the
+    base, so a change can't choose the checks that judge it. Run for that, the base's copy finds itself and runs
+    them (PROC-10)."""
     old = git("show", f"{base}:clear/bin/clear", check=False) if resolves(base) else ""
-    if not old.strip() or old == (ROOT / "clear/bin/clear").read_text():
+    if not old.strip() or old == Path(__file__).read_text():
         return None
     return old
 
 
 def cmd_check_pr(a):
     old = None if a.own else base_command(a.base)
+    if old is not None and RUNS_ITSELF.search(old):
+        sys.exit(f"clear: {a.base}'s copy of clear/bin/clear would start copies of itself without end (PROC-10),\n"
+                 f"so it isn't run from here. --own skips that step in it, so run it with --own; its checks still\n"
+                 f"judge the change:\n"
+                 f"  git show {a.base}:clear/bin/clear > /tmp/clear-base\n"
+                 f"  python3 /tmp/clear-base check-pr --base {a.base} --own")
     if old is not None:
         print(f"clear/bin/clear differs from {a.base}'s, so {a.base}'s copy runs the checks: a change can't choose the")
         print(f"checks that judge it. To try this change's own: clear/bin/clear check-pr --base {a.base} --own\n",
