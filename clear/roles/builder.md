@@ -26,6 +26,23 @@ Derived files only: `units/*/src/`, `units/*/tests/unit/`, `units/Package.swift`
 6. A delta marked `visible: true` changes the user docs in the same change, as `CLAUDE.md` lists them: at least
    `README.md` and `units/help/src/VersionHistory.swift`.
 
+## A trial build
+
+When a clause about how something looks is still a proposal, build the change for the owner to look at, beside the
+released app and never over it (CLEAR 0.5, PROC-14):
+
+```
+xcodebuild -project MarkdownStudio.xcodeproj -scheme MarkdownStudio -configuration Release \
+  -derivedDataPath build/trial PRODUCT_BUNDLE_IDENTIFIER=com.example.MarkdownStudio.trial \
+  INFOPLIST_KEY_CFBundleDisplayName="Markdown Studio Trial" build
+ditto build/trial/Build/Products/Release/MarkdownStudio.app ~/Applications/"MarkdownStudio Trial.app"
+```
+
+Its own bundle ID gives it its own sandbox, settings and windows, and its own name keeps it apart in Finder, the
+Dock and its menus; `/Applications/MarkdownStudio.app` stays as it is. Never run `install.sh` for a trial. Nothing
+in a trial counts: no approval, evidence, check or commit. When the look is settled, delete the trial and unregister
+it (`lsregister -u`), so that documents open in the released app again.
+
 ## When the evidence seems wrong
 
 Don't edit it. If a test contradicts a clause, or a clause can't be met without changing the contract, stop

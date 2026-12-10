@@ -818,9 +818,17 @@ def evaluate(spec, ev, provides):
         elif live == 0:
             rows.append((cid, "BACKLOG", len(mine), c["lines"], "every test is disabled"))
         else:
-            rows.append((cid, "PASS", len(mine), c["lines"],
-                         "" if live >= c["lines"] else f"{live} live tests for {c['lines']} lines"))
+            off = kinds.count("backlog")  # tests switched off beside one that runs: counted, not judged (PROC-14)
+            notes = ([f"{live} live tests for {c['lines']} lines"] if live < c["lines"] else []) \
+                + ([f"{off} switched off"] if off else [])
+            rows.append((cid, "PASS", len(mine), c["lines"], "; ".join(notes)))
     return rows
+
+
+def switched_off(rows):
+    """The clauses that pass while a test of them is switched off beside one that runs. They change no verdict: the
+    owner counts them (PROC-14)."""
+    return [r[0] for r in rows if r[1] == "PASS" and re.search(r"(^|; )\d+ switched off$", r[4])]
 
 
 def verdict_of(rows, tier):
@@ -848,6 +856,10 @@ def print_rows(spec, tier, seed, provides, rows):
         print(f"{cid:8}{state:9}{n:>6}{lines:>6}  {note[:300]}")
     print(f"Verdict   {verdict_of(rows, tier)}")
     print(f"Release   {release_of(rows)}")
+    off = switched_off(rows)
+    if off:
+        print(f"Disabled  {len(off)} passing clause{'' if len(off) == 1 else 's'} with a test switched off: "
+              f"{', '.join(off)}")
 
 
 def audit_modules(specs):
@@ -961,6 +973,8 @@ def cmd_status(a):
             continue
         line = f"{spec:28} {state:11}  verdict {report.get('verdict', '?')}"
         line += (f"  changed: {', '.join(changed)}" if changed else "") + (f"  {note}" if note else "")
+        off = report.get("switched_off") or []
+        line += f"  {len(off)} passing with a test switched off" if off else ""
         not_run = by_hand(report)
         if state == "CURRENT" and not_run:
             checked = hand_checks(spec)
@@ -970,12 +984,16 @@ def cmd_status(a):
         print(line)
 
 
-def check_ids(base):
+def check_ids(base, changed=()):
+    """A clause's ID is permanent, and its text changes only with a clarify delta in the same change (PROC-14)."""
     problems = []
     for name in spec_dirs():
         s = load_spec(name)
         problems += [f"{name}: clause {d} appears twice" for d in s["duplicates"]]
         rel = (s["folder"] / "requirements.md").relative_to(ROOT).as_posix()
+        clarified = {cid for c in changed if c.startswith(f"{rel[:-len('requirements.md')]}deltas/")
+                     and c.endswith(".md") and (ROOT / c).is_file()
+                     for cid in delta_clauses((ROOT / c).read_text()).get("clarify", [])}
         old = git("show", f"{base}:{rel}", check=False) if resolves(base) else ""
         if not old:
             continue
@@ -986,13 +1004,13 @@ def check_ids(base):
                 problems.append(f"{name}: clause {cid} was removed; leave a tombstone")
             elif c["tombstone"] and not now_["tombstone"]:
                 problems.append(f"{name}: clause {cid} was a tombstone and has been reused")
-            elif not c["tombstone"] and not now_["tombstone"] and c["text"] != now_["text"]:
+            elif not c["tombstone"] and not now_["tombstone"] and c["text"] != now_["text"] and cid not in clarified:
                 problems.append(f"{name}: clause {cid} changed (needs a clarify or supersede delta)")
     return problems
 
 
 def cmd_ids(a):
-    problems = check_ids(a.base)
+    problems = check_ids(a.base, changed_files(a.base)[0])
     print("\n".join(problems) if problems else "ids: ok")
     return 1 if problems else 0
 
@@ -1057,7 +1075,7 @@ def make_report(spec, seed, run, provides, run_id):
         "provides": sorted(provides),
         "clauses": [{"id": r[0], "result": r[1], "tests": r[2], "lines": r[3], "notes": r[4]} for r in rows],
         "findings": sorted(p.name for p in folder.glob("*.md")) if folder.exists() else [],
-        "verdict": verdict_of(rows, s["tier"]), "release": release_of(rows),
+        "verdict": verdict_of(rows, s["tier"]), "release": release_of(rows), "switched_off": switched_off(rows),
     }
     path = f"{spec}/reports/{report_key(fp)}-{run_id}.json"
     return path, json.dumps(report, indent=2) + "\n", f"Report {spec}: {report['verdict']}", rows, fp
@@ -1525,14 +1543,20 @@ def selftest_trials(agent):
 
     def delta(ticket, kind, ids=(), files=(), visible=False):
         lines = [f"kind: {kind}", f"ticket: {ticket}",
-                 "clauses: { add: [" + ", ".join(f'"{i}"' for i in ids) + "] }" if ids else "clauses: {}"]
+                 f"clauses: {{ {kind}: [" + ", ".join(f'"{i}"' for i in ids) + "] }" if ids else "clauses: {}"]
         lines += [f"files: [{', '.join(files)}]"] if files else []
         lines += (["tier: 3"] if ids else []) + ["emergency: false"] + (["visible: true"] if visible else [])
-        return lambda t: "---\n" + "\n".join(lines) + "\n---\n**Why:** a selftest trial.\n"
+        product = "\n**Product checks:** none.\n" if ids else "\n"
+        return lambda t: "---\n" + "\n".join(lines) + "\n---\n**Why:** a selftest trial.\n" + product
 
     def evidence(clause, holds=True):
         return lambda t: (f'import Testing\n\n// clear-clause: {clause}\n@Test("{clause}: a selftest trial")\n'
                           f'func selftestTrial() {{\n    #expect(1 + 1 == {2 if holds else 3})\n}}\n')
+
+    def by_hand(clause):
+        return lambda t: (f'import Testing\n\n// clear-clause: {clause}\n// clear-needs: app\n'
+                          f'@Test("{clause}: a selftest trial, checked in the running app")\n'
+                          f'func selftestTrial() {{\n    // Look: open the Help menu; it shows a selftest trial.\n}}\n')
 
     def by(role, *edits, sign=None, tool=None):
         return role, tool or agent[role], list(edits), sign
@@ -1552,13 +1576,27 @@ def selftest_trials(agent):
          [by("drafter", *new_clause), by("auditor", (test, evidence(f"{spec}#9.1")))],
          {"clear/ids": "pass", "clear/deltas": "pass", "clear/tags": "pass", "clear/roles": "pass",
           "clear/evidence": "pass", "clear/provenance": "pass", "clear/approvals": "report"}),
+        ("a new clause with nothing that runs for it", [by("drafter", *new_clause)],
+         {"clear/evidence": "fail", "clear/deltas": "pass"}),
+        ("a new clause whose test needs the running app",
+         [by("drafter", *new_clause), by("auditor", (test, by_hand(f"{spec}#9.1")))],
+         {"clear/evidence": "pass", "clear/tags": "pass"}),
+        ("a new delta with no Product checks line",
+         [by("drafter", (req, clauses(1)), (f"{deltas}/SELF-2-add.md",
+                                            lambda t: delta("SELF-2", "add", ["9.1"])(t).split("\n**Product")[0])),
+          by("auditor", (test, evidence(f"{spec}#9.1")))],
+         {"clear/deltas": "fail", "clear/evidence": "pass"}),
         ("a test that fails", [by("auditor", (test, evidence(f"{spec}#1.1", holds=False)))],
          {"clear/evidence": "fail", "clear/tags": "pass"}),
         ("a test citing a clause the spec doesn't have", [by("auditor", (test, evidence(f"{spec}#99.1")))],
          {"clear/tags": "fail"}),
         ("a clause renumbered", [by("drafter", (req, sub(r"^- \[1\.1\] ", "- [1.99] ")))], {"clear/ids": "fail"}),
         ("a clause changed with no delta", [by("drafter", (req, sub(r"^(- \[1\.1\] \S+)", r"\1 trial")))],
-         {"clear/deltas": "fail"}),
+         {"clear/deltas": "fail", "clear/ids": "fail"}),
+        ("a clause clarified, with its delta",
+         [by("drafter", (req, sub(r"^(- \[1\.1\] \S+)", r"\1 trial")),
+             (f"{deltas}/SELF-7-clarify.md", delta("SELF-7", "clarify", ["1.1"])))],
+         {"clear/ids": "pass", "clear/deltas": "pass", "clear/evidence": "pass"}),
         ("a builder's change to the process zone", [by("builder", environment)], {"clear/roles": "fail"}),
         ("a visible delta without the user docs", [by("drafter", *visible)], {"clear/docs": "fail"}),
         ("a visible delta with the user docs",
@@ -1855,7 +1893,14 @@ def adopted_clauses(delta, requirements):
     return set(clauses_in(git("show", f"{added[-1]}:{requirements}", check=False))[0])
 
 
-def check_deltas(changed):
+def added_files(base):
+    """The files the change adds."""
+    if not resolves("HEAD") or not resolves(base):
+        return set(changed_files(base)[0])
+    return {f for f in git("diff", "-z", "--name-only", "--diff-filter=A", f"{base}...HEAD").split("\0") if f}
+
+
+def check_deltas(changed, added=()):
     problems = []
     for name, folder in spec_dirs().items():
         rel = folder.relative_to(ROOT).as_posix()
@@ -1875,6 +1920,9 @@ def check_deltas(changed):
                 problems.append(f"{drel}: name it <ticket>-<kind>.md")
             elif str(meta.get("ticket", "")) and not d.stem.startswith(f"{meta.get('ticket')}-"):
                 problems.append(f"{drel}: its ticket field doesn't match its name")
+            if drel in added and not re.search(r"^\**Product checks:", text, re.M):
+                problems.append(f"{drel}: no Product checks line, naming the clauses to be checked on the built "
+                                f"product, each with why no test can reach it, or none (PROC-14)")
             for kind, ids in delta_clauses(text).items():
                 for cid in ids:
                     named.add(cid)
@@ -1882,6 +1930,19 @@ def check_deltas(changed):
                         problems.append(f"{drel}: names clause {cid}, which {name} doesn't have")
         for cid in sorted(set(s["clauses"]) - named, key=clause_order):
             problems.append(f"{name}: clause {cid} isn't named by any delta")
+    return problems
+
+
+def new_backlog(spec, rows, added):
+    """The clauses that a delta the change adds, adds or clarifies, left as BACKLOG (CLEAR 0.5, PROC-14)."""
+    folder = spec_dirs()[spec].relative_to(ROOT).as_posix()
+    backlog, problems = {r[0] for r in rows if r[1] == "BACKLOG"}, []
+    for d in sorted(added):
+        if d.startswith(f"{folder}/deltas/") and d.endswith(".md") and (ROOT / d).is_file():
+            kinds = delta_clauses((ROOT / d).read_text())
+            for cid in sorted(set(kinds.get("add", []) + kinds.get("clarify", [])) & backlog, key=clause_order):
+                problems.append(f"{spec}#{cid}: {Path(d).name} adds or clarifies it, and nothing runs for it. Give it "
+                                f"a test that runs, or one that declares `clear-needs: app` and says what to look at")
     return problems
 
 
@@ -2041,11 +2102,12 @@ def cmd_check_pr(a):
         print(f"--own: this change's copy of clear/bin/clear runs the checks, to try them. {a.base}'s copy is the one")
         print("that judges the change.\n")
     changed, what = changed_files(a.base)
+    added = added_files(a.base)
     print(f"clear check-pr: {what}, {len(changed)} files\n")
     if resolves("HEAD") and git("status", "--porcelain").strip():
         print("Note: uncommitted changes aren't part of the change, but the checks read the files as they are.\n")
-    status = {"clear/ids": check_ids(a.base), "clear/deltas": check_deltas(changed), "clear/tags": check_tags(),
-              "clear/roles": check_roles(a.base), "clear/docs": check_docs(changed),
+    status = {"clear/ids": check_ids(a.base, changed), "clear/deltas": check_deltas(changed, added),
+              "clear/tags": check_tags(), "clear/roles": check_roles(a.base), "clear/docs": check_docs(changed),
               "clear/hygiene": check_hygiene(changed)}
     touched = sorted({c.split("/")[1] for c in changed if c.startswith("units/") and c.count("/") > 1})
     everything = "units/Package.swift" in changed  # what every unit is built with
@@ -2066,6 +2128,7 @@ def cmd_check_pr(a):
             evidence.append(f"{spec}: {v}")
         if release_of(rows) != "ready":
             release.append(f"{spec}: release {release_of(rows)}")
+        evidence += new_backlog(spec, rows, added)
     if run and not run["built"]:
         evidence.append("the evidence did not build:\n" + build_errors(run["build"]))
     status["clear/evidence"] = evidence

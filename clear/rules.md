@@ -70,13 +70,19 @@ units/<unit>/
 ## Deltas
 
 Every change to clauses is a file `specs/<spec>/deltas/<ticket>-<kind>.md`, kind one of add, supersede,
-clarify, retire, move. One ticket that changes two specs has a delta file in each, under the same key. Ticket keys
+clarify, retire, move. A live clause's text changes only with a clarify delta in the same change that names it
+(`clear/ids`, PROC-14). One ticket that changes two specs has a delta file in each, under the same key. Ticket keys
 are `MS-<n>` (no tracker); each spec's first delta, `adopt.md`, is from before deltas were named by ticket. A bug
 fix is an Add whose regression test cites the new clause and the violated one. A change with no delta (a refactor)
 must pass the existing evidence unchanged. A revert is a new delta: undo a merged change with a delta that
 supersedes or retires its clauses, so the earlier wording returns under the next free ID and the ledger shows the
 change and its undoing. New third-party dependencies need a delta. A delta whose change users can see says
 `visible: true`, and the user docs change with it (`clear/docs`).
+
+Each spec delta, from PROC-14 on, has a `**Product checks:**` line: the clauses it expects to be checked on the built
+product, each with why no test can reach it, or `none`. Gate 1 sees there what the change will cost a person at each
+release, and a clause that only a hand can check often means the contract lacks an entry point the evidence could
+call. `clear/deltas` fails a spec delta the change adds without the line (CLEAR 0.5, PROC-14).
 
 ## Tags
 
@@ -95,6 +101,13 @@ change and its undoing. New third-party dependencies need a delta. A delta whose
 - Evidence uses Swift Testing. Results are PASS, FAIL, NOT RUN (a declared need the runner lacks, with the reason;
   it blocks the release until it passes elsewhere or a named person checks it by hand) and BACKLOG (no evidence
   yet; allowed at Tier 2 and 3, never at Tier 0 or 1).
+- No new backlog (CLEAR 0.5, PROC-14). A clause that a spec delta adds or clarifies isn't left as BACKLOG: its test
+  runs, or it declares `clear-needs: app` and says in its body what a person does, looks at and should see, which
+  makes it NOT RUN and a hand check at the release. `clear/evidence` fails a change whose new delta leaves one.
+  BACKLOG stays for the clauses that had no evidence when their spec was adopted, until they are paid down.
+- A clause can pass while a test of it is switched off (`.disabled(…)`) beside one that runs. Each report lists
+  those clauses (`switched_off`), and `clear status` counts them for each spec. The count changes no verdict
+  (the owner's decision of 10 December 2026).
 - Needs the runner can provide: `display` (a logged-in macOS session with a window server: WebKit and AppKit
   views), `network`, `app` (the built app running, which is never provided: those clauses are checked by hand).
   `clear/bin/clear` sets `CLEAR_PROVIDES` to what this runner has. Markdown Studio's evidence declares no needs
@@ -140,6 +153,12 @@ change and its undoing. New third-party dependencies need a delta. A delta whose
   change, and no units changed but those its spec lists. Anything larger takes the gates in order.
 - A release with only Tier 2 and 3 changes is released by policy: every report PASS and current, and no NOT RUN
   result without a hand check that stands. Nothing ships with a blocked or stale report.
+- Settle a look on a trial build (CLEAR 0.5, PROC-14). A clause about how something looks or feels, such as a
+  layout, a colour or the wording of a message, is a proposal until the owner has seen it on a trial build: the
+  builder builds the change and installs it beside the released app, under its own name and bundle ID, never over
+  it (`clear/roles/builder.md`). The owner changes the clause until it is right, and Gate 1 approves the settled
+  clause once. Nothing in a trial counts: it has no approval, evidence, check or merge. The auditor still writes the
+  evidence from the clause alone, without reading the trial's code, and the builder may keep whatever passes.
 
 ## Code
 
