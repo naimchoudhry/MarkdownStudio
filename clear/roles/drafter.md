@@ -23,7 +23,7 @@ adopting existing behaviour, the existing source.
 
 ```yaml
 ---
-clear: 0.4
+clear: 0.5
 spec: <spec-name>
 tier: 2
 owners:

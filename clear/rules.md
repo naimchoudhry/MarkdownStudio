@@ -1,6 +1,6 @@
 # CLEAR rules for Markdown Studio
 
-Markdown Studio follows CLEAR 0.4 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
+Markdown Studio follows CLEAR 0.5 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
 independently, Regenerable not repaired). Every agent except the auditor follows this file. The auditor follows
 only its role file in `clear/roles/`, plus the platform facts in `clear/environment.md`, which every role may read.
 
@@ -229,7 +229,7 @@ signs a process delta, in Terminal or in CLEARView: those steps are the person's
 
 ## The command
 
-`clear/bin/clear` keeps what CLEAR 0.4 asks of a clear command. It calls no model and needs no network: the same files,
+`clear/bin/clear` keeps what CLEAR 0.5 asks of a clear command. It calls no model and needs no network: the same files,
 seed and environment give the same verdict. It works the fingerprints out again from the files in front of it at every
 run. Agents and the person run the same subcommands and get the same lines. A failed check exits non-zero and names the
 clause, file or commit at fault. A name that isn't a spec, an argument it doesn't know or a `--base` that names no
@@ -265,11 +265,36 @@ nothing to trace and is refused. This project names no hazards or controls, so t
 `selftest` runs it on the newest release, whole and past its limit, and fails if it leaves a worktree or a process
 behind (CLEAR 0.5, PROC-15).
 
-Where it departs, and why: there is no CI, so `approve`, `handcheck` and `sign` write a person's records, and
-`todo` writes `clear/todo.json` for CLEARView's Tasks section (PROC-11, PROC-12). There is no `examples` or
-`qualify` yet. Every change to the command is the toolsmith's, with a process delta that says what was compared:
-the old and new command run on the same inputs, in a copy of the repository, so that the trial writes no real
-record. A change that could alter a verdict takes a new command version, which makes every report stale.
+Every change to the command is the toolsmith's, with a process delta that says what was compared: the old and new
+command run on the same inputs, in a copy of the repository, so that the trial writes no real record. A change that
+could alter a verdict takes a new command version, which makes every report stale.
+
+## Where this project departs from CLEAR 0.5
+
+- There is no CI. `check-pr` runs locally before every merge and `report` after it, and `approve`, `handcheck` and
+  `sign` write a person's records. Nothing signs a report or a commit, so `clear/provenance` reads the trailers as
+  they are written. `todo` writes `clear/todo.json` for CLEARView's Tasks section (PROC-11, PROC-12).
+- Of the twelve checks CLEAR 0.5 requires, `check-pr` runs `clear/ids`, `clear/deltas`, `clear/roles`,
+  `clear/evidence`, `clear/docs`, `clear/hygiene` and `clear/interface` under those names, and each fails it.
+  `clear/approvals` is in two parts. The process owner's approval of a process change is `clear/process`, which
+  fails it. The spec gates are `clear/approvals`, a report only, as 0.5 lets a check start: at Tier 2 and 3 a
+  delta needn't be approved before it is built, so a change is checked before its gates are given, and
+  `clear todo` lists those still to give. `clear/provenance` is a report only (the owner's decision of 10 December
+  2026). `clear/currency` is `clear status` at a release rather than a check on each change, as a change's report
+  is written after it is committed. `clear/radius` isn't checked: each delta states its expected radius, and
+  `clear radius` prints a spec's, but nothing compares them yet. `clear/budgets` has nothing to check, as no clause
+  sets a budget. This project adds `clear/tags`, which fails it, and `clear/size`, a report only of the specs past
+  40 live clauses.
+- Of CLEAR 0.5's subcommands, `examples` and `qualify` are left out (the owner's decision of 10 December 2026).
+  `examples` needs each Example written so that a program can run it, and the spec's oracles callable from the
+  command; until then the person checks each Example against the other clauses before Gate 1 (Gates). `qualify`
+  runs candidate auditor models against a qualification set, but the command calls no model and there is no such
+  set here: the process owner approves a model in `clear/models.yaml`, with a signed process delta. `ids` has no
+  `--renumber`, as there is no CI to settle a clash between two changes. `tags` is this project's own.
+- Checks the auditor observes on the built product are left out for now (the owner's brief of 10 December 2026). A
+  person makes every check on the built product, as before, and `clear status` counts them (Tests). Nothing here
+  keeps an `observed/` folder, an observation's key or the Tier 2 sample yet.
+- The process deltas PROC-12 to PROC-16 say what else departs, each where it began (PROC-16 lists them all).
 
 ## Auditing without CI
 

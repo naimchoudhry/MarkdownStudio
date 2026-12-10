@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The clear command for Markdown Studio (CLEAR 0.4): every CLEAR check is one subcommand.
+"""The clear command for Markdown Studio (CLEAR 0.5): every CLEAR check is one subcommand.
 
 Needs only git, Python 3's standard library and the Swift toolchain. Run from anywhere in the repository.
 
@@ -90,8 +90,7 @@ NOT_PROCESS = re.compile(r"^clear/todo\.json$")  # the list `todo` writes, which
 PROCESS_DELTA = re.compile(r"^clear/deltas/[^/]+\.md$")
 PROCESS_BASELINE = "clear/process-baseline.json"
 # The interface (CLEAR 0.5, PROC-13): this copy's subcommands, by the names CLEAR gives them, and its checks, as
-# `capabilities` prints them; clear/interface holds a command to them. REQUIRED is CLEAR 0.5's list, the first that
-# CLEAR fixed, so it holds this command from now on, before clear/VERSION says 0.5.
+# `capabilities` prints them; clear/interface holds a command to them. REQUIRED is what CLEAR 0.5 requires (PROC-16).
 SUBCOMMANDS = ("status", "fingerprint", "ids", "evidence", "report", "check-pr", "capabilities", "selftest", "radius",
                "worktree auditor", "ledger", "todo", "sign", "approve", "handcheck", "matrix", "tags")
 REQUIRED = ("status", "fingerprint", "ids", "evidence", "report", "check-pr", "capabilities", "selftest")
