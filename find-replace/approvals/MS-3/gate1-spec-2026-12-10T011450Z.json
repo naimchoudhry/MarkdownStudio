@@ -1,0 +1,13 @@
+{
+  "ticket": "MS-3",
+  "spec": "find-replace",
+  "tier": 2,
+  "gate": 1,
+  "role": "spec",
+  "by": "Naim Choudhry",
+  "at": "2026-12-10T01:14:50Z",
+  "intent": "6e869d21d498-4367637cfae6",
+  "evidence": "90d9d5b7cbc6",
+  "head": "4de6efe0ee2ad3caae1b4d23ef51a9651cf44d01",
+  "note": ""
+}
