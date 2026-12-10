@@ -1,0 +1,136 @@
+{
+  "spec": "file-path-display",
+  "tier": 3,
+  "clear": "0.5",
+  "command": "0.3.0",
+  "run": "20261210T154048Z-18466949020765",
+  "written_at": "2026-12-10T15:40:48Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "d0673f00afd718b887a76b05d125987451a771c7",
+  "fingerprints": {
+    "spec": "4a0fe273a096",
+    "contract": "2535f270be15",
+    "evidence": "871c1f182022",
+    "units": "6ec569ee686b",
+    "environment": "304c57b77dd7"
+  },
+  "seed": 18466949020765,
+  "provides": [
+    "display"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": "3 live tests for 4 lines; 1 switched off"
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "2.4",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 4,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "2.5",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "2.6",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": "1 switched off"
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": "1 switched off"
+    },
+    {
+      "id": "4.2",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "4.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "4.4",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines; 1 switched off"
+    }
+  ],
+  "findings": [
+    "clear-rewrite-b1.md"
+  ],
+  "verdict": "PASS \u00b7 BACKLOG \u00d74",
+  "release": "ready",
+  "switched_off": [
+    "2.2",
+    "2.3",
+    "3.1",
+    "3.2",
+    "3.3",
+    "4.1",
+    "4.3",
+    "4.4"
+  ]
+}
