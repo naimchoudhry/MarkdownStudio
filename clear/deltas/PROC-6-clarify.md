@@ -3,7 +3,7 @@ kind: clarify
 ticket: PROC-6
 clauses: {}
 emergency: false
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-10
 ---
 
 **Why:** when PROC-5 was committed (7 December 2026), its new worktree turned out to hold the owner's role settings,

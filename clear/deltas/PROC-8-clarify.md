@@ -3,7 +3,7 @@ kind: clarify
 ticket: PROC-8
 clauses: {}
 emergency: false
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-10
 ---
 
 **Why:** PROC-1 says `approved_by: process owner (pending)`, PROC-2 to PROC-7 have no `approved_by` line, and nothing

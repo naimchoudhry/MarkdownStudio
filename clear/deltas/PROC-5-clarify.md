@@ -3,7 +3,7 @@ kind: clarify
 ticket: PROC-5
 clauses: {}
 emergency: false
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-10
 ---
 
 **Why:** `clear check-pr` ran the evidence once for each spec it checked, so an audit target that several of those

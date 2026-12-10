@@ -1,7 +1,7 @@
 ---
 kind: process
 ticket: PROC-1
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-10
 ---
 Why: Markdown Studio is rebuilt under CLEAR 1.2, on branch `clear-rewrite` (from `develop`), reusing the
 original code where it fits.

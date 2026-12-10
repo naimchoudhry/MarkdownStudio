@@ -3,7 +3,7 @@ kind: clarify
 ticket: PROC-11
 clauses: {}
 emergency: false
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-10
 ---
 
 **Why:** on 9 December 2026 the owner opened Markdown Studio in CLEARView 1.4.1 and allowed its `clear/bin/clear` to

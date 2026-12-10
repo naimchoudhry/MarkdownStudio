@@ -3,7 +3,7 @@ kind: clarify
 ticket: PROC-9
 clauses: {}
 emergency: false
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-10
 ---
 
 **Why:** CLEAR 0.4 was published on 9 December 2026, and the owner asked the same day for Markdown Studio to follow

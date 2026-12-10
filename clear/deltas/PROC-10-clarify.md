@@ -3,7 +3,7 @@ kind: clarify
 ticket: PROC-10
 clauses: {}
 emergency: false
-approved_by: process owner (pending)
+approved_by: Naim Choudhry 2026-12-10
 ---
 
 **Why:** PROC-9 made `check-pr` run the base's copy of `clear/bin/clear` when a change edits it, so that a change
