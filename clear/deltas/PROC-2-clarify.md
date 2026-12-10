@@ -3,6 +3,7 @@ kind: clarify
 ticket: PROC-2
 clauses: {}
 emergency: false
+approved_by: process owner (pending)
 ---
 
 **Why:** after the spec owner approved the rebuild's review (2026-12-02), the old `MarkdownStudio/` source folder,

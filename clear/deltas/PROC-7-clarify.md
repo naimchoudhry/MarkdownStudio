@@ -3,6 +3,7 @@ kind: clarify
 ticket: PROC-7
 clauses: {}
 emergency: false
+approved_by: process owner (pending)
 ---
 
 **Why:** `clear report` wrote the report of one spec, or of every spec. Writing the reports of some specs meant a run

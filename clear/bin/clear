@@ -20,6 +20,11 @@ Needs only git, Python 3's standard library and the Swift toolchain. Run from an
                                       a sandbox for the evidence auditor: specs, contracts and evidence, no code
   clear check-pr [--base REF] [--own] every check, and a summary. When the change edits this command, the base's
                                       copy runs the checks; --own tries the change's own copy instead
+  clear todo [--base REF]             what remains to be done before a release (the base is main unless given), for
+                                      the person and for an agent: printed, and written to clear/todo.json for
+                                      CLEARView's Tasks section (PROC-11)
+  clear sign <delta>                  signs a process delta in clear/deltas/: its approved_by becomes your name and
+                                      today's date (PROC-8, PROC-11)
 
 Results per clause: PASS; FAIL; NOT RUN (a test declares a need, `// clear-needs: …`, that this runner lacks; it
 blocks the release until it passes where the need is met, or a person records a hand check); BACKLOG (no evidence
@@ -1042,6 +1047,208 @@ def cmd_worktree(a):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# todo: what remains to be done (PROC-11), written to clear/todo.json for CLEARView's Tasks section
+# ---------------------------------------------------------------------------------------------------------------
+
+TODO_FILE = "clear/todo.json"
+
+
+def change_files(base):
+    """The files that differ between the working tree, untracked files included, and the merge base of `base` and
+    HEAD: check-pr's base...HEAD, with what isn't committed yet. Every file when there is no such merge base."""
+    untracked = git("ls-files", "-z", "--others", "--exclude-standard").split("\0")
+    mb = git("merge-base", base, "HEAD", check=False).strip() if resolves("HEAD") and resolves(base) else ""
+    tracked = git("diff", "-z", "--name-only", mb).split("\0") if mb else git("ls-files", "-z").split("\0")
+    return sorted({f for f in tracked + untracked if f})
+
+
+def todo_inputs(base):
+    """What the list is worked out from, so that CLEARView can tell when it may be out of date (its evidence#6.2)."""
+    paths = ["specs"] + [f"units/{u.name}" for u in sorted(UNITS.iterdir()) if u.is_dir() and not u.name.startswith(".")]
+    paths += ["units/Package.swift", "app", "Support", "MarkdownStudio.xcodeproj", "clear/deltas", "clear/VERSION"]
+    paths = [p for p in paths if (ROOT / p).exists()]
+    files = sorted({f for p in paths for f in ([p] if (ROOT / p).is_file() else files_under(p))})
+    refs = {name: git("rev-parse", "--verify", "-q", f"refs/heads/{name}", check=False).strip() or None
+            for name in (base, RECORDS)}
+    return {"paths": paths, "fingerprint": fingerprint_of(files), "refs": refs}
+
+
+def todo_task(waits_on, kind, task_id, what, subject, why, spec=None, ticket=None, clause=None, path=None,
+              command=None, actions=None):
+    """A task of the list: `what` says what it is, and `subject` what it names, without its kind, for CLEARView's
+    section per kind (PROC-11)."""
+    task = {"id": task_id, "for": waits_on, "kind": kind, "what": what, "subject": subject, "why": why, "spec": spec,
+            "ticket": ticket, "clause": clause, "path": path, "command": command, "actions": actions or None}
+    return {k: v for k, v in task.items() if v is not None}
+
+
+def todo_action(action, args, note=None):
+    """How to carry a task out: the arguments of clear/bin/clear, and for a hand check the note that goes after them,
+    which the person may change (CLEARView's evidence#6.3)."""
+    return {"action": action, "args": args, **({} if note is None else {"note": note})}
+
+
+def todo_tasks(base):
+    """The person's tasks, then an agent's, as PROC-11 lists them."""
+    changed = change_files(base)
+    specs = spec_dirs()
+    deltas = {}
+    for c in changed:
+        if re.match(r"^specs/.+/deltas/[^/]+\.md$", c) and (ROOT / c).is_file():
+            spec = c.split("/deltas/")[0].split("/")[-1]
+            if spec in specs:
+                deltas.setdefault((spec, Path(c).stem.rsplit("-", 1)[0]), c)
+    state = {}
+    for name in sorted(specs):
+        fp = fingerprints(name)
+        judgement, report, moved, note = judged(name, fp)
+        verdict = report.get("verdict", "?") if report else ""
+        state[name] = (load_spec(name), fp, report, moved, verdict, judgement == "CURRENT", note)
+
+    gate1, gate2, checks, process, reports, findings, backlog = [], [], [], [], [], [], []
+    for (spec, ticket), delta in sorted(deltas.items()):
+        s, fp, report, moved, verdict, current, _ = state[spec]
+        given = approvals_for(spec, ticket)
+        intent = f"{fp['spec']}-{fp['contract']}"
+        for role in GATE1_ROLES[s["tier"]]:
+            mine = [g for g in given if g.get("gate") == 1 and role in capacities(g)]
+            if any(g.get("intent") == intent for g in mine):
+                continue
+            why = f"The spec or a contract changed since the Gate 1 approval as {role}" if mine \
+                else f"No Gate 1 approval as {role}"
+            gate1.append(todo_task("person", "gate1", f"gate1 {ticket} {spec} {role}",
+                                   f"Gate 1 for {ticket} ({spec}), as {role}", f"{ticket} ({spec}), as {role}", why,
+                                   spec=spec, ticket=ticket,
+                                   path=delta, command=f"clear/bin/clear approve {ticket} --spec {spec} --as {role} --gate 1",
+                                   actions=[todo_action("approve", ["approve", ticket, "--spec", spec, "--as", role,
+                                                                    "--gate", "1"])]))
+        if s["tier"] <= 2 and current:
+            mine = [g for g in given if g.get("gate") == 2 and "evidence" in capacities(g)]
+            if not any(g.get("evidence") == fp["evidence"] for g in mine):
+                why = "The evidence changed since the Gate 2 approval" if mine else "No Gate 2 approval"
+                gate2.append(todo_task("person", "gate2", f"gate2 {ticket} {spec}", f"Gate 2 for {ticket} ({spec})",
+                                       f"{ticket} ({spec})", why, spec=spec, ticket=ticket,
+                                       command=f"clear/bin/clear approve {ticket} --spec {spec} --as evidence --gate 2",
+                                       actions=[todo_action("approve", ["approve", ticket, "--spec", spec, "--as",
+                                                                        "evidence", "--gate", "2"])]))
+
+    for spec in sorted(specs):
+        s, fp, report, moved, verdict, current, note = state[spec]
+        live = {cid for cid, c in s["clauses"].items() if not c["tombstone"]}
+        if current:
+            checked = hand_checks(spec)
+            for cid in by_hand(report):
+                if checked.get(cid, {}).get("result") == "pass":
+                    continue
+                if cid in checked:
+                    why = "The last hand check failed"
+                elif git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/{cid}/", check=False).strip():
+                    why = "Checked before its clause, its tagged files or the app changed, or 5 releases ago"
+                else:
+                    why = "Not checked by hand yet"
+                checks.append(todo_task("person", "handcheck", f"handcheck {spec}#{cid}", f"Hand check of {spec}#{cid}",
+                                        f"{spec}#{cid}", why, spec=spec, clause=cid,
+                                        command=f'clear/bin/clear handcheck {spec}#{cid} --result pass '
+                                                f'--note "Checked by hand in the running app"',
+                                        actions=[todo_action("pass", ["handcheck", f"{spec}#{cid}", "--result", "pass",
+                                                                      "--note"], "Checked by hand in the running app"),
+                                                 todo_action("fail", ["handcheck", f"{spec}#{cid}", "--result", "fail",
+                                                                      "--note"], "")]))
+        else:
+            why = ("No report yet" if not report else f"Changed since its report: {', '.join(moved)}" if moved
+                   else note[:1].upper() + note[1:] if note else f"Its report says {verdict}")
+            rerun = not note  # a run that failed a test can't be cleared by running again (PROC-9)
+            reports.append(todo_task("agent", "report", f"report {spec}", f"A report for {spec}", spec, why, spec=spec,
+                                     command=f"clear/bin/clear report {spec}" if rerun else None,
+                                     actions=[todo_action("run", ["report", spec])] if rerun else None))
+        for c in (report or {}).get("clauses", []):
+            if c.get("result") == "BACKLOG" and c.get("id") in live:
+                backlog.append(todo_task("agent", "backlog", f"backlog {spec}#{c['id']}", f"Evidence for {spec}#{c['id']}",
+                                         f"{spec}#{c['id']}", str(c.get("notes") or "no evidence"), spec=spec,
+                                         clause=c["id"]))
+
+    for d in sorted((ROOT / "clear" / "deltas").glob("*.md")):
+        meta = front_matter(d.read_text())
+        who = str(meta.get("approved_by", "")).strip()
+        rel = d.relative_to(ROOT).as_posix()
+        pending = "pending" in who.lower()
+        if who and not pending:
+            continue
+        name = str(meta.get('ticket') or d.stem)
+        process.append(todo_task("person", "process", f"process {rel}", f"Sign {name}", name,
+                                 f"Not signed: approved_by is {who}" if who else "Not signed: no approved_by", path=rel,
+                                 command=f"clear/bin/clear sign {rel}" if pending else None,
+                                 actions=[todo_action("sign", ["sign", rel])] if pending else None))
+
+    for c in changed:
+        if "/findings/" not in c or not c.endswith(".md") or not (ROOT / c).is_file():
+            continue
+        folder, name = c.split("/findings/", 1)
+        spec = folder.split("/")[-1]
+        if "/" in name or spec not in specs or specs[spec].relative_to(ROOT).as_posix() != folder:
+            continue
+        name = name[:-3]
+        if any(d.startswith(f"{folder}/deltas/") and (ROOT / d).is_file() and f"findings/{name}.md" in (ROOT / d).read_text()
+               for d in changed):
+            continue
+        findings.append(todo_task("agent", "findings", f"findings {c}", f"Answer {spec}'s findings for {name}",
+                                  f"{spec}, {name}", "Not answered in a delta", spec=spec, ticket=name, path=c))
+    return gate1 + gate2 + checks + process + reports + findings + backlog
+
+
+def cmd_todo(a):
+    written_at = now()
+    inputs = todo_inputs(a.base)  # before the tasks: a file that changes meanwhile makes the list read as out of date
+    tasks = todo_tasks(a.base)
+    data = {"format": 1, "written_at": written_at, "base": a.base, "inputs": inputs, "tasks": tasks}
+    target = ROOT / TODO_FILE
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".todo-", suffix=".json")
+    with os.fdopen(fd, "w") as f:
+        f.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    os.replace(tmp, target)  # whole, so that CLEARView never reads half a list
+    if not tasks:
+        print("Nothing is outstanding.")
+    for title, waits_on in (("Needs you", "person"), ("Needs an agent", "agent")):
+        mine = [t for t in tasks if t["for"] == waits_on]
+        if not tasks:
+            break
+        print(f"{title} ({len(mine)})")
+        for t in mine:
+            print(f"  {t['what']}: {t['why']}")
+            if "command" in t:
+                print(f"      {t['command']}")
+        if not mine:
+            print("  Nothing")
+    print(f"\nWritten   {TODO_FILE} ({len(tasks)} task{'' if len(tasks) == 1 else 's'})")
+
+
+def cmd_sign(a):
+    """Signs a process delta as PROC-8 asks, with the name and the date: approved_by: <user.name> <date>."""
+    by = require_person("sign a process delta")
+    folder = (ROOT / "clear" / "deltas").resolve()
+    target = Path(a.delta).absolute()
+    if target.is_symlink() or target.resolve().parent != folder or target.suffix != ".md" or not target.is_file():
+        sys.exit(f"clear: {a.delta} isn't a process delta in clear/deltas/")
+    target = target.resolve()
+    rel = target.relative_to(ROOT.resolve()).as_posix()
+    text = target.read_text()
+    m = re.match(r"---\n(.*?\n)---\n", text, re.S)
+    line = re.search(r"^approved_by:.*$", m.group(1), re.M) if m else None
+    if not line:
+        sys.exit(f"clear: {rel} has no approved_by line in its front matter")
+    if "pending" not in line.group(0).lower():
+        sys.exit(f"clear: {rel} isn't waiting to be signed: {line.group(0).strip()}")
+    start = m.start(1) + line.start()
+    signed = f"approved_by: {by} {time.strftime('%Y-%m-%d')}"
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".sign-", suffix=".md")
+    with os.fdopen(fd, "w") as f:
+        f.write(text[:start] + signed + text[start + len(line.group(0)):])
+    os.chmod(tmp, target.stat().st_mode & 0o777)
+    os.replace(tmp, target)
+    print(f"Signed {rel}")
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # check-pr
 # ---------------------------------------------------------------------------------------------------------------
 
@@ -1304,6 +1511,8 @@ def main():
     c = sub.add_parser("check-pr")
     c.add_argument("--base")
     c.add_argument("--own", action="store_true")
+    sub.add_parser("todo").add_argument("--base", default="main")  # what remains before a release (PROC-11)
+    sub.add_parser("sign").add_argument("delta")
     a = p.parse_args()
     if getattr(a, "base", None) is not None and not resolves(a.base):
         sys.exit(f"clear: no commit named {a.base}")  # refused before anything is built or written
@@ -1312,7 +1521,7 @@ def main():
     handler = {"status": cmd_status, "fingerprint": cmd_fingerprint, "ids": cmd_ids, "tags": cmd_tags,
                "radius": cmd_radius, "evidence": cmd_evidence, "report": cmd_report, "ledger": cmd_ledger,
                "approve": cmd_approve, "handcheck": cmd_handcheck, "worktree": cmd_worktree,
-               "check-pr": cmd_check_pr}[a.command]
+               "check-pr": cmd_check_pr, "todo": cmd_todo, "sign": cmd_sign}[a.command]
     sys.exit(handler(a) or 0)
 
 

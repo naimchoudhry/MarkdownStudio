@@ -3,6 +3,7 @@ kind: clarify
 ticket: PROC-3
 clauses: {}
 emergency: false
+approved_by: process owner (pending)
 ---
 
 **Why:** on 6 December 2026 the owner renumbered CLEAR so that its version shows it is still an experimental

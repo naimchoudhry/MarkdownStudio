@@ -3,6 +3,7 @@ kind: clarify
 ticket: PROC-4
 clauses: {}
 emergency: false
+approved_by: process owner (pending)
 ---
 
 **Why:** the owner's own checkout never had the commit hook on, so its commits carried no Role trailer and

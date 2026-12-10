@@ -181,6 +181,18 @@ Each report run adds its own record, filed under the spec's five fingerprints an
 another. A spec is current when the latest report for its fingerprints is PASS and no run on the same fingerprints
 failed a test: a failure can't be re-run until it passes, only fixed in the code or the evidence.
 
+`clear/bin/clear todo` lists what remains to be done before a release, worked out as `status` and `check-pr` work
+it out, against `main` unless `--base` names another: the person's tasks (approvals, hand checks, process deltas to
+sign) and an agent's (reports, findings to answer, backlog), each with the `clear/bin/clear` arguments that carry
+it out. It prints the list and writes it to `clear/todo.json`, which isn't committed, for CLEARView's Tasks
+section. Run it again after a change; the app says when the list may be out of date. `clear/bin/clear sign
+<delta>` signs a process delta for the process owner: its `approved_by` becomes their git `user.name` and today's
+date.
+
+CLEARView runs `clear/bin/clear` for the person, only in a project they allow: `todo`, to bring the list up to
+date, and a task's action once they have confirmed its command. An agent never approves, records a hand check or
+signs a process delta, in Terminal or in CLEARView: those steps are the person's.
+
 ## The command
 
 `clear/bin/clear` keeps what CLEAR 0.4 asks of a clear command. It calls no model and needs no network: the same
@@ -188,11 +200,13 @@ files, seed and environment give the same verdict. It works the fingerprints out
 it at every run. Agents and the person run the same subcommands and get the same lines. A failed check exits
 non-zero and names the clause, file or commit at fault. A name that isn't a spec, an argument it doesn't know or a
 `--base` that names no commit stops it before anything is built or written. Only `report`, `approve` and
-`handcheck` add to the records, and they only ever add; only `worktree` writes files, and every other subcommand
-only reads. Reports and approvals have a fixed shape, each spec is judged on its own units' evidence, and it needs
-only git, Python's standard library and the Swift toolchain. Its version is pinned in `clear/VERSION`.
+`handcheck` add to the records, and they only ever add; only `worktree`, `todo` (`clear/todo.json`) and `sign` (a
+process delta's `approved_by` line) write files, and every other subcommand only reads. Reports and approvals have
+a fixed shape, each spec is judged on its own units' evidence, and it needs only git, Python's standard library and
+the Swift toolchain. Its version is pinned in `clear/VERSION`.
 
-Where it departs, and why: there is no CI, so `approve` and `handcheck` write a person's records. There is no
+Where it departs, and why: there is no CI, so `approve` and `handcheck` write a person's records, and `todo` writes
+`clear/todo.json` and `sign` signs a process delta for CLEARView's Tasks section (PROC-11). There is no
 `selftest`, `examples`, `matrix` or `qualify` yet. Every change to the command is a process delta that says what
 was compared: the old and new command run on the same inputs, in a copy of the repository, so that the trial
 writes no real record. A change that could alter a verdict takes a new command version, which makes every report
