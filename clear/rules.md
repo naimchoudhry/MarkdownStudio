@@ -173,12 +173,13 @@ change and its undoing. New third-party dependencies need a delta. A delta whose
 
 ## Checks
 
-`clear/bin/clear check-pr` runs every check locally: ids, deltas, tags, roles, evidence, docs, hygiene and process,
-which fail it, and approvals, specs past 40 live clauses and provenance, which it lists as a report only. There is no
-CI, so run it before every merge, in a detached worktree of the commit
+`clear/bin/clear check-pr` runs every check locally: ids, deltas, tags, roles, evidence, docs, hygiene, process and
+interface, which fail it, and approvals, specs past 40 live clauses and provenance, which it lists as a report only.
+There is no CI, so run it before every merge, in a detached worktree of the commit
 (`git worktree add --detach <folder> <commit>`), so that nothing edits the files while it runs. The checks come
 from the base: when a change edits `clear/bin/clear`, the base's copy runs them, so a change can't choose the
-checks that judge it, and `--own` tries the change's own copy.
+checks that judge it, and `--own` tries the change's own copy. The base's copy runs within what is left of
+check-pr's time limit, and a copy that check-pr starts never starts another (CLEAR 0.5, PROC-13).
 
 Each commit made since PROC-12 has the Role, Tool, Model and Session trailers, a person's commit names no model, and
 an agent's tool and model are approved for its role in `clear/models.yaml` (`clear/provenance`, a report only for
@@ -219,12 +220,27 @@ and every other subcommand only reads. Reports and approvals have
 a fixed shape, each spec is judged on its own units' evidence, and it needs only git, Python's standard library and
 the Swift toolchain. Its version is pinned in `clear/VERSION`.
 
+Every run has a time limit: `CLEAR_RUN_LIMIT` seconds when that is set, otherwise an hour for `evidence`, `report`,
+`check-pr` and `selftest` and ten minutes for the rest, with 30 minutes for the build and 15 for each audit target
+within it. When a run ends, by finishing, failing or being stopped, every process it started ends with it, the test
+runner's helpers included, and a stopped run fails and writes no record: a report of several specs writes all of
+them or none. A run killed outright (`kill -9`) can't end anything, as nothing can catch that signal
+(CLEAR 0.5, PROC-13).
+
+`clear/bin/clear capabilities` prints, as JSON, the CLEAR version and the command's, its subcommands, by the names CLEAR
+gives them, and its checks, with those that only report named again apart, so that a tool outside the repository, such
+as CLEARView, can ask it before it relies on a subcommand. `clear/interface` holds the command to CLEAR 0.5's interface:
+every subcommand it requires is there, every one `capabilities` lists runs, and every one that runs is listed.
+`clear/bin/clear selftest`, in a clone with a copy of the records, shows each check passing a good change and rejecting
+a bad one, as `check-pr` runs it, and runs `evidence`, `report` and `check-pr` past their limit, and `check-pr` against
+a copy of itself, failing if anything is left running. The toolsmith runs it for every change to the command (CLEAR 0.5,
+PROC-13).
+
 Where it departs, and why: there is no CI, so `approve`, `handcheck` and `sign` write a person's records, and
-`todo` writes `clear/todo.json` for CLEARView's Tasks section (PROC-11, PROC-12). There is no `selftest`,
-`examples`, `matrix` or `qualify` yet. Every change to the command is the toolsmith's, with a process delta that
-says what was compared: the old and new command run on the same inputs, in a copy of the repository, so that the trial
-writes no real record. A change that could alter a verdict takes a new command version, which makes every report
-stale.
+`todo` writes `clear/todo.json` for CLEARView's Tasks section (PROC-11, PROC-12). There is no `examples`, `matrix`
+or `qualify` yet. Every change to the command is the toolsmith's, with a process delta that says what was compared:
+the old and new command run on the same inputs, in a copy of the repository, so that the trial writes no real
+record. A change that could alter a verdict takes a new command version, which makes every report stale.
 
 ## Auditing without CI
 

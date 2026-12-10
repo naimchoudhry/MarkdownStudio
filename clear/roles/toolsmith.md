@@ -18,7 +18,7 @@ file the change touches.
 1. One change at a time, on its own, under the next free `PROC-<n>`.
 2. Make it by comparison, in a clone of the repository with a copy of the records and no remote, so that no real
    record is written: run the old command and the new on the same inputs, passing and failing, and compare what
-   they print and write.
+   they print and write. Then run `clear/bin/clear selftest`, which must pass and leave nothing running (PROC-13).
 3. Put a time limit on every run you start, and check that nothing is left running when it ends. Never run a copy
    of the command from a commit that starts itself without end (PROC-10 names them).
 4. Write the delta: why, what changes, where it departs from CLEAR and why, what is left for the owner to decide,
