@@ -1,0 +1,575 @@
+{
+  "spec": "find-replace",
+  "tier": 2,
+  "clear": "0.5",
+  "command": "0.3.0",
+  "run": "20261210T154048Z-18466949020765",
+  "written_at": "2026-12-10T15:40:48Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "d0673f00afd718b887a76b05d125987451a771c7",
+  "fingerprints": {
+    "spec": "6e869d21d498",
+    "contract": "4367637cfae6",
+    "evidence": "90d9d5b7cbc6",
+    "units": "bd6b1f267a57",
+    "environment": "304c57b77dd7"
+  },
+  "seed": 18466949020765,
+  "provides": [
+    "display"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 4,
+      "notes": "2 live tests for 4 lines"
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 4,
+      "notes": "3 live tests for 4 lines"
+    },
+    {
+      "id": "1.4",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "1.5",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "1.6",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "1.7",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "1.8",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "2.1",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "2.2",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "2.4",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "2.5",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "2.6",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "2.7",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "2.8",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "2.9",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "2.10",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "3.2",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "3.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "4.2",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "4.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "4.4",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "4.5",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "4.6",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "4.7",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 3,
+      "notes": "1 switched off"
+    },
+    {
+      "id": "5.1",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "5.2",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "5.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "5.4",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "5.5",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "6.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "6.2",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "6.3",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "6.4",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "6.5",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "6.6",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "6.7",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "7.1",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "7.2",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "7.3",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "8.1",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": "1 switched off"
+    },
+    {
+      "id": "8.2",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "8.3",
+      "result": "BACKLOG",
+      "tests": 1,
+      "lines": 3,
+      "notes": "every test is disabled"
+    },
+    {
+      "id": "8.4",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "8.5",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "9.1",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "9.2",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "9.3",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "9.4",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "9.6",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "9.7",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "9.8",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "9.9",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "9.10",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "9.11",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "9.12",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "9.13",
+      "result": "PASS",
+      "tests": 14,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "9.14",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "9.15",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "10.1",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "10.2",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "10.3",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "10.4",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "10.5",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "11.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "11.2",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "11.3",
+      "result": "PASS",
+      "tests": 1,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines"
+    },
+    {
+      "id": "11.4",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "11.5",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "11.6",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "11.7",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "11.8",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "12.1",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "12.2",
+      "result": "PASS",
+      "tests": 8,
+      "lines": 3,
+      "notes": ""
+    }
+  ],
+  "findings": [
+    "MS-3.md",
+    "clear-rewrite-b3.md"
+  ],
+  "verdict": "PASS \u00b7 BACKLOG \u00d711",
+  "release": "ready",
+  "switched_off": [
+    "2.3",
+    "2.5",
+    "2.9",
+    "4.7",
+    "8.1"
+  ]
+}
