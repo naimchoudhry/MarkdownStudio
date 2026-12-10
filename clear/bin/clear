@@ -11,6 +11,10 @@ Needs only git, Python 3's standard library and the Swift toolchain. Run from an
   clear evidence [spec] [--seed N]    runs the evidence on a fresh (or given) seed, per clause
   clear report [spec ...]             runs the evidence once and adds a report for each named spec, or every spec
   clear ledger <spec>                 the spec's deltas
+  clear matrix --release TAG [--json] a release's traceability: each live clause at the tag, its evidence and its
+                                      result in the report for those files, the files that implement it, the
+                                      deltas that made it, with their commits and approvals, its hand check, and
+                                      the commits since the release before (CLEAR 0.5, PROC-15)
   clear approve <ticket> --spec S --as ROLE[,ROLE…] --gate N
                                       records a person's approval on clear-records; at Tier 2 and 3 one approval
                                       may name several capacities, such as --as spec,product
@@ -89,7 +93,7 @@ PROCESS_BASELINE = "clear/process-baseline.json"
 # `capabilities` prints them; clear/interface holds a command to them. REQUIRED is CLEAR 0.5's list, the first that
 # CLEAR fixed, so it holds this command from now on, before clear/VERSION says 0.5.
 SUBCOMMANDS = ("status", "fingerprint", "ids", "evidence", "report", "check-pr", "capabilities", "selftest", "radius",
-               "worktree auditor", "ledger", "todo", "sign", "approve", "handcheck", "tags")
+               "worktree auditor", "ledger", "todo", "sign", "approve", "handcheck", "matrix", "tags")
 REQUIRED = ("status", "fingerprint", "ids", "evidence", "report", "check-pr", "capabilities", "selftest")
 CHECKS = ("clear/ids", "clear/deltas", "clear/tags", "clear/roles", "clear/docs", "clear/hygiene", "clear/evidence",
           "clear/process", "clear/interface")
@@ -1743,6 +1747,27 @@ def cmd_selftest(a):
              f"        listed only: {sorted(listed - (printed or set()))}; printed only: "
              f"{sorted((printed or set()) - listed)}")
 
+        # matrix runs this copy in a worktree of a release: whole or stopped, it leaves neither behind (PROC-15).
+        def worktrees():
+            return sum(line.startswith("worktree ") for line in g("worktree", "list", "--porcelain").splitlines())
+
+        tag = next((t for t in sorted((t for t in g("tag", "-l", "v*").split() if version_of(t)), key=version_of,
+                                      reverse=True) if g("ls-tree", "--name-only", t, "--", "clear/VERSION")), None)
+        if tag:
+            specs_then = sum(p.endswith("/requirements.md")
+                             for p in g("ls-tree", "-r", "--name-only", tag, "--", "specs").splitlines())
+            code, out, left = clear("matrix", "--release", tag)
+            note(code == 0 and out.count("\n## ") == specs_then and "live clauses" in out and not left
+                 and worktrees() == 1, f"matrix of {tag} traces its {specs_then} specs and leaves no worktree",
+                 f"        exit {code}, {out.count(chr(10) + '## ')} specs traced, {left} left running, "
+                 f"{worktrees()} worktrees: " + out.strip()[-300:])
+            code, out, left = clear("matrix", "--release", tag, CLEAR_RUN_LIMIT="1")
+            note(code not in (0, None) and "stopped" in out and not left and worktrees() == 1,
+                 "matrix, past its time limit, leaves no worktree and nothing running",
+                 f"        exit {code}, {left} left running, {worktrees()} worktrees: " + out.strip()[-300:])
+        else:
+            print("  (no release tag with clear/VERSION here, so matrix isn't tried)", flush=True)
+
         # Runs past their limit: a test that sleeps for five minutes holds the run in the test runner's helper.
         start([by("auditor", slow_test)])
         code, out, left = clear("evidence", SELFTEST_SPEC, CLEAR_RUN_LIMIT="30")
@@ -1771,6 +1796,232 @@ def cmd_selftest(a):
     print(f"\nselftest: {'pass' if not failed else f'FAIL ({failed} of {len(results)})'}, {len(results)} trials, "
           f"{time.monotonic() - began:.0f} s")
     return 1 if failed else 0
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# matrix (CLEAR 0.5, PROC-15): a release's traceability, clause by clause
+# ---------------------------------------------------------------------------------------------------------------
+
+def release_tags():
+    """The release tags (v*), oldest version first."""
+    return sorted((t for t in git("tag", "-l", "v*", check=False).split() if version_of(t)), key=version_of)
+
+
+def previous_release(tag):
+    """The release before `tag`: the newest release tag of an earlier version, or None."""
+    mine = version_of(tag)
+    earlier = [t for t in release_tags() if mine and version_of(t) < mine]
+    return earlier[-1] if earlier else None
+
+
+def report_of_files(spec, fp):
+    """The newest report on the records for the spec's files as they are here, written on any toolchain: a release's
+    report was written on the toolchain of its day, which only the environment fingerprint holds."""
+    key = "-".join(fp[k] for k in ("spec", "contract", "evidence", "units")) + "-"
+    names = [n for n in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/reports/", check=False).split()
+             if n.startswith(key)]
+    return max((read_record(f"{spec}/reports/{n}") for n in names), key=lambda r: r.get("written_at", ""),
+               default=None)
+
+
+def deltas_of(spec):
+    """The spec's deltas, oldest first, each with its kind, its ticket, the clauses it names and the commit that
+    added it. An adoption names every clause the spec had when it was added."""
+    s = load_spec(spec)
+    rel = s["folder"].relative_to(ROOT).as_posix()
+    found = []
+    for d in sorted((s["folder"] / "deltas").glob("*.md")):
+        text, drel = d.read_text(), d.relative_to(ROOT).as_posix()
+        meta = front_matter(text)
+        if d.name == "adopt.md" and re.search(r"^clauses:.*\[\s*all\s*\]", text, re.M):
+            ids = adopted_clauses(drel, f"{rel}/requirements.md")
+            ids = set(s["clauses"]) if ids is None else ids
+        else:
+            ids = {cid for named in delta_clauses(text).values() for cid in named}
+        added = git("log", "--diff-filter=A", "--format=%h %as", "--", drel, check=False).strip().splitlines()
+        commit, date = added[-1].split() if added else ("", "")
+        found.append({"file": drel, "kind": str(meta.get("kind", "?")), "clauses": ids, "commit": commit,
+                      "date": date, "ticket": str(meta.get("ticket") or d.stem.rsplit("-", 1)[0])})
+    return sorted(found, key=lambda d: (d["date"] or "9999", d["file"]))
+
+
+def changed_since(previous):
+    """(file -> {commit: whether it changed only `clear-` tag lines there}, commit -> its place, newest first), for
+    the commits since the release `previous`."""
+    files, order, commit, path, hunk = {}, {}, None, None, False
+    if not previous:
+        return files, order
+    for line in git("log", "-p", "--unified=0", "--no-renames", "--format=@%h", f"{previous}..HEAD",
+                    check=False).splitlines():
+        if line.startswith("@") and not line.startswith("@@"):
+            commit, path = line[1:], None
+            order[commit] = len(order)
+        elif line.startswith("diff --git a/"):
+            rest = line[len("diff --git a/"):]  # "X b/X", as renames are off
+            path, hunk = rest[:(len(rest) - 3) // 2], False
+            files.setdefault(path, {})[commit] = None
+        elif path and line.startswith("Binary files "):
+            files[path][commit] = False
+        elif path and line.startswith("@@"):
+            hunk = True
+        elif path and hunk and line[:1] in "+-" and line[1:].strip():
+            files[path][commit] = files[path][commit] is not False and bool(TAG.search(line[1:]))
+    return {f: {c: bool(only) for c, only in by.items()} for f, by in files.items()}, order
+
+
+def last_hand_checks(spec):
+    """clause -> the latest hand check recorded under its key as it is here, however many releases it has been
+    carried into since."""
+    keys, checks = clause_keys(spec), {}
+    for cid in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/", check=False).split():
+        names = sorted(n for n in git("ls-tree", "--name-only", f"{RECORDS}:{spec}/handchecks/{cid}/",
+                                      check=False).split() if keys.get(cid) and n.startswith(keys[cid] + "-"))
+        if names:
+            checks[cid] = json.loads(git("show", f"{RECORDS}:{spec}/handchecks/{cid}/{names[-1]}"))
+    return checks
+
+
+def matrix_here(tag, previous):
+    """The matrix of the release checked out here, as a dict for --json. A spec this copy can't read, as an earlier
+    release laid it out differently, says why, and the others are still read."""
+    tagged, (changes, order) = implemented_in()[0], changed_since(previous)
+    specs = []
+    for spec in sorted(spec_dirs()):
+        try:
+            specs.append(matrix_spec(spec, tagged, changes, order))
+        except (OSError, ValueError, KeyError, IndexError, subprocess.CalledProcessError) as e:
+            specs.append({"spec": spec, "error": f"{type(e).__name__}: {e}"[:300]})
+    return {"format": 1, "release": tag, "commit": git("rev-parse", "HEAD").strip(), "previous": previous,
+            "specs": specs}
+
+
+def matrix_spec(spec, tagged, changes, order):
+    """One spec's part of the matrix."""
+    s, fp = load_spec(spec), fingerprints(spec)
+    report = report_of_files(spec, fp)
+    results = {c["id"]: c for c in (report or {}).get("clauses", [])}
+    tests, checks, deltas = audit_tests(spec), last_hand_checks(spec), deltas_of(spec)
+    intent = f"{fp['spec']}-{fp['contract']}"
+    approvals = {d["file"]: [{"gate": g.get("gate"), "as": capacities(g), "by": g.get("by"), "at": g.get("at"),
+                              "current": (g.get("intent") == intent if g.get("gate") == 1
+                                          else g.get("evidence") == fp["evidence"])}
+                             for g in sorted(approvals_for(spec, d["ticket"]), key=lambda g: g.get("at", ""))]
+                 for d in deltas}
+    clauses = []
+    for cid in sorted(s["clauses"], key=clause_order):
+        if s["clauses"][cid]["tombstone"]:
+            continue
+        mine = sorted((n, t) for n, t in tests.items() if cid in t["clauses"])
+        made = [d for d in deltas if cid in d["clauses"]]
+        files = sorted(tagged.get((spec, cid), ()))
+        touched = files + [t["file"] for _, t in mine] + [d["file"] for d in made]
+        check, hits = checks.get(cid), {}
+        for f in touched:
+            for c, only_tags in changes.get(f, {}).items():
+                hits[c] = hits.get(c, True) and only_tags
+        clauses.append({
+            "id": cid,
+            "result": results.get(cid, {}).get("result") if report else None,
+            "notes": results.get(cid, {}).get("notes", "") if report else "",
+            "tests": [{"name": n, "file": t["file"], "needs": sorted(t["needs"]), "disabled": t["disabled"]}
+                      for n, t in mine],
+            "implemented_in": files,
+            "deltas": [dict({k: d[k] for k in ("file", "kind", "ticket", "commit", "date")},
+                            approvals=approvals[d["file"]]) for d in made],
+            "hand_check": {k: check.get(k) for k in ("result", "by", "at", "build", "note")} if check else None,
+            "changed": sorted((c for c, only_tags in hits.items() if not only_tags), key=order.get),
+            "retagged": sorted((c for c, only_tags in hits.items() if only_tags), key=order.get),
+        })
+    return {"spec": spec, "tier": s["tier"], "clauses": clauses,
+            "report": {"verdict": report.get("verdict"), "written_at": report.get("written_at"),
+                       "command": report.get("command"), "clear": report.get("clear"),
+                       "environment": report.get("fingerprints", {}).get("environment")} if report else None}
+
+
+def matrix_text(m):
+    """The matrix as Markdown: a table for each spec, a row for each live clause."""
+    since = f"since {m['previous']}" if m["previous"] else "(no earlier release)"
+    out = [f"# Traceability matrix of {m['release']} ({m['commit'][:9]})", "",
+           f"Each live clause at the release: its evidence, and its result in the newest report for the release's "
+           f"files; the files that implement it; the deltas that made it, with the commit that added each and its "
+           f"approvals; its last hand check; and "
+           + (f"the commits since {m['previous']} that changed any of those files, those that changed only their "
+              f"`clear-` tag lines listed apart." if m["previous"] else "no commits, as no release came before it.")]
+    counts, changed, retagged = {}, 0, 0
+    for s in m["specs"]:
+        if "error" in s:
+            out += ["", f"## {s['spec']}", "", f"Not read by this command: {s['error']}"]
+            continue
+        r = s["report"]
+        head = (f"report {r['verdict']}, written {r['written_at']} by clear {r['command']} (CLEAR {r['clear']})"
+                if r else f"no report on {RECORDS} for its files at {m['release']}")
+        out += ["", f"## {s['spec']} (Tier {s['tier']}): {head}", "",
+                f"| Clause | Result | Evidence | Implemented in | Deltas | Approvals | Hand check | Changed {since} |",
+                "|---|---|---|---|---|---|---|---|"]
+        for c in s["clauses"]:
+            n, off = len(c["tests"]), sum(t["disabled"] for t in c["tests"])
+            needs = sorted({need for t in c["tests"] for need in t["needs"]})
+            evidence = (f"{n} test{'' if n == 1 else 's'}" + (f", {off} switched off" if off else "")
+                        + (f", needs {', '.join(needs)}" if needs else "")) if n else "none"
+            deltas = "; ".join(" ".join(filter(None, (d["ticket"], d["kind"] if d["kind"] != d["ticket"] else "",
+                                                     d["date"], d["commit"]))) for d in c["deltas"])
+            approvals = "; ".join(f"{d['ticket']} Gate {a['gate']} as {', '.join(a['as'])}: {a['by']}, "
+                                  f"{str(a['at'])[:10]}" + ("" if a["current"] else ", for an earlier text")
+                                  for d in c["deltas"] for a in d["approvals"])
+            h = c["hand_check"]
+            hand = (f"{h['result']}, {h['by']}, {str(h['at'])[:10]}" + (f", on {h['build']}" if h.get("build") else "")
+                    if h else "")
+            commits = ", ".join(c["changed"][:6]) + (f" and {len(c['changed']) - 6} more" if len(c["changed"]) > 6
+                                                    else "")
+            if c["retagged"]:
+                commits += ("; " if commits else "") + "tags only: " + ", ".join(c["retagged"][:3]) + (
+                    f" and {len(c['retagged']) - 3} more" if len(c["retagged"]) > 3 else "")
+            cells = [c["id"], c["result"] or "no report", evidence, ", ".join(c["implemented_in"]), deltas,
+                     approvals, hand, commits]
+            out.append("| " + " | ".join(x.replace("|", "\\|") or "–" for x in cells) + " |")
+            counts[c["result"] or "no report"] = counts.get(c["result"] or "no report", 0) + 1
+            changed += bool(c["changed"])
+            retagged += bool(c["retagged"]) and not c["changed"]
+    total = sum(counts.values())
+    out += ["", f"{len(m['specs'])} specs, {total} live clauses: "
+            + ", ".join(f"{k} {v}" for k, v in sorted(counts.items(), key=lambda kv: -kv[1]))
+            + (f". {changed} changed {since}" + (f", and {retagged} more in their tags only" if retagged else "") + "."
+               if m["previous"] else ".")]
+    return "\n".join(out)
+
+
+def cmd_matrix(a):
+    """The traceability matrix of a release, worked out by this copy of the command in a worktree of the release's
+    tag, so that every file is the release's (CLEAR 0.5, PROC-15)."""
+    tag = a.release
+    if not resolves(f"refs/tags/{tag}"):
+        sys.exit(f"clear: no tag named {tag}")
+    commit = git("rev-parse", f"{tag}^{{commit}}").strip()
+    if a.here:  # this command's own run, in the worktree it made
+        if git("rev-parse", "HEAD").strip() != commit:
+            sys.exit(f"clear: --here is for matrix's own run, in a worktree of {tag}")
+        m = matrix_here(tag, previous_release(tag))
+        print(json.dumps(m, indent=2) if a.json else matrix_text(m))
+        return 0
+    if not all(git("ls-tree", "--name-only", commit, "--", p, check=False).strip() for p in ("clear/VERSION", "specs")):
+        sys.exit(f"clear: {tag} has no clear/VERSION or no specs: it came before this project used CLEAR, so there is "
+                 f"nothing in it to trace")
+    with tempfile.TemporaryDirectory(prefix="clear-matrix-") as folder:
+        tree = Path(folder) / "release"
+        try:
+            with held():  # a stop waits until the worktree is made, so that the finally below removes it
+                git("worktree", "add", "--quiet", "--detach", str(tree), commit)
+            limit = max(1, int(RUN.left()) - 5)  # it stops itself first, and ends what it started
+            code, _, _ = spawn([sys.executable, str(Path(__file__).resolve()), "matrix", "--release", tag, "--here"]
+                               + (["--json"] if a.json else []), cwd=tree,
+                               env=dict(os.environ, CLEAR_RUN_LIMIT=str(limit)))
+        finally:
+            with held():  # twice --force: a worktree still being made is locked
+                git("worktree", "remove", "--force", "--force", str(tree), check=False)
+                git("worktree", "prune", check=False)
+    if code is None:
+        raise Stopped(f"it ran past its {RUN.limit:g} s limit")
+    return code
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -2199,6 +2450,10 @@ def main():
     sub.add_parser("sign").add_argument("delta")
     sub.add_parser("capabilities")  # what this copy has (CLEAR 0.5, PROC-13)
     sub.add_parser("selftest")
+    m = sub.add_parser("matrix")  # a release's traceability (CLEAR 0.5, PROC-15)
+    m.add_argument("--release", required=True, metavar="TAG")
+    m.add_argument("--json", action="store_true")
+    m.add_argument("--here", action="store_true", help=argparse.SUPPRESS)  # its own run, in a worktree of the tag
     a = p.parse_args()
     if getattr(a, "base", None) is not None and not resolves(a.base):
         sys.exit(f"clear: no commit named {a.base}")  # refused before anything is built or written
@@ -2208,7 +2463,7 @@ def main():
                "radius": cmd_radius, "evidence": cmd_evidence, "report": cmd_report, "ledger": cmd_ledger,
                "approve": cmd_approve, "handcheck": cmd_handcheck, "worktree": cmd_worktree,
                "check-pr": cmd_check_pr, "todo": cmd_todo, "sign": cmd_sign, "capabilities": cmd_capabilities,
-               "selftest": cmd_selftest}[a.command]
+               "selftest": cmd_selftest, "matrix": cmd_matrix}[a.command]
     try:
         limit = float(os.environ.get("CLEAR_RUN_LIMIT") or (LONG_LIMIT if a.command in LONG_RUNS else SHORT_LIMIT))
     except ValueError:

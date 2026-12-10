@@ -229,15 +229,15 @@ signs a process delta, in Terminal or in CLEARView: those steps are the person's
 
 ## The command
 
-`clear/bin/clear` keeps what CLEAR 0.4 asks of a clear command. It calls no model and needs no network: the same
-files, seed and environment give the same verdict. It works the fingerprints out again from the files in front of
-it at every run. Agents and the person run the same subcommands and get the same lines. A failed check exits
-non-zero and names the clause, file or commit at fault. A name that isn't a spec, an argument it doesn't know or a
-`--base` that names no commit stops it before anything is built or written. Only `report`, `approve`, `handcheck`
-and `sign` add to the records, and they only ever add; only `worktree` and `todo` (`clear/todo.json`) write files,
-and every other subcommand only reads. Reports and approvals have
-a fixed shape, each spec is judged on its own units' evidence, and it needs only git, Python's standard library and
-the Swift toolchain. Its version is pinned in `clear/VERSION`.
+`clear/bin/clear` keeps what CLEAR 0.4 asks of a clear command. It calls no model and needs no network: the same files,
+seed and environment give the same verdict. It works the fingerprints out again from the files in front of it at every
+run. Agents and the person run the same subcommands and get the same lines. A failed check exits non-zero and names the
+clause, file or commit at fault. A name that isn't a spec, an argument it doesn't know or a `--base` that names no
+commit stops it before anything is built or written. Only `report`, `approve`, `handcheck` and `sign` add to the
+records, and they only ever add; only `worktree` and `todo` (`clear/todo.json`) write files; `selftest` and `matrix`
+work in a clone or a worktree of their own, in a temporary folder, which they remove; and every other subcommand only
+reads. Reports and approvals have a fixed shape, each spec is judged on its own units' evidence, and it needs only git,
+Python's standard library and the Swift toolchain. Its version is pinned in `clear/VERSION`.
 
 Every run has a time limit: `CLEAR_RUN_LIMIT` seconds when that is set, otherwise an hour for `evidence`, `report`,
 `check-pr` and `selftest` and ten minutes for the rest, with 30 minutes for the build and 15 for each audit target
@@ -255,9 +255,19 @@ a bad one, as `check-pr` runs it, and runs `evidence`, `report` and `check-pr` p
 a copy of itself, failing if anything is left running. The toolsmith runs it for every change to the command (CLEAR 0.5,
 PROC-13).
 
+`clear/bin/clear matrix --release <tag>` prints a release's traceability, a table for each spec and a row for each live
+clause at the tag: the tests that cite it, and its result in the newest report on `clear-records` for the tag's files;
+the files that implement it; the deltas that made it, each with the commit that added it and the approvals recorded for
+its ticket; its last hand check; and the commits since the release before that changed any of those files, with those
+that changed only `clear-` tag lines listed apart. `--json` prints the same as data (format 1). It works in a worktree
+of the tag, which it removes however the run ends, so every file it reads is the release's; a tag from before CLEAR has
+nothing to trace and is refused. This project names no hazards or controls, so the chain starts at the clause.
+`selftest` runs it on the newest release, whole and past its limit, and fails if it leaves a worktree or a process
+behind (CLEAR 0.5, PROC-15).
+
 Where it departs, and why: there is no CI, so `approve`, `handcheck` and `sign` write a person's records, and
-`todo` writes `clear/todo.json` for CLEARView's Tasks section (PROC-11, PROC-12). There is no `examples`, `matrix`
-or `qualify` yet. Every change to the command is the toolsmith's, with a process delta that says what was compared:
+`todo` writes `clear/todo.json` for CLEARView's Tasks section (PROC-11, PROC-12). There is no `examples` or
+`qualify` yet. Every change to the command is the toolsmith's, with a process delta that says what was compared:
 the old and new command run on the same inputs, in a copy of the repository, so that the trial writes no real
 record. A change that could alter a verdict takes a new command version, which makes every report stale.
 
