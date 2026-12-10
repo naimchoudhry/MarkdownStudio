@@ -23,8 +23,9 @@ Needs only git, Python 3's standard library and the Swift toolchain. Run from an
   clear todo [--base REF]             what remains to be done before a release (the base is main unless given), for
                                       the person and for an agent: printed, and written to clear/todo.json for
                                       CLEARView's Tasks section (PROC-11)
-  clear sign <delta>                  signs a process delta in clear/deltas/: its approved_by becomes your name and
-                                      today's date (PROC-8, PROC-11)
+  clear sign <delta>                  records the process owner's approval of a process delta on clear-records:
+                                      who, when, and the hash of the delta and of each process file its files line
+                                      names. It edits no file (CLEAR 0.5, PROC-12)
 
 Results per clause: PASS; FAIL; NOT RUN (a test declares a need, `// clear-needs: …`, that this runner lacks; it
 blocks the release until it passes where the need is met, or a person records a hand check); BACKLOG (no evidence
@@ -62,6 +63,13 @@ SPLIT_AT = 40  # live clauses past which a spec is split (CLEAR 0.4)
 TARGET_TIME_LIMIT = int(os.environ.get("CLEAR_TARGET_TIME_LIMIT", "900"))  # seconds per audit target, for hangs
 GATE1_ROLES = {0: ["spec", "product", "security", "quality"], 1: ["spec", "product", "security"],
                2: ["spec", "product"], 3: ["spec"]}
+# The roles of clear/rules.md. The toolsmith writes the process zone, each change with its process delta, and the
+# process owner approves each delta with a record (CLEAR 0.5, PROC-12).
+ROLES = ("person", "drafter", "builder", "auditor", "toolsmith")
+PROCESS_ZONE = re.compile(r"^(clear/|\.githooks/|\.gitignore$|AGENTS\.md$|CLAUDE\.md$)")
+NOT_PROCESS = re.compile(r"^clear/todo\.json$")  # the list `todo` writes, which git ignores
+PROCESS_DELTA = re.compile(r"^clear/deltas/[^/]+\.md$")
+PROCESS_BASELINE = "clear/process-baseline.json"
 
 
 def git(*args, check=True, input=None):
@@ -1065,7 +1073,8 @@ def change_files(base):
 def todo_inputs(base):
     """What the list is worked out from, so that CLEARView can tell when it may be out of date (its evidence#6.2)."""
     paths = ["specs"] + [f"units/{u.name}" for u in sorted(UNITS.iterdir()) if u.is_dir() and not u.name.startswith(".")]
-    paths += ["units/Package.swift", "app", "Support", "MarkdownStudio.xcodeproj", "clear/deltas", "clear/VERSION"]
+    paths += ["units/Package.swift", "app", "Support", "MarkdownStudio.xcodeproj", "clear/deltas", "clear/VERSION",
+              PROCESS_BASELINE]
     paths = [p for p in paths if (ROOT / p).exists()]
     files = sorted({f for p in paths for f in ([p] if (ROOT / p).is_file() else files_under(p))})
     refs = {name: git("rev-parse", "--verify", "-q", f"refs/heads/{name}", check=False).strip() or None
@@ -1167,18 +1176,19 @@ def todo_tasks(base):
                                          f"{spec}#{c['id']}", str(c.get("notes") or "no evidence"), spec=spec,
                                          clause=c["id"]))
 
+    approvals, baseline = process_approvals(), process_baseline()
     for d in sorted((ROOT / "clear" / "deltas").glob("*.md")):
-        meta = front_matter(d.read_text())
-        who = str(meta.get("approved_by", "")).strip()
         rel = d.relative_to(ROOT).as_posix()
-        pending = "pending" in who.lower()
-        if who and not pending:
+        why = process_delta_waits(rel, approvals, baseline)
+        if not why:
             continue
-        name = str(meta.get('ticket') or d.stem)
-        process.append(todo_task("person", "process", f"process {rel}", f"Sign {name}", name,
-                                 f"Not signed: approved_by is {who}" if who else "Not signed: no approved_by", path=rel,
-                                 command=f"clear/bin/clear sign {rel}" if pending else None,
-                                 actions=[todo_action("sign", ["sign", rel])] if pending else None))
+        meta = front_matter(d.read_text())
+        name = str(meta.get("ticket") or d.stem)
+        signable = "approved_by" not in meta  # a delta carries no signature line since PROC-12
+        why = why[:1].upper() + why[1:] + ("" if signable else "; its approved_by line comes out before it is signed")
+        process.append(todo_task("person", "process", f"process {rel}", f"Sign {name}", name, why, path=rel,
+                                 command=f"clear/bin/clear sign {rel}" if signable else None,
+                                 actions=[todo_action("sign", ["sign", rel])] if signable else None))
 
     for c in changed:
         if "/findings/" not in c or not c.endswith(".md") or not (ROOT / c).is_file():
@@ -1223,7 +1233,9 @@ def cmd_todo(a):
 
 
 def cmd_sign(a):
-    """Signs a process delta as PROC-8 asks, with the name and the date: approved_by: <user.name> <date>."""
+    """Records the process owner's approval of a process delta (CLEAR 0.5, PROC-12): who, when, and the hash of the
+    delta and of each process file its files line names, as they are. It edits no file: a line in the delta proves
+    nothing, and writing one would change what was approved."""
     by = require_person("sign a process delta")
     folder = (ROOT / "clear" / "deltas").resolve()
     target = Path(a.delta).absolute()
@@ -1231,21 +1243,31 @@ def cmd_sign(a):
         sys.exit(f"clear: {a.delta} isn't a process delta in clear/deltas/")
     target = target.resolve()
     rel = target.relative_to(ROOT.resolve()).as_posix()
-    text = target.read_text()
-    m = re.match(r"---\n(.*?\n)---\n", text, re.S)
-    line = re.search(r"^approved_by:.*$", m.group(1), re.M) if m else None
-    if not line:
-        sys.exit(f"clear: {rel} has no approved_by line in its front matter")
-    if "pending" not in line.group(0).lower():
-        sys.exit(f"clear: {rel} isn't waiting to be signed: {line.group(0).strip()}")
-    start = m.start(1) + line.start()
-    signed = f"approved_by: {by} {time.strftime('%Y-%m-%d')}"
-    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".sign-", suffix=".md")
-    with os.fdopen(fd, "w") as f:
-        f.write(text[:start] + signed + text[start + len(line.group(0)):])
-    os.chmod(tmp, target.stat().st_mode & 0o777)
-    os.replace(tmp, target)
-    print(f"Signed {rel}")
+    meta = front_matter(target.read_text())
+    if "approved_by" in meta:
+        sys.exit(f"clear: {rel} still carries an approved_by line. Since PROC-12 an approval is a record and a delta "
+                 f"carries no signature line, so the line comes out before it is signed")
+    ticket = str(meta.get("ticket") or "").strip() or target.stem
+    if not re.fullmatch(r"[A-Za-z0-9][\w.-]*", ticket):
+        sys.exit(f"clear: {rel} names its ticket as {ticket!r}")
+    files = meta.get("files") or []
+    files = sorted(set([files] if isinstance(files, str) else files))
+    outside = [f for f in files if not is_process_file(f)]
+    if outside:
+        sys.exit(f"clear: {rel} lists {', '.join(outside)}, outside the process zone. A process change touches no "
+                 f"Source, Evidence or Derived file (clear/rules.md)")
+    blobs, delta_blob = {f: blob_of(f) for f in files}, blob_of(rel)
+    if any(r.get("delta_blob") == delta_blob and (r.get("files") or {}) == blobs
+           for r in process_approvals().get(rel, [])):
+        sys.exit(f"clear: {rel} is already approved as it is")
+    listing = "\n".join(f"{blob or 'deleted'} {path}" for path, blob in sorted({rel: delta_blob, **blobs}.items()))
+    record = {"ticket": ticket, "delta": rel, "role": "process owner", "by": by, "at": now(),
+              "delta_blob": delta_blob, "files": blobs, "fingerprint": hashlib.sha1(listing.encode()).hexdigest()[:12],
+              "head": git("rev-parse", "HEAD", check=False).strip()}
+    path = f"process/{ticket}/approval-{record['at'].replace(':', '')}.json"
+    commit = write_record(path, json.dumps(record, indent=2) + "\n", f"Sign {ticket}: approved by {by}")
+    print(f"Signed    {rel}" + (f", with {', '.join(files)}" if files else ""))
+    print(f"Written   {RECORDS}:{path} ({commit[:9]})")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1258,6 +1280,7 @@ ROLE_PATHS = {
     "builder": (r"^units/[^/]+/src/", r"^units/[^/]+/tests/unit/", r"^units/Package\.swift$", r"^app/", r"^Support/",
                 r"^MarkdownStudio\.xcodeproj/", r"^install\.sh$", r"^Design/", r"^specs/.+/(design|tasks)\.md$",
                 r"^README\.md$", r"^docs/"),
+    "toolsmith": (r"^clear/", r"^\.githooks/", r"^\.gitignore$", r"^AGENTS\.md$", r"^CLAUDE\.md$"),
 }
 JUNK = re.compile(r"(^|/)(\.DS_Store|xcuserdata/|DerivedData/|\.build/|\.swiftpm/|build/|build-[^/]*/)"
                   r"|\.xcuserstate$|\.env$")
@@ -1278,22 +1301,83 @@ def changed_files(base):
     return sorted(f for f in files if f), f"{base}...HEAD"
 
 
-def check_roles(base):
+def commits(base):
+    """The change's commits, merges left out, newest first."""
     if not resolves("HEAD"):
         return []
+    return git("rev-list", "--no-merges", f"{base}..HEAD" if resolves(base) else "HEAD").split()
+
+
+def under_proc12(sha):
+    """Whether a commit was made under PROC-12's rules: its parent has the toolsmith's role file. Each commit is
+    judged by the rules it was made under, so PROC-12's own commit, the last made under the rules before it, is
+    judged by those."""
+    return subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{sha}^:clear/roles/toolsmith.md"],
+                          capture_output=True).returncode == 0
+
+
+def check_roles(base):
     problems = []
-    for sha in git("rev-list", "--no-merges", f"{base}..HEAD" if resolves(base) else "HEAD").split():
+    for sha in commits(base):
         body = git("show", "-s", "--format=%B", sha)
         m = re.search(r"^Role:\s*(\w+)", body, re.M)
         if not m:
             problems.append(f"{sha[:9]}: no Role trailer")
             continue
-        allowed = ROLE_PATHS.get(m.group(1))
+        role, files = m.group(1), [f for f in git("show", "--name-only", "--format=", sha).splitlines() if f]
+        allowed = ROLE_PATHS.get(role)
         if allowed is None:
+            if role != "person" and under_proc12(sha):
+                problems.append(f"{sha[:9]}: {role} is no role of clear/rules.md")
             continue  # a person may write anything; the process owner reviews it
-        for f in git("show", "--name-only", "--format=", sha).splitlines():
-            if f and not any(re.match(p, f) for p in allowed):
-                problems.append(f"{sha[:9]} ({m.group(1)}) touched {f}")
+        for f in files:
+            if not any(re.match(p, f) for p in allowed):
+                problems.append(f"{sha[:9]} ({role}) touched {f}")
+        if role == "toolsmith" and any(is_process_file(f) for f in files) \
+                and not any(PROCESS_DELTA.match(f) for f in files):
+            problems.append(f"{sha[:9]} (toolsmith) changed the process zone with no process delta in the commit")
+    return problems
+
+
+def approved_tools():
+    """(tool, model, role) for each agent clear/models.yaml approves (CLEAR 0.5, PROC-12)."""
+    try:
+        text = (ROOT / "clear/models.yaml").read_text()
+    except OSError:
+        return set()
+    listed = lambda m: [v.strip().strip("'\"") for v in m.group(1).split(",") if v.strip()] if m else []
+    approved = set()
+    for block in re.split(r"^\s*- tool:", text, flags=re.M)[1:]:
+        tool = block.splitlines()[0].split(" #")[0].strip().strip("'\"")
+        models = listed(re.search(r"^\s*models:\s*\[([^\]]*)\]", block, re.M))
+        roles = listed(re.search(r"^\s*roles:\s*\[([^\]]*)\]", block, re.M))
+        approved |= {(tool, model, role) for model in models for role in roles}
+    return approved
+
+
+def check_provenance(base):
+    """Report only for now (PROC-12). For each commit made under PROC-12's rules: the Role, Tool, Model and Session
+    trailers; no model on a person's commit, as an agent never commits as a person; and an agent's tool and model
+    approved for its role in clear/models.yaml (CLEAR 0.5). Earlier commits are judged by the rules they were made
+    under, which asked for a Role trailer only."""
+    problems, approved = [], approved_tools()
+    for sha in commits(base):
+        if not under_proc12(sha):
+            continue
+        trailers = dict(re.findall(r"^(Role|Tool|Model|Session):[ \t]*(.*?)\s*$",
+                                   git("show", "-s", "--format=%B", sha), re.M))
+        missing = [k for k in ("Role", "Tool", "Model", "Session") if not trailers.get(k)]
+        if missing:
+            problems.append(f"{sha[:9]}: no {', '.join(missing)} trailer{'s' if len(missing) > 1 else ''}")
+            continue
+        role, tool, model = trailers["Role"], trailers["Tool"], trailers["Model"]
+        if role == "person":
+            if model.lower() != "none":
+                problems.append(f"{sha[:9]}: a person's commit names a model ({model}). An agent never commits as a "
+                                f"person: its commit takes the role it worked in")
+        elif role in ROLES and (tool, model, role) not in approved:
+            problems.append(f"{sha[:9]} ({role}): {tool} with {model} isn't approved for the {role} in "
+                            f"clear/models.yaml")
     return problems
 
 
@@ -1375,16 +1459,78 @@ def check_hygiene(changed):
     return problems
 
 
-def check_process():
-    """Process deltas no one has signed: `approved_by` is missing, empty or still says pending. Report only."""
-    pending = []
+def is_process_file(path):
+    return bool(PROCESS_ZONE.match(path)) and not NOT_PROCESS.match(path)
+
+
+def blob_of(path):
+    """The git hash of a file as it is, or None when there is no such file."""
+    if not (ROOT / path).is_file():
+        return None
+    return git("hash-object", "--", path).strip()
+
+
+def process_baseline():
+    """clear/process-baseline.json: the process deltas approved with an approved_by line, before an approval was a
+    record, each with its hash when PROC-12 took effect. One stands as history while it is as it was (PROC-12)."""
+    try:
+        return json.loads((ROOT / PROCESS_BASELINE).read_text()).get("deltas", {})
+    except (OSError, ValueError):
+        return {}
+
+
+def process_approvals():
+    """delta path -> the process owner's approvals of it on clear-records, oldest first (CLEAR 0.5, PROC-12)."""
+    out = {}
+    for ticket in git("ls-tree", "--name-only", f"{RECORDS}:process/", check=False).split():
+        for name in git("ls-tree", "--name-only", f"{RECORDS}:process/{ticket}/", check=False).split():
+            if name.endswith(".json"):
+                record = json.loads(git("show", f"{RECORDS}:process/{ticket}/{name}"))
+                out.setdefault(record.get("delta", ""), []).append(record)
+    for records in out.values():
+        records.sort(key=lambda r: r.get("at", ""))
+    return out
+
+
+def process_delta_waits(rel, approvals, baseline):
+    """None when a process delta is approved as it is now, or stands as history as it was; else why it waits for the
+    process owner (PROC-12)."""
+    blob = blob_of(rel)
+    if baseline.get(rel) == blob:
+        return None
+    mine = approvals.get(rel, [])
+    if any(r.get("delta_blob") == blob for r in mine):
+        return None
+    if mine:
+        return f"changed since {mine[-1].get('by', '?')} signed it on {str(mine[-1].get('at', '?'))[:10]}"
+    if rel in baseline:
+        return "changed since PROC-12 kept it as history, so the change needs a recorded approval"
+    return "not signed yet"
+
+
+def check_process(changed):
+    """Required (PROC-12): every process delta approved by a record as it is now, or standing as history as it was;
+    and every process file the change touches, as it is now, approved by a record of a delta whose files line names
+    it."""
+    approvals, baseline = process_approvals(), process_baseline()
+    problems = []
     for d in sorted((ROOT / "clear" / "deltas").glob("*.md")):
-        who = str(front_matter(d.read_text()).get("approved_by", "")).strip()
-        if not who:
-            pending.append(f"{d.relative_to(ROOT)}: no approved_by")
-        elif "pending" in who.lower():
-            pending.append(f"{d.relative_to(ROOT)}: approved_by is {who}")
-    return pending
+        rel = d.relative_to(ROOT).as_posix()
+        why = process_delta_waits(rel, approvals, baseline)
+        if why:
+            problems.append(f"{rel}: {why}")
+    covered = {}
+    for records in approvals.values():
+        for r in records:
+            for path, blob in (r.get("files") or {}).items():
+                covered.setdefault(path, set()).add(blob)
+    for c in changed:
+        if not is_process_file(c) or PROCESS_DELTA.match(c) and (ROOT / c).is_file():
+            continue  # a delta that is there is judged above
+        if blob_of(c) not in covered.get(c, set()):
+            problems.append(f"{c}: changed, and no recorded approval covers it as it is. List it in its delta's files "
+                            f"line, and the process owner signs the delta")
+    return problems
 
 
 # From PROC-9 until PROC-10, base_command compared the base's copy with the working tree's, not with the copy that's
@@ -1450,6 +1596,7 @@ def cmd_check_pr(a):
     if run and not run["built"]:
         evidence.append("the evidence did not build:\n" + build_errors(run["build"]))
     status["clear/evidence"] = evidence
+    status["clear/process"] = check_process(changed)
     deltas = {(c.split("/deltas/")[0].split("/")[-1], Path(c).stem.rsplit("-", 1)[0])
               for c in changed if re.match(r"^specs/.+/deltas/[^/]+\.md$", c) and (ROOT / c).exists()}
     approvals = check_approvals(deltas, a.base)
@@ -1469,9 +1616,9 @@ def cmd_check_pr(a):
     print(f"{'clear/size':16} {'pass' if not large else f'report only ({len(large)})'}")
     for p in large:
         print(f"                 - {p}; split it at about {SPLIT_AT}")
-    pending = check_process()
-    print(f"{'clear/process':16} {'pass' if not pending else f'report only ({len(pending)})'}")
-    for p in pending[:30]:
+    provenance = check_provenance(a.base)
+    print(f"{'clear/provenance':16} {'pass' if not provenance else f'report only ({len(provenance)})'}")
+    for p in provenance[:30]:
         print(f"                 - {p}")
     print(f"\nSeed {seed}. Runner provides: {', '.join(sorted(provides)) or 'nothing'}. "
           f"Specs checked: {', '.join(specs) or 'none'}")

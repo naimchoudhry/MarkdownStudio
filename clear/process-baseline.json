@@ -1,0 +1,16 @@
+{
+  "note": "PROC-1 to PROC-11 were approved with an approved_by line, before an approval was a record (PROC-12). Each stands as history while it has the hash below; an edit to one needs a recorded approval, like any other process delta.",
+  "deltas": {
+    "clear/deltas/PROC-1-adopt.md": "d8bddfb12055a033001d1db3a8880067b9f893c0",
+    "clear/deltas/PROC-2-clarify.md": "3aa37210fe486d1ce5506455d6eded4e7c690ff1",
+    "clear/deltas/PROC-3-renumber.md": "bcbc62293e8408c3254b65553a8bb7b8271d2887",
+    "clear/deltas/PROC-4-clarify.md": "05ac1708e76d59f034fc8c2e5f8b0dfc417c4f42",
+    "clear/deltas/PROC-5-clarify.md": "4904b74e7057de7f936cd68d6916653ed73c0926",
+    "clear/deltas/PROC-6-clarify.md": "584d0953f235d6ece18f2d79241bccc94f48cbf2",
+    "clear/deltas/PROC-7-clarify.md": "82f59590c09702d250d72238d3325715dcc286af",
+    "clear/deltas/PROC-8-clarify.md": "4bbdf03a74e4ee854f6036ee91281d8c8947cea9",
+    "clear/deltas/PROC-9-clarify.md": "a524e3d20a8280c9758166e7e3167ad53598e8e4",
+    "clear/deltas/PROC-10-clarify.md": "17b50fa087559b8f7e0ca1901cd3b51472ba634a",
+    "clear/deltas/PROC-11-clarify.md": "53f875fd18f247b4a4c0358d2ccf2a956c0406f8"
+  }
+}

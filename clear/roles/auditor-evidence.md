@@ -81,5 +81,6 @@ questions, and any clause you could only cover by a hand check.
 
 ## Commit
 
-Commit only under `tests/audit/`, as the auditor (`git config --worktree clear.role auditor`). Your tests
-are expected to fail or not compile until the builder has written the implementation.
+Commit only under `tests/audit/`, as the auditor, naming the tool and model you ran in:
+`git -c clear.role=auditor -c clear.tool=… -c clear.model=… commit`. Your tests are expected to fail or not
+compile until the builder has written the implementation.

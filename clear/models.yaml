@@ -2,10 +2,14 @@ pin: exact
 qualify: { set: clear/qualification/, min: "45/50" }   # qualification set not built yet: see clear/deltas/PROC-1-adopt.md
 approved:
   - tool: "Claude Code (desktop app)"
-    models: ["claude-opus-5-5"]
+    models: ["claude-opus-5-5", "claude-fable-5-2"]
+    roles: [drafter, builder, toolsmith]
+    data: { agreement: "Anthropic consumer terms", retention: "per account settings", region: "n/a" }
+  - tool: "Claude Code (desktop app), sub-agent"
+    models: ["claude-opus-5-5", "claude-fable-5-2"]
     roles: [drafter, builder]
     data: { agreement: "Anthropic consumer terms", retention: "per account settings", region: "n/a" }
-  - tool: "Claude Code (desktop app), separate sub-agent session"
+  - tool: "Claude Code (desktop app)"   # the auditor in a session of its own, never a sub-agent of the work it checks
     models: ["claude-sonnet-5-5"]
     roles: [auditor]
     qualified: { caught: "not yet measured", on: null }
