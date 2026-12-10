@@ -1,0 +1,15 @@
+{
+  "ticket": "PROC-13",
+  "delta": "clear/deltas/PROC-13-clarify.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-10T15:29:03Z",
+  "delta_blob": "383e6b3c077bef71282b6a4a74598eb8de64d3ae",
+  "files": {
+    "clear/bin/clear": "19d2d013c7e2d458b4fd81bb976cbe1016e754a9",
+    "clear/roles/toolsmith.md": "becd80bc70ebd20469b8d34c206ef2605ff948ae",
+    "clear/rules.md": "378f4a7df7a800f1ceb9e721b2da03f0e91d7ecc"
+  },
+  "fingerprint": "036945b776e5",
+  "head": "3597bcb7f7f907b1f0f2ef5ae1d87d0426fbaafd"
+}
