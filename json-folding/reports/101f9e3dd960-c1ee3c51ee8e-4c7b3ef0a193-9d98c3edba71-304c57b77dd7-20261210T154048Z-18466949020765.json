@@ -1,0 +1,127 @@
+{
+  "spec": "json-folding",
+  "tier": 3,
+  "clear": "0.5",
+  "command": "0.3.0",
+  "run": "20261210T154048Z-18466949020765",
+  "written_at": "2026-12-10T15:40:49Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "d0673f00afd718b887a76b05d125987451a771c7",
+  "fingerprints": {
+    "spec": "101f9e3dd960",
+    "contract": "c1ee3c51ee8e",
+    "evidence": "4c7b3ef0a193",
+    "units": "9d98c3edba71",
+    "environment": "304c57b77dd7"
+  },
+  "seed": 18466949020765,
+  "provides": [
+    "display"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 3,
+      "notes": "2 switched off"
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 6,
+      "notes": ""
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 4,
+      "notes": "2 switched off"
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "2.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "2.4",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "2.5",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 4,
+      "notes": "1 switched off"
+    },
+    {
+      "id": "2.6",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 5,
+      "notes": ""
+    },
+    {
+      "id": "2.7",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": "1 switched off"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 10,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "3.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 3,
+      "notes": ""
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 9,
+      "lines": 4,
+      "notes": ""
+    }
+  ],
+  "findings": [
+    "clear-rewrite-b3.md"
+  ],
+  "verdict": "PASS",
+  "release": "ready",
+  "switched_off": [
+    "1.1",
+    "1.3",
+    "2.1",
+    "2.4",
+    "2.5",
+    "2.7"
+  ]
+}
