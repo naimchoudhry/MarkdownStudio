@@ -20,8 +20,23 @@ private final class FixedChooser: FolderChoosing {
     }
 }
 
+/// The temporary folders the fixtures made. Each also holds its fixture's settings suite, named by a path
+/// inside it so that nothing is left in `~/Library/Preferences`. They go when the test ends.
+private final class Scratch {
+    var roots: [(root: URL, suite: String)] = []
+
+    deinit {
+        for item in roots {
+            UserDefaults(suiteName: item.suite)?.removePersistentDomain(forName: item.suite)
+            try? FileManager.default.removeItem(at: item.root)
+        }
+    }
+}
+
 @MainActor
 struct FolderAccessRealPathTests {
+    private let scratch = Scratch()
+
     /// A temporary folder `Docs` (under `/var/folders`, a link to `/private/var/folders`) with `out → <outside>`,
     /// `latest → Docs/v2`, and the folder access with `Docs` allowed.
     private func makeFixture(allowing allowed: (URL) -> URL = { $0 }) async throws -> (docs: URL, outside: URL, access: any FolderAccessing) {
@@ -35,7 +50,10 @@ struct FolderAccessRealPathTests {
         try Data("x".utf8).write(to: docs.appendingPathComponent("v2/a.png"))
         try fm.createSymbolicLink(at: docs.appendingPathComponent("out"), withDestinationURL: outside)
         try fm.createSymbolicLink(at: docs.appendingPathComponent("latest"), withDestinationURL: docs.appendingPathComponent("v2"))
-        let defaults = UserDefaults(suiteName: "lf-unit-\(UUID().uuidString)")!
+        let suite = root.appendingPathComponent("suite").path
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        scratch.roots.append((root, suite))
         let access = LocalFilesUnit.makeFolderAccess(defaults: defaults, bookmarks: NoBookmarks(), chooser: FixedChooser(allowed(docs)))
         _ = await access.requestAccess(startingAt: docs, in: nil)
         return (docs, outside, access)

@@ -19,15 +19,32 @@ final class Clock {
     func advance(_ ms: Int) { time += .milliseconds(ms) }
 }
 
-@MainActor
-struct LinkedScrollingTests {
+/// A settings suite of the test's own, named by a path in a temporary folder so that nothing is left in
+/// `~/Library/Preferences`. The folder goes when the test ends.
+final class TemporaryDefaults {
+    let dir = FileManager.default.temporaryDirectory
+        .appendingPathComponent("LinkedScrollingUnitTests-\(UUID().uuidString)", isDirectory: true)
+    let name: String
     let defaults: UserDefaults
-    let clock = Clock()
 
     init() {
-        let name = "LinkedScrollingUnitTests-\(UUID())"
+        try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        name = dir.appendingPathComponent("suite").path
         defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
     }
+
+    deinit {
+        UserDefaults(suiteName: name)?.removePersistentDomain(forName: name)
+        try? FileManager.default.removeItem(at: dir)
+    }
+}
+
+@MainActor
+struct LinkedScrollingTests {
+    let store = TemporaryDefaults()
+    var defaults: UserDefaults { store.defaults }
+    let clock = Clock()
 
     func make(pinching: @escaping () -> Bool = { false }) -> any LinkedScrollingControlling {
         LinkedScrollingUnit.makeController(defaults: defaults, now: { [clock] in clock.time }, isPinching: pinching)
