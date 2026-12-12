@@ -33,7 +33,7 @@ struct DLinkedScrollingSettingsTests {
     @Test("linked-scrolling#1.5: with no rendered pane the toggle changes the stored setting and the Align items do nothing")
     func noRenderedPane() async {
         let (defaults, name) = DDefaults.makeSuite()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { DDefaults.end(defaults, name) }
         let source = DFakePane(line: 7)
         let c = LinkedScrollingUnit.makeController(defaults: defaults, now: { ContinuousClock.now }, isPinching: { false })
         c.register(source, as: .source)

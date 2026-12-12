@@ -6,9 +6,14 @@ import FilePathDisplay
 typealias Unit = FilePathDisplayUnit
 
 func withSuite<T>(_ body: (UserDefaults) throws -> T) rethrows -> T {
-    let name = "FilePathDisplayAudit.\(UUID().uuidString)"
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("clear-audit-defaults-\(UUID().uuidString)", isDirectory: true)
+    try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let name = dir.appendingPathComponent("suite").path
     let defaults = UserDefaults(suiteName: name)!
-    defer { defaults.removePersistentDomain(forName: name) }
+    defer {
+        defaults.removePersistentDomain(forName: name)
+        try? FileManager.default.removeItem(at: dir)
+    }
     return try body(defaults)
 }
 

@@ -33,10 +33,18 @@ final class DBox<T> {
 
 enum DDefaults {
     static func makeSuite() -> (UserDefaults, String) {
-        let name = "ClearAuditD.\(UUID().uuidString)"
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("clear-audit-defaults-\(UUID().uuidString)", isDirectory: true)
+        try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let name = dir.appendingPathComponent("suite").path
         let defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
         return (defaults, name)
+    }
+
+    /// Ends a suite from `makeSuite`: empties the domain and removes the folder named by the suite path.
+    static func end(_ defaults: UserDefaults, _ name: String) {
+        defaults.removePersistentDomain(forName: name)
+        try? FileManager.default.removeItem(at: URL(fileURLWithPath: name).deletingLastPathComponent())
     }
 }
 
@@ -62,7 +70,7 @@ final class DLinkRig {
         }
     }
 
-    func cleanUp() { defaults.removePersistentDomain(forName: suite) }
+    func cleanUp() { DDefaults.end(defaults, suite) }
 
     /// Waits for alignments, then lets any follow-up tasks run.
     func flush() async {

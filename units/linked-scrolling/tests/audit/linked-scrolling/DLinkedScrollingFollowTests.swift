@@ -90,7 +90,7 @@ struct DLinkedScrollingFollowTests {
     @Test("linked-scrolling#3.3: nothing happens unless both panes exist")
     func alignNeedsBothPanes() async {
         let (defaults, name) = DDefaults.makeSuite()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { DDefaults.end(defaults, name) }
         let c = LinkedScrollingUnit.makeController(defaults: defaults, now: { ContinuousClock.now }, isPinching: { false })
         let none = DFakePane()
         c.perform(.alignSourceToRendered)

@@ -106,9 +106,27 @@ func b1WaitUntil(seconds: Double = 5, _ check: () -> Bool) async -> Bool {
     return check()
 }
 
-/// A scratch `UserDefaults` suite.
+/// Empties a scratch suite and removes its temporary folder when the `UserDefaults` it is attached to goes away.
+final class B1SuiteCleaner {
+    let name: String
+    let dir: URL
+    init(name: String, dir: URL) { self.name = name; self.dir = dir }
+    deinit {
+        UserDefaults(suiteName: name)?.removePersistentDomain(forName: name)
+        try? FileManager.default.removeItem(at: dir)
+    }
+}
+
+private let b1CleanerKey = UnsafeMutableRawPointer.allocate(byteCount: 1, alignment: 1)
+
+/// A scratch `UserDefaults` suite, named by a path in its own temporary folder; both are removed when it is released.
 func b1MakeDefaults() -> UserDefaults {
-    let defaults = UserDefaults(suiteName: "b1-audit-\(UUID().uuidString)")!
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("clear-audit-defaults-\(UUID().uuidString)", isDirectory: true)
+    try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let name = dir.appendingPathComponent("suite").path
+    let defaults = UserDefaults(suiteName: name)!
+    defaults.removePersistentDomain(forName: name)
+    objc_setAssociatedObject(defaults, b1CleanerKey, B1SuiteCleaner(name: name, dir: dir), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     return defaults
 }
 

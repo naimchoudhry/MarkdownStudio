@@ -6,10 +6,15 @@ import WindowPlacement
 
 /// A fresh user-defaults suite, removed when `run` finishes.
 func withTempDefaults<T>(_ body: (UserDefaults) throws -> T) rethrows -> T {
-    let name = "clear.audit.window-placement.\(UUID().uuidString)"
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("clear-audit-defaults-\(UUID().uuidString)", isDirectory: true)
+    try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let name = dir.appendingPathComponent("suite").path
     let defaults = UserDefaults(suiteName: name)!
     defaults.removePersistentDomain(forName: name)
-    defer { defaults.removePersistentDomain(forName: name) }
+    defer {
+        defaults.removePersistentDomain(forName: name)
+        try? FileManager.default.removeItem(at: dir)
+    }
     return try body(defaults)
 }
 
@@ -77,9 +82,14 @@ func makeRig(_ defaults: UserDefaults, placement: OpenPlacement? = nil, settled:
 func url(_ name: String) -> URL { URL(fileURLWithPath: "/tmp/clear-audit/\(name)") }
 
 func withTempDefaultsAsync<T>(_ body: (UserDefaults) async throws -> T) async rethrows -> T {
-    let name = "clear.audit.window-placement.\(UUID().uuidString)"
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("clear-audit-defaults-\(UUID().uuidString)", isDirectory: true)
+    try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let name = dir.appendingPathComponent("suite").path
     let defaults = UserDefaults(suiteName: name)!
     defaults.removePersistentDomain(forName: name)
-    defer { defaults.removePersistentDomain(forName: name) }
+    defer {
+        defaults.removePersistentDomain(forName: name)
+        try? FileManager.default.removeItem(at: dir)
+    }
     return try await body(defaults)
 }

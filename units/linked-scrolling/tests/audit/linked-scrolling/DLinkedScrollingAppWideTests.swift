@@ -30,7 +30,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#2.4: windows A and B unlinked; link A and B is linked too; a new window C opens linked")
     func linkOneLinksAll() {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let a = DLinkRig(suite: shared), b = DLinkRig(suite: shared)
         #expect(!a.controller.isLinked && !b.controller.isLinked, "clause 2.4 premise: both unlinked")
         a.controller.perform(.toggleLinking)
@@ -43,7 +43,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#2.4: A, B and C linked; ⌥⌘L in B unlinks all three and stores false")
     func toggleOffUnlinksAll() {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let a = DLinkRig(linked: true, suite: shared), b = DLinkRig(suite: shared), c = DLinkRig(suite: shared)
         #expect(a.controller.isLinked && b.controller.isLinked && c.controller.isLinked, "clause 2.4 premise: all three linked")
         b.controller.perform(.toggleLinking)
@@ -57,7 +57,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#2.4: A.setLinked(true) makes B.isLinked true as soon as it returns; B.toggleLinked() makes A.isLinked false")
     func updatedBeforeReturn() {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let a = DLinkRig(suite: shared), b = DLinkRig(suite: shared)
         a.controller.setLinked(true)
         #expect(b.controller.isLinked, "clause 2.4: expected B linked as soon as A.setLinked(true) returned")
@@ -73,7 +73,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#2.4: another window's change is observable on isLinked, so the toolbar control shows it")
     func otherWindowChangeObservable() {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let a = DLinkRig(suite: shared), b = DLinkRig(suite: shared)
         #expect(observed(read: { _ = b.controller.isLinked }, change: { a.controller.setLinked(true) }),
                 "clause 2.4: an observer of B.isLinked expected to be notified when A turns linking on")
@@ -85,7 +85,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#2.4: ⌥⌘L in a .txt window (no rendered pane) links the Markdown window behind it, which aligns once")
     func textWindowTogglesMarkdownWindow() async {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let markdown = DLinkRig(suite: shared)
         markdown.source.line = 25; markdown.rendered.line = 2
         let text = makeTextWindow(shared.0)
@@ -101,7 +101,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#2.4: link, close window A, then unlink in B: no failure; B and new windows are unlinked; the closed controller is not kept alive")
     func closedWindowNotKeptAlive() async {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let b = DLinkRig(suite: shared)
         weak var weakA: AnyObject?
         do {
@@ -124,7 +124,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#2.4: link, quit and relaunch: every window opens linked")
     func rememberedAcrossLaunches() async {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         do {
             let first = DLinkRig(suite: shared)
             first.controller.setLinked(true)
@@ -169,7 +169,7 @@ struct DLinkedScrollingAppWideTests {
                 #expect(states.allSatisfy { $0 == stored }, "clause 2.4 (seed \(seed), run \(run)): after \(log) expected every window \(stored), got \(states)")
             }
             for w in windows { await w.flush() }
-            shared.0.removePersistentDomain(forName: shared.1)
+            DDefaults.end(shared.0, shared.1)
         }
     }
 
@@ -179,7 +179,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#2.5: choosing \"Rendered Pane\" in A leaves B on the source pane; a new window C opens on the rendered pane")
     func anchorPerWindow() async {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let a = DLinkRig(suite: shared), b = DLinkRig(suite: shared)
         #expect(a.controller.anchor == .source && b.controller.anchor == .source, "clause 2.5 premise: both anchored to the source pane")
         a.controller.anchor = .rendered
@@ -195,7 +195,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#2.5: windows with different anchors keep working: linked, each follows and a scroll in one is followed in the same window")
     func disagreeingAnchorsWork() async {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let a = DLinkRig(suite: shared), b = DLinkRig(suite: shared)
         b.controller.anchor = .rendered
         a.controller.setLinked(true)
@@ -213,7 +213,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#3.1: link in A: A's rendered pane scrolls to 40 and B (anchor rendered) has its source pane scrolled to 90")
     func everyWindowAlignsToItsOwnAnchor() async {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let a = DLinkRig(suite: shared), b = DLinkRig(suite: shared)
         b.controller.anchor = .rendered
         a.source.line = 40; a.rendered.line = 3
@@ -230,7 +230,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#3.1: settle() on a controller waits for that controller's alignment when another window linked")
     func settleWaitsForOwnAlignment() async {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let a = DLinkRig(suite: shared), b = DLinkRig(suite: shared)
         b.source.line = 55; b.rendered.line = 1
         a.controller.setLinked(true)
@@ -242,7 +242,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#3.1: A and B linked; ⌥⌘L in A unlinks both without aligning; again links both, and each aligns once, when linked again")
     func toggleOffThenOnAlignsOnlyOnLinking() async {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let a = DLinkRig(linked: true, suite: shared), b = DLinkRig(suite: shared)
         a.source.line = 40; a.rendered.line = 3
         b.source.line = 70; b.rendered.line = 5
@@ -262,7 +262,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#3.1: a window already linked doesn't align again when another window sets linking on")
     func alreadyLinkedWindowDoesNotAlign() async {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let a = DLinkRig(linked: true, suite: shared), b = DLinkRig(suite: shared)
         a.source.line = 40; b.source.line = 60
         b.controller.setLinked(true)
@@ -277,7 +277,7 @@ struct DLinkedScrollingAppWideTests {
     @Test("linked-scrolling#1.5: a .txt window in front, ⌥⌘L: nothing scrolls there, and the open unlinked Markdown window links and aligns once")
     func textWindowInFrontLinksOpenWindows() async {
         let shared = DDefaults.makeSuite()
-        defer { shared.0.removePersistentDomain(forName: shared.1) }
+        defer { DDefaults.end(shared.0, shared.1) }
         let markdown = DLinkRig(suite: shared)
         markdown.source.line = 18; markdown.rendered.line = 0
         let text = makeTextWindow(shared.0)
