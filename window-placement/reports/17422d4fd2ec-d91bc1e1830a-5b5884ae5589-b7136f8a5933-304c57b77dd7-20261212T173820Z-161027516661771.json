@@ -1,0 +1,157 @@
+{
+  "spec": "window-placement",
+  "tier": 3,
+  "clear": "0.5",
+  "command": "0.3.0",
+  "run": "20261212T173820Z-161027516661771",
+  "written_at": "2026-12-12T17:38:20Z",
+  "written_by": "clear/bin/clear report (local, unsigned)",
+  "head": "5ecb21157d22cfb602cb56ab465256ddedba3515",
+  "fingerprints": {
+    "spec": "17422d4fd2ec",
+    "contract": "d91bc1e1830a",
+    "evidence": "5b5884ae5589",
+    "units": "b7136f8a5933",
+    "environment": "304c57b77dd7"
+  },
+  "seed": 161027516661771,
+  "provides": [
+    "display"
+  ],
+  "clauses": [
+    {
+      "id": "1.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": "1 switched off"
+    },
+    {
+      "id": "1.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 4,
+      "notes": "2 live tests for 4 lines"
+    },
+    {
+      "id": "1.3",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "1.4",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "1.5",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "1.6",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "2.1",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 4,
+      "notes": "2 live tests for 4 lines; 1 switched off"
+    },
+    {
+      "id": "2.2",
+      "result": "PASS",
+      "tests": 3,
+      "lines": 4,
+      "notes": "3 live tests for 4 lines"
+    },
+    {
+      "id": "3.1",
+      "result": "PASS",
+      "tests": 6,
+      "lines": 4,
+      "notes": "1 switched off"
+    },
+    {
+      "id": "4.1",
+      "result": "PASS",
+      "tests": 5,
+      "lines": 4,
+      "notes": "1 switched off"
+    },
+    {
+      "id": "4.2",
+      "result": "PASS",
+      "tests": 4,
+      "lines": 4,
+      "notes": ""
+    },
+    {
+      "id": "4.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "5.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "1 live tests for 3 lines; 1 switched off"
+    },
+    {
+      "id": "5.2",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "5.3",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "6.1",
+      "result": "PASS",
+      "tests": 2,
+      "lines": 3,
+      "notes": "2 live tests for 3 lines"
+    },
+    {
+      "id": "6.2",
+      "result": "PASS",
+      "tests": 7,
+      "lines": 6,
+      "notes": ""
+    }
+  ],
+  "findings": [
+    "clear-rewrite-b1.md"
+  ],
+  "verdict": "PASS",
+  "release": "ready",
+  "switched_off": [
+    "1.1",
+    "1.3",
+    "1.4",
+    "1.6",
+    "2.1",
+    "3.1",
+    "4.1",
+    "5.1"
+  ]
+}
