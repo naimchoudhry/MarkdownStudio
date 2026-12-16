@@ -1,0 +1,15 @@
+{
+  "spec": "help",
+  "clause": "1.4",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-16T06:14:09Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-2ed155e79723",
+  "build": "2.1.3 (12)",
+  "files": [
+    "app/AppCommands.swift",
+    "units/help/src/HelpUnit.swift"
+  ],
+  "head": "5ecb21157d22cfb602cb56ab465256ddedba3515"
+}
