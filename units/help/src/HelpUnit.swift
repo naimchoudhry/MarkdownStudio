@@ -1,12 +1,12 @@
-// clear-implements: help#1.1
 // clear-implements: help#1.2
 // clear-implements: help#1.3
+// clear-implements: help#1.4
 // clear-implements: help#2.3
 // clear-implements: help#2.4
 // clear-implements: help#2.5
 // clear-implements: help#3.2
 // clear-implements: help#4.3
-// clear-implements: help#4.5
+// clear-implements: help#4.6
 import HelpContract
 import SwiftUI
 
@@ -20,7 +20,6 @@ struct HelpMenuItems: View {
         ForEach(HelpMenuItem.allCases, id: \.self) { item in
             if item == .versionHistory { Divider() }
             Button(item.title) { choose(item) }
-                .keyboardShortcut(item.keyEquivalent.map { KeyboardShortcut(KeyEquivalent($0)) })
         }
     }
 

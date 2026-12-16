@@ -7,9 +7,9 @@
 // clear-implements: find-replace#3.1
 // clear-implements: find-replace#3.2
 // clear-implements: find-replace#3.3
-// clear-implements: help#1.1
 // clear-implements: help#1.2
 // clear-implements: help#1.3
+// clear-implements: help#1.4
 // clear-implements: linked-scrolling#1.4
 // clear-implements: linked-scrolling#1.5
 // clear-implements: outline-folding#2.2

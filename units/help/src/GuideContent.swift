@@ -1,5 +1,6 @@
 // clear-implements: help#2.3
 // clear-implements: help#2.5
+// clear-implements: help#2.6
 import Foundation
 import HelpContract
 
@@ -47,7 +48,7 @@ enum GuideContent {
     - **Formatting Toolbar** describes every button above the rendered view.
     - **Markdown Syntax** (in the sidebar) is a complete reference with examples.
 
-    > Tip: Press ⌘? at any time to open this guide, or use the search field in the sidebar to find a topic.
+    > Tip: Choose **Help ▸ Markdown Studio Guide** at any time to open this guide, or use the search field in the sidebar to find a topic.
     """#)
 
     static let documents = GuideSection(id: "documents", title: "Working with Documents", symbol: "doc.text", markdown: #"""
@@ -495,7 +496,6 @@ enum GuideContent {
     | Duplicate | ⇧⌘S |
     | Close window | ⌘W |
     | Revert to Last Opened | ⌥⌘Z |
-    | Open this guide | ⌘? |
 
     ## Editing (both panes)
 

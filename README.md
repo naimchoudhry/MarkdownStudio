@@ -19,6 +19,9 @@ An 80-second tour: Markdown edited on either side, outline, find, linked scrolli
 
 ## What's new
 
+**2.1.3** — December 2026
+- Markdown Studio Guide in the Help menu no longer has a keyboard shortcut: macOS uses ⌘? for its own Show Help menu shortcut, and took it away from the guide the first time the Help menu was opened. Open the guide with Help ▸ Markdown Studio Guide.
+
 **2.1.2** — December 2026
 - A regular-expression search in the Markdown pane, an HTML page's source or a text or code file is stopped after 5 seconds, with "Search took too long" in the find bar. Before, some patterns, such as `(a+)+b` over a long run of a's, could search there for ever and freeze the app.
 
@@ -157,7 +160,6 @@ The script builds into `build/`, quits the app if it's running, replaces `/Appli
 | Show or hide the status bar | ⌘/ |
 | Open in new tab | ⌥⌘O |
 | Revert to last opened | ⌥⌘Z |
-| Markdown Studio Guide | ⌘? |
 
 ## How it works
 
