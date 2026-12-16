@@ -55,7 +55,7 @@ nonisolated public enum HelpWindows {
     public static let versionHistoryMinHeight = 400.0
 }
 
-/// The Help menu's items, in order (a divider before Version History).
+/// The Help menu's items, in order (a divider before Version History). None has a keyboard shortcut.
 nonisolated public enum HelpMenuItem: String, CaseIterable, Sendable {
     case guide
     case syntaxReference
@@ -80,9 +80,6 @@ nonisolated public enum HelpMenuItem: String, CaseIterable, Sendable {
         case .versionHistory: nil
         }
     }
-
-    /// ⌘? for the guide; the others have no shortcut.
-    public var keyEquivalent: Character? { self == .guide ? "?" : nil }
 }
 
 /// Which guide section the guide window shows. One for the app, shared by the Help menu and the guide window.

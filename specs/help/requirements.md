@@ -1,5 +1,5 @@
 ---
-clear: 0.4
+clear: 0.5
 spec: help
 tier: 3
 owners:
@@ -15,17 +15,12 @@ setup: none
 
 The Help menu, the Markdown Studio Guide window with its searchable sidebar, and the Version History window.
 Entry point: `HelpUnit` (`HelpEntryPoint`). The guide's prose is content: these clauses fix its structure (chapters,
-sections, ids), not its wording. Markdown is shown read-only by a renderer the app passes in (the rendered pane's
-`makeReadOnlyView`), at the app's zoom.
+sections, ids), not its wording, apart from the shortcut 2.6 keeps out of it. Markdown is shown read-only by a
+renderer the app passes in (the rendered pane's `makeReadOnlyView`), at the app's zoom.
 
 ### Requirement 1: The Help menu
 
-- [1.1] THE Help menu SHALL replace the standard Help menu with, in order: "Markdown Studio Guide" (⌘?), "Markdown
-  Syntax Reference", "Keyboard Shortcuts", a divider, and "Version History".
-  - Must not: keep the standard "Markdown Studio Help" item, which has no help book behind it.
-  - Example: `HelpMenuItem.allCases.map(\.title)` → the four titles above, in order; only `.guide` has a key
-    equivalent ("?").
-  - Decided: 2026-12-01. Adopted from release 1.7.
+- [1.1] SUPERSEDED by 1.4 on 2026-12-16 (delta MS-4)
 - [1.2] WHEN Markdown Studio Guide, Markdown Syntax Reference or Keyboard Shortcuts is chosen, THE Help_Menu SHALL
   select the guide section "welcome", "syntax" or "shortcuts" respectively and open the guide window, or bring it
   to the front if it's open.
@@ -37,6 +32,17 @@ sections, ids), not its wording. Markdown is shown read-only by a renderer the a
   - Must not: open a second Version History window.
   - Example: chosen twice → one Version History window.
   - Decided: 2026-12-01. Adopted from release 1.7.
+- [1.4] THE Help menu SHALL replace the standard Help menu with, in order: "Markdown Studio Guide", "Markdown Syntax
+  Reference", "Keyboard Shortcuts", a divider, and "Version History", none of them with a keyboard shortcut.
+  - Must not: keep the standard "Markdown Studio Help" item, which has no help book behind it.
+  - Must not: give an item ⌘?, the keys of macOS's own Show Help menu shortcut: macOS takes them off the item the
+    first time the Help menu is opened.
+  - Example: `HelpMenuItem.allCases.map(\.title)` → ["Markdown Studio Guide", "Markdown Syntax Reference", "Keyboard
+    Shortcuts", "Version History"].
+  - Example: a menu made from `makeHelpMenuItems` holds those four items, with a divider before "Version History",
+    and no item has a key equivalent.
+  - Example: in the running app, the Help menu shows these four items, with no shortcut beside any of them, and no
+    "Markdown Studio Help".
 
 ### Requirement 2: The guide window
 
@@ -78,6 +84,9 @@ sections, ids), not its wording. Markdown is shown read-only by a renderer the a
   - Example: `guideChapters.map(\.id)` → ["app", "markdown"]; 12 and 13 sections.
   - Example: `guideSection(id: "shortcuts")?.title` → "Keyboard Shortcuts"; `guideSection(id: "nope")` → nil.
   - Decided: 2026-12-01. Adopted from release 1.7.
+- [2.6] THE guide SHALL give no keyboard shortcut for opening it, as it has none (1.4).
+  - Must not: name ⌘? in any section.
+  - Example: no section's Markdown in `guideChapters` holds "⌘?".
 
 ### Requirement 3: Searching the guide
 
@@ -121,11 +130,10 @@ sections, ids), not its wording. Markdown is shown read-only by a renderer the a
   - Example: {"CFBundleShortVersionString": "1.7"} → "1.7 (?)"; nil → "? (?)".
   - Decided: 2026-12-01. Adopted from release 1.7.
 - [4.4] SUPERSEDED by 4.5 on 2026-12-09 (delta MS-3)
-- [4.5] THE Version History page SHALL be "# Version History", a blank line, "You're using Markdown Studio
+- [4.5] SUPERSEDED by 4.6 on 2026-12-16 (delta MS-4)
+- [4.6] THE Version History page SHALL be "# Version History", a blank line, "You're using Markdown Studio
   **<version>**.", a blank line, then each release as a "## <version> — <Month Year>" section, newest first.
   - Must not: list releases oldest first.
-  - Example: `versionHistoryMarkdown(currentVersion: "2.1.2 (11)")` starts with "# Version History\n\nYou're using
-    Markdown Studio **2.1.2 (11)**.\n\n## 2.1.2 — December 2026".
-  - Example: the release headings run 2.1.2, 2.1, 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0.
-  - Decided: 2026-12-09. The rule of 4.4, whose Examples named 2.1 as the newest release; release 2.1.2 (December
-    2026) is now the newest section (delta MS-3).
+  - Example: `versionHistoryMarkdown(currentVersion: "2.1.3 (12)")` starts with "# Version History\n\nYou're using
+    Markdown Studio **2.1.3 (12)**.\n\n## 2.1.3 — December 2026".
+  - Example: the release headings run 2.1.3, 2.1.2, 2.1, 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0.
