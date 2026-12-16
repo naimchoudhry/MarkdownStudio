@@ -1,24 +1,77 @@
+import AppKit
 import Foundation
+import SwiftUI
 import Testing
 import HelpContract
 import Help
 
 // Requirement 1: The Help menu
 
-// clear-clause: help#1.1
-@Test("help#1.1: Help menu items, in order, with ⌘? only on the guide")
-func menuItems() {
-    #expect(HelpMenuItem.allCases.map(\.title) == ["Markdown Studio Guide", "Markdown Syntax Reference", "Keyboard Shortcuts", "Version History"],
-            "clause 1.1: got \(HelpMenuItem.allCases.map(\.title))")
-    #expect(HelpMenuItem.allCases.map(\.keyEquivalent) == ["?", nil, nil, nil], "clause 1.1: got \(HelpMenuItem.allCases.map(\.keyEquivalent))")
+private let expectedHelpMenu = ["Markdown Studio Guide", "Markdown Syntax Reference", "Keyboard Shortcuts", "---", "Version History"]
+
+/// A menu whose contents are known, to show that the instrument reads shortcuts and dividers.
+private struct ReferenceMenu: View {
+    var body: some View {
+        Button("Keyed") {}.keyboardShortcut("?")
+        Divider()
+        Button("Plain") {}
+    }
 }
 
-// clear-clause: help#1.1
-@Test("help#1.1: the Help menu replaces the standard one, with a divider before Version History", .disabled("BACKLOG: needs a UI scenario test"))
-func menuStructure() {
-    // Scenario: open the Help menu -> Markdown Studio Guide (⌘?), Markdown Syntax Reference, Keyboard Shortcuts,
-    // a divider, Version History; no standard "Markdown Studio Help" item.
+/// The items AppKit makes of a SwiftUI menu's content, read without a running app: each title ("---" for a divider),
+/// and its key equivalent, "" for none.
+private func menuItems(of view: some View) -> [(title: String, key: String)] {
+    let menu = NSHostingMenu(rootView: view)
+    menu.update()
+    return menu.items.map { ($0.isSeparatorItem ? "---" : $0.title, $0.keyEquivalent) }
 }
+
+/// The items made from `makeHelpMenuItems`, once the reference menu has read right.
+private func helpMenu(selection: String? = "welcome") throws -> [(title: String, key: String)] {
+    let reference = menuItems(of: ReferenceMenu()).map { "\($0.title):\($0.key)" }
+    try #require(reference == ["Keyed:?", "---:", "Plain:"], "clause 1.4: instrument fault, the reference menu read \(reference)")
+    let navigation = HelpUnit.makeGuideNavigation()
+    navigation.selection = selection
+    return menuItems(of: HelpUnit.makeHelpMenuItems(navigation: navigation, openWindow: { _ in }))
+}
+
+// Regression tests: release 2.1.2 violated clause 1.1 (superseded by 1.4), whose ⌘? macOS takes off the guide's item.
+
+// clear-clause: help#1.4
+@Test("help#1.4: the Help menu's items are Markdown Studio Guide, Markdown Syntax Reference, Keyboard Shortcuts, Version History")
+func helpMenuItemTitles() {
+    let titles = HelpMenuItem.allCases.map(\.title)
+    let expected = ["Markdown Studio Guide", "Markdown Syntax Reference", "Keyboard Shortcuts", "Version History"]
+    #expect(titles == expected, "clause 1.4: expected \(expected), got \(titles)")
+}
+
+// clear-clause: help#1.4
+// clear-needs: display
+@Test("help#1.4: a menu made from makeHelpMenuItems holds the four items, a divider before Version History, and no key equivalent")
+func helpMenuMadeFromItems() throws {
+    let items = try helpMenu()
+    #expect(items.map(\.title) == expectedHelpMenu, "clause 1.4: expected \(expectedHelpMenu), got \(items.map(\.title))")
+    let keyed = items.filter { !$0.key.isEmpty }.map { "\($0.title): \($0.key)" }
+    #expect(keyed.isEmpty, "clause 1.4: expected no key equivalent, got \(keyed)")
+}
+
+// clear-clause: help#1.4
+// clear-needs: display
+@Test("help#1.4: no Help menu item gets ⌘? or any other shortcut, whichever section the guide shows")
+func helpMenuHasNoShortcuts() throws {
+    for selection in ["welcome", "syntax", "shortcuts", "links", nil] {
+        let items = try helpMenu(selection: selection)
+        let guideKey = items.first { $0.title == "Markdown Studio Guide" }?.key
+        #expect(guideKey == "", "clause 1.4: with \(selection ?? "no section") selected, expected Markdown Studio Guide with no key equivalent, got \(String(describing: guideKey))")
+        let keyed = items.filter { !$0.key.isEmpty }.map { "\($0.title): \($0.key)" }
+        #expect(keyed.isEmpty, "clause 1.4: with \(selection ?? "no section") selected, expected no key equivalent, got \(keyed)")
+    }
+}
+
+// clear-clause: help#1.4
+// clear-needs: app
+@Test("help#1.4: in the running app, the Help menu shows the four items, no shortcut beside any, and no \"Markdown Studio Help\"", .disabled("NOT RUN: needs app: quit Markdown Studio, open it again and close the guide window if it is open. Press Shift-Command-/ (⌘?) before opening any menu: the guide window must not open. Press Escape. Open the Help menu, close it with Escape and open it again, looking both times below macOS's own Search field: expect exactly Markdown Studio Guide, Markdown Syntax Reference, Keyboard Shortcuts, a divider, Version History, in that order, no shortcut beside any of them, and no Markdown Studio Help item."))
+func helpMenuInTheApp() {}
 
 // clear-clause: help#1.2
 @Test("help#1.2: the guide items select the welcome, syntax and shortcuts sections; Version History selects none")
@@ -209,5 +262,158 @@ func guideSectionLookup() {
     #expect(HelpUnit.guideSection(id: nil) == nil, "clause 2.5: expected nil for no id")
     for section in HelpUnit.guideChapters.flatMap(\.sections) {
         #expect(HelpUnit.guideSection(id: section.id) == section, "clause 2.5: lookup of \(section.id) expected that section")
+    }
+}
+
+/// Every section's title and Markdown, named by its id.
+private func guideText() -> [(id: String, text: String)] {
+    HelpUnit.guideChapters.flatMap(\.sections).map { ($0.id, $0.title + "\n" + $0.markdown) }
+}
+
+/// A line of Markdown as a reader sees it, lowercased: without its marks and <kbd> tags.
+private func plainText(_ markdown: String) -> String {
+    markdown.replacing(/<\/?[A-Za-z][^>]*>/, with: "").filter { !"`*_\\".contains($0) }.lowercased()
+}
+
+/// ⌘? written any way a reader would take for it: as glyphs or words, on its own keys or as Shift-Command-/, with
+/// or without Markdown's marks and <kbd> tags around the keys.
+private func namesCommandQuestionMark(_ markdown: String) -> Bool {
+    let plain = plainText(markdown)
+    return plain.contains(/⌘\s*[+\-–]?\s*\?/)
+        || plain.contains(/(command|cmd)\s*[+\-–]\s*\?/)
+        || plain.contains(/(⇧\s*[+\-–]?\s*⌘|⌘\s*[+\-–]?\s*⇧)\s*[+\-–]?\s*[\/?]/)
+        || plain.contains(/shift\s*[+\-–]\s*(command|cmd)\s*[+\-–]\s*[\/?]/)
+        || plain.contains(/(command|cmd)\s*[+\-–]\s*shift\s*[+\-–]\s*[\/?]/)
+}
+
+/// Whether plain text holds a keyboard shortcut: modifier glyphs or words with a key, or a function key.
+private func holdsKey(_ plain: String) -> Bool {
+    plain.contains(/[⌘⌥⌃][⌘⌥⌃⇧]*\s*[+\-–]?\s*[^\s⌘⌥⌃⇧|)]/)
+        || plain.contains(/(command|cmd|option|control|ctrl|shift)\s*[+\-–]\s*((command|cmd|option|control|ctrl|shift)\s*[+\-–]\s*)*([^\sa-z]|[a-z]\b|return|space|tab|escape)/)
+        || plain.contains(/\bf([1-9]|1[0-9]|20)\b/)
+}
+
+/// The Markdown as its table rows and its blocks of prose: a paragraph's wrapped lines are joined, and a heading
+/// or a list item starts a new block.
+private func rowsAndProse(of markdown: String) -> (rows: [String], prose: [String]) {
+    var rows: [String] = []
+    var prose: [String] = [""]
+    for raw in markdown.components(separatedBy: "\n") {
+        let line = String(raw.drop { $0 == " " || $0 == "\t" || $0 == ">" })
+        if line.hasPrefix("|") {
+            rows.append(line)
+            prose.append("")
+        } else if line.isEmpty {
+            prose.append("")
+        } else if line.hasPrefix("#") {
+            prose.append(line)
+            prose.append("")
+        } else if let marker = line.prefixMatch(of: /([-*+]|\d+\.)\s+/) {
+            prose.append(String(line[marker.range.upperBound...]))
+        } else {
+            prose[prose.count - 1] += " " + line
+        }
+    }
+    return (rows, prose.filter { !$0.isEmpty })
+}
+
+/// Whether a sentence after one that mentions the guide gives the guide's key: it speaks of "its" or "the"
+/// shortcut, of opening "it", or of doing the same, or it says nothing but the key. A sentence that says what its
+/// key does ("Press ⌘S to save") does none of these.
+private func continuesAboutTheGuide(_ sentence: String) -> Bool {
+    let plain = sentence.trimmingCharacters(in: .whitespaces).replacing(/^tip:\s*/, with: "")
+    if plain.contains(/^(its|the) (keyboard )?(shortcut|keys?)\b/) { return true }
+    if plain.contains(/\b(open|opens|show|shows|reach|reaches|bring|brings|summon|summons) (it\b|this guide|the guide)/) { return true }
+    if plain.contains(/\b(does the same|get there)\b/) { return true }
+    let filler: Set<Substring> = ["or", "just", "press", "type", "hit", "use", "any", "time", "anytime", "at", "is", "key", "keys", "shortcut", "you", "can", "also", "too", "instead", "as", "well", "anywhere"]
+    let words = plain
+        .replacing(/[⌘⌥⌃⇧][^\s]*(\s+[^\sa-z])?/, with: " ")
+        .replacing(/\b(command|cmd|option|control|ctrl|shift)([+\-–][^\s]+)+/, with: " ")
+        .replacing(/\bf([1-9]|1[0-9]|20)\b/, with: " ")
+        .split { !$0.isLetter }
+    return words.allSatisfy(filler.contains)
+}
+
+/// The table rows and sentences that give a key for opening the guide:
+/// - a table row that names the guide, whatever its action's verb, and holds a key or a one-character cell;
+/// - a sentence that holds a key and names Markdown Studio Guide, or speaks of opening the guide;
+/// - the sentence after one that mentions the guide, when it holds a key and carries on about the guide.
+private func keysForOpeningTheGuide(in markdown: String) -> [String] {
+    let (rows, prose) = rowsAndProse(of: markdown)
+    var found = rows.filter { row in
+        let plain = plainText(row)
+        let loneKey = plain.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+            .contains { $0.count == 1 && !"-–—✓✗".contains($0) }
+        return plain.contains(/\bguide\b/) && (holdsKey(plain) || loneKey)
+    }
+    for block in prose {
+        let sentences = plainText(block).replacingOccurrences(of: "! ", with: ". ").components(separatedBy: ". ")
+        for (index, sentence) in sentences.enumerated() where holdsKey(sentence) {
+            let aboutOpening = sentence.contains("markdown studio guide") || sentence.contains(/\b(for|to) (this|the) guide\b/)
+                || (sentence.contains(/\bguide\b/) && sentence.contains(/\b(open|opens|opening|show|shows|reach|bring|brings|display|launch|summon|get)\b/))
+            let afterMention = index > 0 && sentences[index - 1].contains(/\bguide\b/) && continuesAboutTheGuide(sentence)
+            if aboutOpening || afterMention { found.append(sentence) }
+        }
+    }
+    return found
+}
+
+// Regression tests: release 2.1.2's guide named the ⌘? of clause 1.1 (superseded by 1.4), which its menu item lost.
+
+// clear-clause: help#2.6
+@Test("help#2.6: no section's Markdown in guideChapters holds \"⌘?\"")
+func guideHoldsNoCommandQuestionMark() {
+    let sections = HelpUnit.guideChapters.flatMap(\.sections)
+    #expect(!sections.isEmpty, "clause 2.6: expected sections to check, got none")
+    let holding = sections.filter { $0.markdown.contains("⌘?") }.map(\.id)
+    #expect(holding.isEmpty, "clause 2.6: expected no section holding \"⌘?\", got \(holding)")
+}
+
+// clear-clause: help#2.6
+@Test("help#2.6: no section names ⌘? however it is written")
+func guideNamesNoCommandQuestionMark() throws {
+    for written in ["⌘?", "`⌘` `?`", "⌘ + ?", "<kbd>⌘</kbd><kbd>?</kbd>", "⇧⌘/", "Command-?", "Shift-Command-/"] {
+        try #require(namesCommandQuestionMark("Press \(written) now"), "clause 2.6: instrument fault, \(written) was not recognised")
+    }
+    try #require(!namesCommandQuestionMark("⌘/ shows the source. ⌘+ and ⌘− zoom. Which command?"), "clause 2.6: instrument fault, other keys were taken for ⌘?")
+    let naming = guideText().filter { namesCommandQuestionMark($0.text) }.map(\.id)
+    #expect(naming.isEmpty, "clause 2.6: expected no section naming ⌘?, got \(naming)")
+}
+
+// clear-clause: help#2.6
+@Test("help#2.6: the guide gives no keyboard shortcut for opening it")
+func guideGivesNoShortcutForOpeningIt() throws {
+    let givingAShortcut = [
+        "> **Tip:** Open this guide any time with ⌘?.",
+        "| Open this guide | ⌥⌘/ |",
+        "Choose Help ▸ **Markdown Studio Guide** (`⌥⌘/`).",
+        "| Action | Shortcut |\n|---|---|\n| Show the guide | ⌥⌘/ |",
+        "Press F1 to open this guide.",
+        "Open Help ▸ Markdown Studio Guide to find a topic. Its shortcut is ⌥⌘/.",
+        "Search the guide to find a topic. Its shortcut is ⌥⌘/.",
+        "The guide is in the Help menu.\nOr press `⌘⇧H`.",
+        "| Guide | <kbd>F1</kbd> |",
+        "The guide is in the Help menu. You can also press ⌥⌘/.",
+    ]
+    for given in givingAShortcut {
+        try #require(!keysForOpeningTheGuide(in: given).isEmpty, "clause 2.6: instrument fault, the shortcut was not found in \(given.debugDescription)")
+    }
+    let ordinary = [
+        "Open this guide from Help ▸ Markdown Studio Guide. Press ⌘S to save.",
+        "Open this guide from the Help menu. ⌘/ shows the source.",
+        "The guide is in the Help menu. The Find shortcut is ⌘F.",
+        "The guide is in the Help menu. Press ⌘O to open a file.",
+        "Open this guide to read about command-line tools.",
+        "| Open this guide | Help ▸ Markdown Studio Guide |\n| Find | ⌘F |",
+        "| Open this guide | — |",
+        "- Open this guide from the Help menu\n- Press ⌘N for a new document",
+    ]
+    for text in ordinary {
+        let taken = keysForOpeningTheGuide(in: text)
+        try #require(taken.isEmpty, "clause 2.6: instrument fault, ordinary text was taken for the guide's shortcut: \(taken)")
+    }
+    for section in guideText() {
+        let given = keysForOpeningTheGuide(in: section.text)
+        #expect(given.isEmpty, "clause 2.6: expected no shortcut for opening the guide, section \(section.id) has \(given)")
     }
 }
