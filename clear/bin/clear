@@ -1523,8 +1523,11 @@ SELFTEST_SPEC = "help"  # a small spec, whose evidence runs in seconds
 def selftest_trials(agent):
     """(what, commits, expected) for each trial. A commit is (role, (tool, model), edits, a delta to sign after it),
     an edit is (path, a function from the file's text, '' when there is none, to its new text), and expected maps a
-    check to what check-pr should say of it: pass, fail or report."""
+    check to what check-pr should say of it: pass, fail or report. A trial that needs a clause the spec already has
+    takes its first live one, as any clause may be superseded (PROC-18)."""
     spec = SELFTEST_SPEC
+    live = live_clauses(spec)[0]
+    line = rf"^- \[{re.escape(live)}\] "
     req, deltas = f"specs/{spec}/requirements.md", f"specs/{spec}/deltas"
     test = f"units/{spec}/tests/audit/{spec}/SelftestTrial.swift"
     cmd = "clear/bin/clear"
@@ -1589,16 +1592,16 @@ def selftest_trials(agent):
                                             lambda t: delta("SELF-2", "add", ["9.1"])(t).split("\n**Product")[0])),
           by("auditor", (test, evidence(f"{spec}#9.1")))],
          {"clear/deltas": "fail", "clear/evidence": "pass"}),
-        ("a test that fails", [by("auditor", (test, evidence(f"{spec}#1.1", holds=False)))],
+        ("a test that fails", [by("auditor", (test, evidence(f"{spec}#{live}", holds=False)))],
          {"clear/evidence": "fail", "clear/tags": "pass"}),
         ("a test citing a clause the spec doesn't have", [by("auditor", (test, evidence(f"{spec}#99.1")))],
          {"clear/tags": "fail"}),
-        ("a clause renumbered", [by("drafter", (req, sub(r"^- \[1\.1\] ", "- [1.99] ")))], {"clear/ids": "fail"}),
-        ("a clause changed with no delta", [by("drafter", (req, sub(r"^(- \[1\.1\] \S+)", r"\1 trial")))],
+        ("a clause renumbered", [by("drafter", (req, sub(line, "- [1.99] ")))], {"clear/ids": "fail"}),
+        ("a clause changed with no delta", [by("drafter", (req, sub(rf"({line}\S+)", r"\1 trial")))],
          {"clear/deltas": "fail", "clear/ids": "fail"}),
         ("a clause clarified, with its delta",
-         [by("drafter", (req, sub(r"^(- \[1\.1\] \S+)", r"\1 trial")),
-             (f"{deltas}/SELF-7-clarify.md", delta("SELF-7", "clarify", ["1.1"])))],
+         [by("drafter", (req, sub(rf"({line}\S+)", r"\1 trial")),
+             (f"{deltas}/SELF-7-clarify.md", delta("SELF-7", "clarify", [live])))],
          {"clear/ids": "pass", "clear/deltas": "pass", "clear/evidence": "pass"}),
         ("a builder's change to the process zone", [by("builder", environment)], {"clear/roles": "fail"}),
         ("a visible delta without the user docs", [by("drafter", *visible)], {"clear/docs": "fail"}),
@@ -1632,8 +1635,8 @@ def selftest_trials(agent):
              (f"{deltas}/SELF-5-add.md", delta("SELF-5", "add", [f"9.{k}" for k in range(1, 41)])))],
          {"clear/size": "report"}),
     ], process, by, (test, lambda t: (
-        f'import Foundation\nimport Testing\n\n// clear-clause: {spec}#1.1\n'
-        f'@Test("{spec}#1.1: a selftest trial that runs past the time limit")\n'
+        f'import Foundation\nimport Testing\n\n// clear-clause: {spec}#{live}\n'
+        f'@Test("{spec}#{live}: a selftest trial that runs past the time limit")\n'
         f'func selftestTrial() {{\n    Thread.sleep(forTimeInterval: 300)\n    #expect(Bool(true))\n}}\n'))
 
 
