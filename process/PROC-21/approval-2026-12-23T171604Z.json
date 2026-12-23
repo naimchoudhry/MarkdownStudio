@@ -1,0 +1,21 @@
+{
+  "ticket": "PROC-21",
+  "delta": "clear/deltas/PROC-21-clarify.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T17:16:04Z",
+  "delta_blob": "15b47de472a84d8001ccd56f65b021a940ed0831",
+  "files": {
+    "clear/VERSION": "20965a1a1b7214ba52c3a59a2be4acdabc21ce40",
+    "clear/bin/clear": "0c5b8250ae8a4ef4591589f17509f9ab3dc2c3c1",
+    "clear/environment.md": "42bd12131f461e0094e70f720bc5325f077c2a0c",
+    "clear/models.yaml": "25723c88b9dafaa116d1e3901578f4204f2c116e",
+    "clear/roles/auditor-backward.md": "233cf04e31ebf68c64cbcbe3ce01c603417a807f",
+    "clear/roles/auditor-evidence.md": "d3e6eefd074c3ad2c3ee7855bf9d22964c4394df",
+    "clear/roles/builder.md": "10d163d622f89c0861f98c4126a5eb58ad67ae90",
+    "clear/roles/drafter.md": "86f2189f1401ac01d4b775c2785c62b975ae91c9",
+    "clear/rules.md": "6766af0b91852d71417ff22ee38d627b26272399"
+  },
+  "fingerprint": "135dc8ee49bd",
+  "head": "47d86e845ac916b677dfc68f0d88acf58951b540"
+}
