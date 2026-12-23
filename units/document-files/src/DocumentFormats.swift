@@ -1,22 +1,25 @@
-// clear-implements: document-files#4.1
 // clear-implements: document-files#4.2
 // clear-implements: document-files#4.3
 // clear-implements: document-files#4.4
 // clear-implements: document-files#4.5
+// clear-implements: document-files#4.7
 import DocumentFilesContract
 import Foundation
 
-/// What kind of file a document is, worked out from its name. Markdown and HTML files get the two-pane editor;
-/// everything else (plain text, source code, config files) gets a single plain-text pane, with syntax
-/// colouring when the language is known. The file's contents and type are never changed.
+/// What kind of file a document is, worked out from its name, or for a name that doesn't say from the `#!` line it
+/// starts with. Markdown and HTML files get the two-pane editor; everything else (plain text, source code, config
+/// files) gets a single plain-text pane, with syntax colouring when the language is known. The file's contents and
+/// type are never changed.
 enum DocumentFormats {
     /// Untitled documents are Markdown until they're saved under another name.
-    static func format(for url: URL?) -> DocumentFormat {
+    static func format(for url: URL?, text: String) -> DocumentFormat {
         guard let url else { return .markdown }
         let filename = url.lastPathComponent.lowercased()
         if let format = byFilename[filename] {
             return format
         } else if let format = byExtension[url.pathExtension.lowercased()] {
+            return format
+        } else if url.pathExtension.isEmpty, let format = ScriptInterpreter.format(ofScript: text) {
             return format
         } else {
             return .plainText

@@ -19,6 +19,9 @@ An 80-second tour: Markdown edited on either side, outline, find, linked scrolli
 
 ## What's new
 
+**2.1.4** — December 2026
+- **Scripts without an extension are coloured.** A file such as `deploy` or `run-tests` that starts with a `#!` line, like `#!/usr/bin/env python3`, opens in the colours of the language that line names: Python, shell, JavaScript (Node), Ruby or Swift. Before, it opened as plain text.
+
 **2.1.3** — December 2026
 - Markdown Studio Guide in the Help menu no longer has a keyboard shortcut: macOS uses ⌘? for its own Show Help menu shortcut, and took it away from the guide the first time the Help menu was opened. Open the guide with Help ▸ Markdown Studio Guide.
 
@@ -78,7 +81,7 @@ An 80-second tour: Markdown edited on either side, outline, find, linked scrolli
 - **Formatting toolbar.** Text styles (Body, Title 1–6, Code Block), bold, italic, strikethrough, inline code, bulleted lists with bullet styles, numbered lists, checklists, block quotes, links and horizontal rules.
 - **HTML pages too.** Open an `.html` file to see its source next to the page itself, with its own styles, and edit either side. Edits on the page change only the source you edited, leaving the rest of the file exactly as written. Scripts stay off while you edit; Run Scripts shows the page as it runs.
 - **Copy and paste that understands Markdown.** Copy from the rendered pane and get Markdown as plain text, plus rich text for other apps. Paste plain-text Markdown into the rendered pane and it's formatted.
-- **Text and code files too.** Open any text file, such as `.txt`, `.swift`, `.py`, `.json`, `.zshrc` or a file with no extension, for quick editing: it gets a single coloured source pane headed with its format, and is saved back exactly as it was.
+- **Text and code files too.** Open any text file, such as `.txt`, `.swift`, `.py`, `.json`, `.zshrc` or a file with no extension, for quick editing: it gets a single coloured source pane headed with its format, and is saved back exactly as it was. A script with no extension is coloured by the `#!` line it starts with.
 - **Syntax colouring.** Fenced code blocks with a language name are coloured in the rendered pane in Xcode's colours: Swift, Python, JavaScript/TypeScript, JSON, shell, HTML, CSS, C/C++/Objective-C, Java, Kotlin, C#, Go, Rust, Ruby, SQL, YAML and diffs.
 - **Find & Replace.** Search either pane, with match case, whole word / starts with / ends with, wrap around, and regular expressions (with `^` and `$` matching at every line) and `$1`-style replacements.
 - **Linked scrolling.** Keep both panes aligned as you scroll, line for line, even inside long lists and tables, or scroll them independently. One setting for all windows.

@@ -3,8 +3,9 @@
 // clear-implements: document-files#2.1
 // clear-implements: document-files#2.4
 // clear-implements: document-files#3.1
-// clear-implements: document-files#4.1
 // clear-implements: document-files#4.2
+// clear-implements: document-files#4.7
+// clear-implements: document-files#4.8
 // clear-implements: document-files#5.1
 // clear-implements: document-files#7.2
 import DocumentFilesContract
@@ -32,8 +33,8 @@ public enum DocumentFilesUnit: DocumentFilesEntryPoint {
 
     public static var readableContentTypes: [UTType] { MarkdownDocument.readableContentTypes }
 
-    public static func format(for url: URL?) -> DocumentFormat {
-        DocumentFormats.format(for: url)
+    public static func format(for url: URL?, text: String) -> DocumentFormat {
+        DocumentFormats.format(for: url, text: text)
     }
 
     public static func makeRevertModel(host: any DocumentRevertHost) -> any DocumentRevertModel {

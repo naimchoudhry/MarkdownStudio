@@ -1,6 +1,6 @@
 // clear-implements: help#4.1
 // clear-implements: help#4.3
-// clear-implements: help#4.6
+// clear-implements: help#4.7
 import HelpContract
 import SwiftUI
 
@@ -29,6 +29,11 @@ enum VersionHistory {
     }
 
     private static let releases = #"""
+    ## 2.1.4 — December 2026
+
+    - A script without an extension, such as `deploy` or `run-tests`, is coloured by the `#!` line it starts with: `#!/usr/bin/env python3` opens it as Python, and shell, JavaScript (Node), Ruby and Swift scripts are recognised the same way. Before, it opened as plain text.
+    - The colours follow that line as you edit it. A new document stays Markdown until you save it, then goes by its name in the same way.
+
     ## 2.1.3 — December 2026
 
     - Markdown Studio Guide in the Help menu no longer has a keyboard shortcut. macOS uses ⌘? for its own Show Help menu shortcut, and took it away from the guide the first time the Help menu was opened. Open the guide with Help ▸ Markdown Studio Guide.

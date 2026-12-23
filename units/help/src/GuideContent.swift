@@ -178,7 +178,7 @@ enum GuideContent {
 
     ## Colouring
 
-    Code is coloured in Xcode's colours, recognised from the file's extension or name:
+    Code is coloured in Xcode's colours, recognised from the file's extension or name, or for a script without an extension from its first line:
 
     | Format | Files |
     | --- | --- |
@@ -193,7 +193,9 @@ enum GuideContent {
     | Java, Kotlin, C#, Go, Rust, Ruby | `.java`, `.kt`, `.cs`, `.go`, `.rs`, `.rb` |
     | SQL, YAML, Diff | `.sql`, `.yaml`, `.yml`, `.diff`, `.patch` |
 
-    Plain text (`.txt`), logs, CSV and other text files open without colouring, as do files without an extension, such as `README`, `LICENSE` or an executable script. Open them from Finder with **Open With ▸ Markdown Studio** (for some files it's under **Other…**). Files that aren't text, such as images, aren't opened.
+    A script without an extension is recognised by the `#!` line it starts with, such as `#!/usr/bin/env python3` or `#!/bin/zsh`: Python, shell (`sh`, `bash`, `zsh`, `dash`, `ksh`, `fish`), JavaScript (`node`), Ruby and Swift. The colours follow that line as you edit it. A file with an extension, or one known by its name such as `Makefile`, always goes by that instead.
+
+    Plain text (`.txt`), logs, CSV and other text files open without colouring, as do other files without an extension, such as `README` or `LICENSE`. Open any of these from Finder with **Open With ▸ Markdown Studio** (for some files it's under **Other…**). Files that aren't text, such as images, aren't opened.
 
     ## Folding JSON
 

@@ -1,4 +1,5 @@
 // clear-implements: document-files#4.6
+// clear-implements: document-files#4.8
 // clear-implements: document-files#5.1
 // clear-implements: document-files#7.1
 // clear-implements: document-window#1.1
@@ -63,8 +64,9 @@ struct DocumentWindowView: View {
         _entry = State(initialValue: DocumentWindowEntry(defaults: services.defaults, isPinching: { pinch.isPinching }))
     }
 
-    /// Follows the file's name, so saving under another name can change it (document-files#4.6).
-    private var format: DocumentFormat { DocumentFilesUnit.format(for: fileURL) }
+    /// Follows the file's name, so saving under another name can change it (document-files#4.6), and the text, whose
+    /// first line can name a script's interpreter (document-files#4.8).
+    private var format: DocumentFormat { DocumentFilesUnit.format(for: fileURL, text: document.text) }
     private var kind: WindowContentKind { format.windowContentKind }
 
     var body: some View {
