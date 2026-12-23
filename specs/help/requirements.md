@@ -131,9 +131,10 @@ renderer the app passes in (the rendered pane's `makeReadOnlyView`), at the app'
   - Decided: 2026-12-01. Adopted from release 1.7.
 - [4.4] SUPERSEDED by 4.5 on 2026-12-09 (delta MS-3)
 - [4.5] SUPERSEDED by 4.6 on 2026-12-16 (delta MS-4)
-- [4.6] THE Version History page SHALL be "# Version History", a blank line, "You're using Markdown Studio
+- [4.6] SUPERSEDED by 4.7 on 2026-12-23 (delta MS-5)
+- [4.7] THE Version History page SHALL be "# Version History", a blank line, "You're using Markdown Studio
   **<version>**.", a blank line, then each release as a "## <version> — <Month Year>" section, newest first.
   - Must not: list releases oldest first.
-  - Example: `versionHistoryMarkdown(currentVersion: "2.1.3 (12)")` starts with "# Version History\n\nYou're using
-    Markdown Studio **2.1.3 (12)**.\n\n## 2.1.3 — December 2026".
-  - Example: the release headings run 2.1.3, 2.1.2, 2.1, 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0.
+  - Example: `versionHistoryMarkdown(currentVersion: "2.1.4 (13)")` starts with "# Version History\n\nYou're using
+    Markdown Studio **2.1.4 (13)**.\n\n## 2.1.4 — December 2026".
+  - Example: the release headings run 2.1.4, 2.1.3, 2.1.2, 2.1, 2.0, 1.7, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0.

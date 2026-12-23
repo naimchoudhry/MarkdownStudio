@@ -1,5 +1,5 @@
 ---
-clear: 1.2
+clear: 0.5
 spec: document-files
 tier: 2
 owners:
@@ -126,17 +126,10 @@ content types, Info.plist document types) is in `units/document-files/contract/D
 
 ### Requirement 4: File formats
 
-- [4.1] THE Document_Files SHALL work out a document's format (`format(for:)`) from its file name alone: first
-  its whole name in the by-name table (4.5), then its extension in the by-extension table (4.4), both ignoring
-  case, else Plain Text.
-  - Must not: look at the file's contents, or change the file's contents or type because of its format.
-  - Example: `/p/Package.swift` → Swift (by name).
-  - Example: `/p/NOTES.MD` → Markdown.
-  - Example: `/p/README` → Plain Text; `/p/archive.tar.gz` → Plain Text (extension "gz").
-  - Decided: 2026-12-01. Adopted from release 1.7.
+- [4.1] SUPERSEDED by 4.7 on 2026-12-23 (delta MS-5)
 - [4.2] WHEN a document has no file (untitled), THE Document_Files SHALL give it the Markdown format.
   - Must not: treat an untitled document as plain text.
-  - Example: `format(for: nil)` → `DocumentFormat.markdown`.
+  - Example: `format(for: nil, text:)` → `DocumentFormat.markdown`, whatever the text, "#!/bin/sh" among them.
   - Decided: 2026-12-01. Adopted from release 1.7.
 - [4.3] THE Document_Files SHALL give Markdown files the kind `.markdown` and HTML files (`.html`, `.htm`) the kind
   `.html`, both with a rendered pane, and every other format the kind `.text`, a single source pane.
@@ -213,6 +206,53 @@ content types, Info.plist document types) is in `units/document-files/contract/D
   - Must not: keep the old format after the name changes.
   - Example: an untitled document (Markdown, two panes) saved as `notes.txt` → Plain Text, one pane.
   - Decided: 2026-12-01. Adopted from release 1.7.
+
+- [4.7] THE Document_Files SHALL work out a document's format (`format(for:text:)`) from its file name: first its
+  whole name in the by-name table (4.5), then its extension in the by-extension table (4.4), both ignoring case. For
+  a name in neither that has no extension (`pathExtension` is empty), it SHALL be the format of the interpreter that
+  the text's first line names, if that is in the table below; and in every other case Plain Text. The text is read as
+  Unicode scalars, and its first line ends at the first line feed or carriage return. It names an interpreter only when
+  its first two scalars are `#!`: the first of the words after them (words are parted by spaces and tabs), or, when
+  that word's last path component (what follows its last `/`) is exactly `env`, the first word after it that neither
+  starts with `-` nor holds `=`. The interpreter is that word's last path component, without any digits (`0` to `9`)
+  and dots at its end, and is matched with its case.
+
+  | Interpreter | Name | Syntax language |
+  | --- | --- | --- |
+  | python | Python | python |
+  | sh bash zsh dash ksh | Shell Script | shell |
+  | fish | Fish Script | shell |
+  | node | JavaScript | javascript |
+  | ruby | Ruby | ruby |
+  | swift | Swift | swift |
+
+  - Must not: let the text change the format of an untitled document (4.2) or of a name that has an extension or is in
+    the by-name table; look past the first line; give a rendered pane because of the text; or change the text or the
+    file because of its format.
+  - Example: `/p/Package.swift` → Swift (by name); `/p/NOTES.MD` → Markdown; `/p/archive.tar.gz` → Plain Text
+    (extension "gz"); each with any text.
+  - Example: `/p/README` with "Read me\n" or "" → Plain Text.
+  - Example: `/p/clear` with "#!/usr/bin/env python3\nimport os\n" → Python, "python", kind `.text`.
+  - Example: `/p/run`, by its first line: `#!/bin/zsh -f`, `#! /bin/sh` or `#!/bin/sh python` → Shell Script;
+    `#!/usr/bin/env -S LANG=C python3.12 -u` or `#!python3` → Python; `#!/usr/bin/env node` → JavaScript;
+    `#!/usr/bin/perl`, `#!/usr/bin/env`, `#!/bin/BASH`, `#!` or ` #!/bin/sh` (a space first) → Plain Text; so do
+    `#!/bin/sh/` (nothing follows the last `/`) and `#!/usr/bin/env2 python` (not `env`).
+  - Example: `/p/run` with "#!/bin/sh\r\necho hi\r\n" → Shell Script; with "\n#!/bin/sh\n" → Plain Text.
+  - Example: with the text "#!/usr/bin/env python3\n": `/p/run.txt` and `/p/run.prod` → Plain Text; `/p/run.sh` →
+    Shell Script; `/p/Makefile` → Makefile; no file → Markdown; `/p/.run` (no extension) → Python.
+  - Decided: 2026-12-23. The owner asked for `clear/bin/clear`, a Python script with no extension, to be coloured as
+    Python. 4.1 had the format come from the name alone.
+- [4.8] WHEN the text changes in a document whose name leaves its format to the first line (4.7: no extension, and not
+  in the by-name table), THE Document_Files SHALL work out its format again from the text as it is, and the window
+  SHALL follow it: the source pane's header names the new format, and the text is coloured in its language.
+  - Must not: wait for a save or for the file to be opened again, or lose the undo history (source-pane#1.8).
+  - Example: `/p/run` with "#!/bin/sh\n" → Shell Script; its first line edited to `#!/usr/bin/env python3` → Python; its
+    first line deleted → Plain Text, and Undo → Python again.
+  - Example: in the running app, opening `clear/bin/clear` from Markdown Studio's own folder shows the header "Python"
+    and the script in Python's colours; deleting the first line shows "Plain Text" and no colours, and Undo brings both
+    back. (Checked by hand in the running app.)
+  - Decided: 2026-12-23. The format follows the text as it follows the name (4.6), so a new script is coloured as soon
+    as its first line is typed, once the document has a name: an untitled one stays Markdown (4.2).
 
 ### Requirement 5: Revert to Last Opened
 

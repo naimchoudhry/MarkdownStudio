@@ -117,8 +117,8 @@ nonisolated public enum DocumentKind: String, CaseIterable, Sendable {
     case text
 }
 
-/// What kind of file a document is, worked out from its name alone (never its contents). The file's contents
-/// and type are never changed by it.
+/// What kind of file a document is, worked out from its name, or for a name that doesn't say from the interpreter
+/// that its text's first line names (document-files#4.7). The file's contents and type are never changed by it.
 nonisolated public struct DocumentFormat: Equatable, Hashable, Sendable {
     /// The name shown in the source pane's header, such as "Swift" or "Plain Text".
     public let name: String
@@ -227,8 +227,9 @@ public protocol DocumentFilesEntryPoint {
     /// `DocumentContentTypes.readableIdentifiers` as types, for the open panel.
     static var readableContentTypes: [UTType] { get }
 
-    /// The format of a file at `url`; nil (an untitled document) is Markdown.
-    static func format(for url: URL?) -> DocumentFormat
+    /// The format of a file at `url` holding `text`; nil (an untitled document) is Markdown. Only the text's first line
+    /// counts, and only for a name with no extension that isn't known by its whole name (document-files#4.7).
+    static func format(for url: URL?, text: String) -> DocumentFormat
 
     /// The revert model for one tab.
     static func makeRevertModel(host: any DocumentRevertHost) -> any DocumentRevertModel
