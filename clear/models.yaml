@@ -1,8 +1,8 @@
 pin: exact
 qualify: { set: clear/qualification/, min: "45/50" }   # qualification set not built yet: see clear/deltas/PROC-1-adopt.md
 approved:
-  - tool: "Claude Code (desktop app)"
-    models: ["claude-opus-5-5", "claude-fable-5-2"]
+  - tool: "Claude Code (desktop app)"   # claude-opus-5-6: PROC-17
+    models: ["claude-opus-5-5", "claude-opus-5-6", "claude-fable-5-2"]
     roles: [drafter, builder, toolsmith]
     data: { agreement: "Anthropic consumer terms", retention: "per account settings", region: "n/a" }
   - tool: "Claude Code (desktop app), sub-agent"
