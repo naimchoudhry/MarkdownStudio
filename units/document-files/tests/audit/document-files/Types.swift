@@ -33,7 +33,7 @@ func zshrcOpens() throws {
     #expect(acceptable, "clause 3.1: the file's type \(type.identifier) must conform to one of the readable types")
     let decoded = decode(try Data(contentsOf: url))
     #expect(decoded == .text(scalarValues("export PATH=$PATH:/x\n")), "clause 3.1: expected the file to open, got \(decoded)")
-    let format = Unit.format(for: url)
+    let format = Unit.format(for: url, text: "export PATH=$PATH:/x\n")
     #expect(format.name == "Shell Script" && format.syntaxLanguage == "shell", "clause 3.1: expected Shell Script/shell, got \(format)")
 }
 
@@ -99,7 +99,7 @@ func markdownTypeConstants() {
 // clear-clause: document-files#3.3
 @Test("document-files#3.3: notes.mkd is a Markdown document")
 func mkdIsMarkdown() {
-    let actual = Unit.format(for: fileURL("/tmp/notes.mkd"))
+    let actual = Unit.format(for: fileURL("/tmp/notes.mkd"), text: "")
     #expect(actual == .markdown, "clause 3.3: expected Markdown, got \(actual)")
 }
 

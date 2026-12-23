@@ -3,70 +3,88 @@ import Foundation
 import DocumentFilesContract
 import DocumentFiles
 
-private func format(_ path: String) -> DocumentFormat { Unit.format(for: fileURL(path)) }
+private func format(_ path: String, text: String = "") -> DocumentFormat { Unit.format(for: fileURL(path), text: text) }
 
 private func randomCase(_ text: String, _ rng: inout SplitMix64) -> String {
     String(text.map { Bool.random(using: &rng) ? Character($0.uppercased()) : Character($0.lowercased()) })
 }
 
-// MARK: - 4.1 Format from the file name alone
+// MARK: - 4.7 Format from the file name (the interpreter line is in Interpreters.swift)
 
-// clear-clause: document-files#4.1
-@Test("document-files#4.1: /p/Package.swift is Swift (by name)")
+// clear-clause: document-files#4.7
+@Test("document-files#4.7: /p/Package.swift is Swift (by name)")
 func formatPackageSwift() {
-    #expect(format("/p/Package.swift") == DocumentFormat(name: "Swift", syntaxLanguage: "swift", kind: .text), "clause 4.1: expected Swift, got \(format("/p/Package.swift"))")
+    #expect(format("/p/Package.swift") == DocumentFormat(name: "Swift", syntaxLanguage: "swift", kind: .text), "clause 4.7: expected Swift, got \(format("/p/Package.swift"))")
 }
 
-// clear-clause: document-files#4.1
-@Test("document-files#4.1: /p/NOTES.MD is Markdown")
+// clear-clause: document-files#4.7
+@Test("document-files#4.7: /p/NOTES.MD is Markdown")
 func formatUppercaseMarkdown() {
-    #expect(format("/p/NOTES.MD") == .markdown, "clause 4.1: expected Markdown, got \(format("/p/NOTES.MD"))")
+    #expect(format("/p/NOTES.MD") == .markdown, "clause 4.7: expected Markdown, got \(format("/p/NOTES.MD"))")
 }
 
-// clear-clause: document-files#4.1
-@Test("document-files#4.1: README and archive.tar.gz are Plain Text")
+// clear-clause: document-files#4.7
+@Test("document-files#4.7: README and archive.tar.gz are Plain Text")
 func formatPlainTextExamples() {
-    #expect(format("/p/README") == .plainText, "clause 4.1: README expected Plain Text, got \(format("/p/README"))")
-    #expect(format("/p/archive.tar.gz") == .plainText, "clause 4.1: archive.tar.gz expected Plain Text, got \(format("/p/archive.tar.gz"))")
-    #expect(format("/p/foo.test.swift") == DocumentFormat(name: "Swift", syntaxLanguage: "swift", kind: .text), "clause 4.1: only the last extension counts, foo.test.swift expected Swift, got \(format("/p/foo.test.swift"))")
+    #expect(format("/p/README") == .plainText, "clause 4.7: README expected Plain Text, got \(format("/p/README"))")
+    #expect(format("/p/archive.tar.gz") == .plainText, "clause 4.7: archive.tar.gz expected Plain Text, got \(format("/p/archive.tar.gz"))")
+    #expect(format("/p/foo.test.swift") == DocumentFormat(name: "Swift", syntaxLanguage: "swift", kind: .text), "clause 4.7: only the last extension counts, foo.test.swift expected Swift, got \(format("/p/foo.test.swift"))")
 }
 
-// clear-clause: document-files#4.1
-@Test("document-files#4.1: the whole name is tried before the extension, and case is ignored for both")
+// clear-clause: document-files#4.7
+@Test("document-files#4.7: the whole name is tried before the extension, and case is ignored for both")
 func formatNameBeforeExtension() {
-    #expect(format("/p/package.SWIFT") == DocumentFormat(name: "Swift", syntaxLanguage: "swift", kind: .text), "clause 4.1: got \(format("/p/package.SWIFT"))")
-    #expect(format("/p/PACKAGE.swift").name == "Swift", "clause 4.1: got \(format("/p/PACKAGE.swift"))")
-    #expect(format("/p/.ENV") == DocumentFormat(name: "Shell Script", syntaxLanguage: "shell", kind: .text), "clause 4.1: .ENV by name, got \(format("/p/.ENV"))")
-    #expect(format("/p/data.CSV").name == "CSV", "clause 4.1: extension case ignored, got \(format("/p/data.CSV"))")
+    #expect(format("/p/package.SWIFT") == DocumentFormat(name: "Swift", syntaxLanguage: "swift", kind: .text), "clause 4.7: got \(format("/p/package.SWIFT"))")
+    #expect(format("/p/PACKAGE.swift").name == "Swift", "clause 4.7: got \(format("/p/PACKAGE.swift"))")
+    #expect(format("/p/.ENV") == DocumentFormat(name: "Shell Script", syntaxLanguage: "shell", kind: .text), "clause 4.7: .ENV by name, got \(format("/p/.ENV"))")
+    #expect(format("/p/data.CSV").name == "CSV", "clause 4.7: extension case ignored, got \(format("/p/data.CSV"))")
 }
 
-// clear-clause: document-files#4.1
-@Test("document-files#4.1: the file's contents are not looked at and not changed")
-func formatIgnoresContents() throws {
+// clear-clause: document-files#4.7
+@Test("document-files#4.7: only the text given counts, not the file's contents on disk, and the file is left as it was")
+func formatUsesTheGivenText() throws {
     let directory = try makeTemporaryDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
-    let contents = Data(utf8Bytes("<html><body># not swift</body></html>\n"))
-    let url = directory.appendingPathComponent("thing.swift")
-    try contents.write(to: url)
-    let missing = directory.appendingPathComponent("absent.swift")
-    let beforeAttributes = try FileManager.default.attributesOfItem(atPath: url.path)
-    let existing = Unit.format(for: url)
-    let absent = Unit.format(for: missing)
-    #expect(existing == absent, "clause 4.1: a file's format depends on its name only: existing \(existing), absent \(absent)")
-    #expect(existing.name == "Swift", "clause 4.1: expected Swift despite HTML contents, got \(existing)")
-    #expect(try Data(contentsOf: url) == contents, "clause 4.1: the file's contents changed")
-    let afterAttributes = try FileManager.default.attributesOfItem(atPath: url.path)
-    #expect((beforeAttributes[.modificationDate] as? Date) == (afterAttributes[.modificationDate] as? Date), "clause 4.1: the file was modified")
-    // A folder named like a Swift file is judged by its name too.
+    let python = "#!/usr/bin/env python3\nimport os\n"
+    let html = "<html><body># not swift</body></html>\n"
+    // A name with an extension is never changed by the text, whatever the file holds.
+    let swiftURL = directory.appendingPathComponent("thing.swift")
+    try Data(utf8Bytes(html)).write(to: swiftURL)
+    // A name with no extension takes its format from the text it is given, not from the file on disk.
+    let runURL = directory.appendingPathComponent("run")
+    try Data(utf8Bytes(python)).write(to: runURL)
+    let plainURL = directory.appendingPathComponent("plain")
+    try Data(utf8Bytes("just text\n")).write(to: plainURL)
+    let absentURL = directory.appendingPathComponent("absent")
+    let listing = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+    let before = try [swiftURL, runURL, plainURL].map { try Data(contentsOf: $0) }
+    let beforeDates = try [swiftURL, runURL, plainURL].map { try FileManager.default.attributesOfItem(atPath: $0.path)[.modificationDate] as? Date }
+    let swift = DocumentFormat(name: "Swift", syntaxLanguage: "swift", kind: .text)
+    let pythonFormat = DocumentFormat(name: "Python", syntaxLanguage: "python", kind: .text)
+    let shell = DocumentFormat(name: "Shell Script", syntaxLanguage: "shell", kind: .text)
+    #expect(Unit.format(for: swiftURL, text: html) == swift, "clause 4.7: thing.swift expected Swift, got \(Unit.format(for: swiftURL, text: html))")
+    #expect(Unit.format(for: swiftURL, text: python) == swift, "clause 4.7: thing.swift with a Python first line expected Swift, got \(Unit.format(for: swiftURL, text: python))")
+    #expect(Unit.format(for: runURL, text: "plain\n") == .plainText, "clause 4.7: run, holding Python on disk but given plain text, expected Plain Text, got \(Unit.format(for: runURL, text: "plain\n"))")
+    #expect(Unit.format(for: runURL, text: "#!/bin/sh\n") == shell, "clause 4.7: run given a shell first line expected Shell Script, got \(Unit.format(for: runURL, text: "#!/bin/sh\n"))")
+    #expect(Unit.format(for: plainURL, text: python) == pythonFormat, "clause 4.7: plain, holding plain text on disk but given a Python first line, expected Python, got \(Unit.format(for: plainURL, text: python))")
+    #expect(Unit.format(for: absentURL, text: python) == pythonFormat, "clause 4.7: a file that isn't on disk is judged by its name and the text given, expected Python, got \(Unit.format(for: absentURL, text: python))")
+    #expect(Unit.format(for: runURL, text: python) == Unit.format(for: absentURL, text: python), "clause 4.7: the same name and text give the same format, on disk or not")
+    // A folder is judged by its name and the text given too.
     let folder = directory.appendingPathComponent("folder.swift", isDirectory: true)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    #expect(Unit.format(for: folder).name == "Swift", "clause 4.1: expected Swift for a folder named folder.swift, got \(Unit.format(for: folder))")
+    #expect(Unit.format(for: folder, text: "").name == "Swift", "clause 4.7: expected Swift for a folder named folder.swift, got \(Unit.format(for: folder, text: ""))")
+    // Nothing is changed or added by working out a format.
+    let afterFolder = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+    #expect(afterFolder == (listing + ["folder.swift"]).sorted(), "clause 4.7: the folder's files changed: expected \(listing + ["folder.swift"]), got \(afterFolder)")
+    #expect(try [swiftURL, runURL, plainURL].map { try Data(contentsOf: $0) } == before, "clause 4.7: a file's contents changed")
+    let afterDates = try [swiftURL, runURL, plainURL].map { try FileManager.default.attributesOfItem(atPath: $0.path)[.modificationDate] as? Date }
+    #expect(afterDates == beforeDates, "clause 4.7: a file was modified")
 }
 
-// clear-clause: document-files#4.1, document-files#4.4, document-files#4.5, document-files#4.3
-@Test("document-files#4.1: property: format(for:) agrees with the reference tables for generated names, in any case")
+// clear-clause: document-files#4.7, document-files#4.4, document-files#4.5, document-files#4.3
+@Test("document-files#4.7: property: format(for:text:) agrees with the reference tables for generated names, in any case")
 func formatProperty() {
-    var rng = AuditSeed.generator(salt: 41)
+    var rng = AuditSeed.generator(salt: 47)
     let letters = Array("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 _-")
     func base() -> String {
         let count = Int.random(in: 1 ... 8, using: &rng)
@@ -86,19 +104,51 @@ func formatProperty() {
         let directory = ["/p/", "/Users/sam/Notes/", "/a b/c.md/", "/"].randomElement(using: &rng)!
         let actual = format(directory + name)
         let expected = FormatOracle.format(forFileName: name)
-        #expect(actual == expected, "clauses 4.1/4.4/4.5: \(directory + name): expected \(expected), got \(actual). \(AuditSeed.note)")
+        #expect(actual == expected, "clauses 4.7/4.4/4.5: \(directory + name): expected \(expected), got \(actual). \(AuditSeed.note)")
     }
 }
 
 // MARK: - 4.2 Untitled documents
 
 // clear-clause: document-files#4.2
-@Test("document-files#4.2: format(for: nil) is Markdown with a rendered pane")
+@Test("document-files#4.2: format(for: nil, text:) is Markdown with a rendered pane")
 func formatNilIsMarkdown() {
-    let actual = Unit.format(for: nil)
+    let actual = Unit.format(for: nil, text: "")
     #expect(actual == DocumentFormat.markdown, "clause 4.2: expected Markdown, got \(actual)")
     #expect(actual.kind == .markdown && actual.hasRenderedPane, "clause 4.2: expected kind markdown with a rendered pane, got \(actual)")
     #expect(actual != .plainText, "clause 4.2: an untitled document must not be Plain Text")
+}
+
+// clear-clause: document-files#4.2
+@Test("document-files#4.2: format(for: nil, text:) is Markdown, whatever the text, \"#!/bin/sh\" among them")
+func formatNilIsMarkdownWhateverTheText() {
+    #expect(Unit.format(for: nil, text: "#!/bin/sh") == DocumentFormat.markdown, "clause 4.2: \"#!/bin/sh\" expected Markdown, got \(Unit.format(for: nil, text: "#!/bin/sh"))")
+    for text in ["", "#!/bin/sh\n", "#!/usr/bin/env python3\nimport os\n", "#!python3", "<html></html>", "# Title\n", "plain words", "\n#!/bin/sh"] {
+        let actual = Unit.format(for: nil, text: text)
+        #expect(actual == DocumentFormat.markdown, "clause 4.2: \(text.debugDescription) expected Markdown, got \(actual)")
+    }
+}
+
+// clear-clause: document-files#4.2
+@Test("document-files#4.2: an untitled document is never Plain Text or a language, whatever interpreter its first line names")
+func formatNilNeverTakenForAScript() {
+    for interpreter in InterpreterOracle.allInterpreters {
+        for line in ["#!/bin/\(interpreter)", "#!/usr/bin/env \(interpreter)", "#!\(interpreter)3.12 -u", "#! /usr/bin/env -S LANG=C \(interpreter)"] {
+            let actual = Unit.format(for: nil, text: line + "\n")
+            #expect(actual == DocumentFormat.markdown && actual.hasRenderedPane, "clause 4.2: \(line.debugDescription) in an untitled document expected Markdown with a rendered pane, got \(actual)")
+        }
+    }
+}
+
+// clear-clause: document-files#4.2
+@Test("document-files#4.2: property: an untitled document is Markdown for 300 generated texts")
+func formatNilProperty() {
+    var rng = AuditSeed.generator(salt: 42)
+    for iteration in 0 ..< 300 {
+        let text = iteration % 2 == 0 ? ShebangGenerator.text(&rng) : TextGenerator.string(&rng, maxCount: 80)
+        let actual = Unit.format(for: nil, text: text)
+        #expect(actual == DocumentFormat.markdown, "clause 4.2: iteration \(iteration): \(text.debugDescription) expected Markdown, got \(actual). \(AuditSeed.note)")
+    }
 }
 
 // MARK: - 4.3 Kinds
@@ -248,7 +298,7 @@ func formatNameOnlyEndsWithRule() {
 // clear-clause: document-files#4.6
 @Test("document-files#4.6: an untitled document (Markdown, two panes) saved as notes.txt is Plain Text, one pane")
 func formatAfterSaveAs() {
-    let before = Unit.format(for: nil)
+    let before = Unit.format(for: nil, text: "")
     #expect(before == .markdown && before.hasRenderedPane, "clause 4.6: untitled expected Markdown with two panes, got \(before)")
     let after = format("/Users/sam/notes.txt")
     #expect(after == .plainText && !after.hasRenderedPane, "clause 4.6: expected Plain Text with one pane, got \(after)")
@@ -268,6 +318,19 @@ func formatAfterRename() {
     }
     #expect(format("/p/a.md") != format("/p/a.txt"), "clause 4.6: .md and .txt must differ")
     #expect(format("/a/x.md") == format("/b/other/x.md"), "clause 4.6: the folder must not matter")
+}
+
+// clear-clause: document-files#4.6, document-files#4.7
+@Test("document-files#4.6: renaming run.txt to run works the format out again from the new name and the text, and back")
+func formatAfterRenameWithText() {
+    let text = "#!/usr/bin/env python3\nimport os\n"
+    #expect(format("/p/run.txt", text: text) == .plainText, "clause 4.6: run.txt expected Plain Text, got \(format("/p/run.txt", text: text))")
+    #expect(format("/p/run", text: text) == DocumentFormat(name: "Python", syntaxLanguage: "python", kind: .text), "clause 4.6: after renaming to run expected Python, got \(format("/p/run", text: text))")
+    #expect(format("/p/run.txt", text: text) == .plainText, "clause 4.6: after renaming back to run.txt expected Plain Text, got \(format("/p/run.txt", text: text))")
+    #expect(format("/p/run.sh", text: text) == DocumentFormat(name: "Shell Script", syntaxLanguage: "shell", kind: .text), "clause 4.6: after renaming to run.sh expected Shell Script, got \(format("/p/run.sh", text: text))")
+    // An untitled document (Markdown) saved as run, with a shell first line: its format is worked out again from the new name.
+    #expect(Unit.format(for: nil, text: "#!/bin/sh\n") == .markdown, "clause 4.6: untitled expected Markdown, got \(Unit.format(for: nil, text: "#!/bin/sh\n"))")
+    #expect(format("/p/run", text: "#!/bin/sh\n").name == "Shell Script", "clause 4.6: saved as run expected Shell Script, got \(format("/p/run", text: "#!/bin/sh\n"))")
 }
 
 // clear-clause: document-files#4.6

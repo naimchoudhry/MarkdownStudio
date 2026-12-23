@@ -1,7 +1,8 @@
 import Foundation
 import DocumentFilesContract
 
-/// The format tables of clauses 4.4 and 4.5, written out from the spec, and the lookup rule of 4.1 to 4.3.
+/// The format tables of clauses 4.4 and 4.5, written out from the spec, and the lookup rule of 4.2, 4.3 and 4.7
+/// (the interpreter step of 4.7 is in `InterpreterOracle`).
 enum FormatOracle {
     struct Row {
         let keys: [String]
@@ -77,12 +78,16 @@ enum FormatOracle {
         return DocumentFormat(name: row.name, syntaxLanguage: row.syntax, kind: kind(forExtension: key))
     }
 
-    /// Clause 4.1: the whole name first, then the extension, ignoring case, else Plain Text.
-    static func format(forFileName fileName: String) -> DocumentFormat {
+    /// Clause 4.7: the whole name first, then the extension, ignoring case; for a name with no extension, the
+    /// interpreter the text's first line names; else Plain Text. `text` matters only for a name with no extension
+    /// that isn't in the by-name table.
+    static func format(forFileName fileName: String, text: String = "") -> DocumentFormat {
         let lower = fileName.lowercased()
         if let row = nameRows.first(where: { $0.keys.contains(lower) }) {
             return DocumentFormat(name: row.name, syntaxLanguage: row.syntax, kind: .text)
         }
-        return format(forExtension: (fileName as NSString).pathExtension)
+        let ext = (fileName as NSString).pathExtension
+        if !ext.isEmpty { return format(forExtension: ext) }
+        return InterpreterOracle.format(forText: text) ?? DocumentFormat(name: "Plain Text", syntaxLanguage: nil, kind: .text)
     }
 }
