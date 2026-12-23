@@ -26,7 +26,7 @@ adopting existing behaviour, the existing source.
 
 ```yaml
 ---
-clear: 0.5
+clear: 0.8
 spec: <spec-name>
 tier: 2
 owners:
@@ -44,8 +44,10 @@ A spec's `clear:` line moves to the version the project follows with the spec's 
 
 ## How to write clauses
 
-- One observable behaviour per clause, in the `WHEN …, THE <Subject> SHALL …` form, or
-  `THE <Subject> SHALL …` for always-true rules.
+- One observable behaviour per clause, in one sentence with one SHALL, in the EARS form: `THE <Subject> SHALL …` for
+  always-true rules, or first `WHERE` a feature is on, `WHILE` a state lasts, then `WHEN` something happens or `IF`
+  something goes wrong, `THEN`. A failure is a clause of its own, and a term goes on a `Definition` line. This is for
+  clauses that take a new ID; the others stand as they are (CLEAR 0.6, PROC-21).
 - Describe what a user or a caller of the contract can observe, never how the code does it.
 - Add `Must not` lines for the obvious ways to get it wrong, and `Example` lines with concrete inputs and
   results, including edge cases (empty text, exactly-at-the-limit values, Unicode).
@@ -56,6 +58,9 @@ A spec's `clear:` line moves to the version the project follows with the spec's 
 - Behaviour that can only be seen in the running app (menus, windows, layout) still gets clauses. A clause you
   add or change gets evidence that runs, or a test that declares `clear-needs: app` and says what a person looks at:
   never new BACKLOG (PROC-14).
+- Screens show and units decide: what is enabled, which row is selected or what a title says is a decision, so it goes
+  behind a contract, where evidence can call it. Read `clear/environment.md` before writing a clause about a screen: part
+  of what a screen does is macOS's or WebKit's doing (CLEAR 0.8, PROC-21).
 - A clause about how something looks or feels (a layout, a colour, a message's wording) is a proposal until the
   owner has seen it on a trial build (`clear/roles/builder.md`). Change it until the owner says it is right, then
   take it to Gate 1.

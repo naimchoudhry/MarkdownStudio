@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""The clear command for Markdown Studio (CLEAR 0.5): every CLEAR check is one subcommand.
+"""The clear command for Markdown Studio (CLEAR 0.8): every CLEAR check is one subcommand.
 
 Needs only git, Python 3's standard library and the Swift toolchain. Run from anywhere in the repository.
 
-  clear status [spec]                 each spec judged on the reports on clear-records for its fingerprints
+  clear status [spec]                 each spec judged on the reports on clear-records for its fingerprints;
+                                      then the units and files over the context budgets of clear/models.yaml
+                                      (CLEAR 0.8, PROC-21)
   clear fingerprint <spec>            the five fingerprints
   clear ids [--base REF]              clause IDs: duplicates, removed without a tombstone, changed without a delta
   clear tags                          tags cite live clauses, one clause per implements line, known needs only
@@ -56,8 +58,16 @@ check-pr and selftest and ten minutes for the rest, with 30 minutes for the buil
 within it. When a run ends, by finishing, failing or being stopped, every process it started ends with it, the test
 runner's helpers included. A stopped run fails, and writes no record: a stop that comes while the records are being
 written comes too late to stop them, and the run finishes (CLEAR 0.5, PROC-13).
+
+Every run also keeps within two ceilings: CLEAR_MAX_PROCESSES processes under it at once (64 unless set) and
+CLEAR_MAX_DISK_GB gigabytes of disk filled while it runs (4 unless set). One that passes a ceiling is stopped, and says
+which. A run that writes a record, or builds and runs the evidence, takes its checkout's lock: a second one there waits
+CLEAR_LOCK_WAIT seconds (60 unless set), then refuses. Each run has a temporary folder of its own, given as TMPDIR to
+what it starts and removed when it ends. A report isn't written, and check-pr fails, when the files they judge change
+while they run (CLEAR 0.8, PROC-21).
 """
-import argparse, contextlib, hashlib, json, os, random, re, shutil, signal, socket, subprocess, sys, tempfile, time
+import argparse, contextlib, fcntl, hashlib, json, os, random, re, shutil, signal, socket, subprocess, sys, tempfile
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -84,6 +94,7 @@ TARGET_TIME_LIMIT = int(os.environ.get("CLEAR_TARGET_TIME_LIMIT", "900"))  # sec
 BUILD_TIME_LIMIT = int(os.environ.get("CLEAR_BUILD_TIME_LIMIT", "1800"))  # seconds for building the evidence
 LONG_RUNS, LONG_LIMIT, SHORT_LIMIT = ("evidence", "report", "check-pr", "selftest"), 3600, 600  # seconds per run
 RUN_MARK = "CLEAR_RUNS"   # the runs a process was started under, which every process it starts inherits (PROC-13)
+LOCK_MARK = "CLEAR_LOCK"  # the checkout whose lock a run holds, which the runs it starts there share (PROC-21)
 COPY_MARK = "CLEAR_COPY"  # set for a copy that check-pr starts, which never starts another (CLEAR 0.5, PROC-13)
 GATE1_ROLES = {0: ["spec", "product", "security", "quality"], 1: ["spec", "product", "security"],
                2: ["spec", "product"], 3: ["spec"]}
@@ -94,8 +105,11 @@ PROCESS_ZONE = re.compile(r"^(clear/|\.githooks/|\.gitignore$|AGENTS\.md$|CLAUDE
 NOT_PROCESS = re.compile(r"^clear/todo\.json$")  # the list `todo` writes, which git ignores
 PROCESS_DELTA = re.compile(r"^clear/deltas/[^/]+\.md$")
 PROCESS_BASELINE = "clear/process-baseline.json"
+# The subcommands that take their checkout's lock (CLEAR 0.8, PROC-21): they write records, or build and run the
+# evidence. The others only read, and `todo` replaces its own list whole, so they run beside them.
+LOCKED = ("evidence", "report", "check-pr", "selftest", "approve", "handcheck", "renew", "sign", "worktree")
 # The interface (CLEAR 0.5, PROC-13): this copy's subcommands, by the names CLEAR gives them, and its checks, as
-# `capabilities` prints them; clear/interface holds a command to them. REQUIRED is what CLEAR 0.5 requires (PROC-16).
+# `capabilities` prints them; clear/interface holds a command to them. REQUIRED is what CLEAR requires (PROC-16).
 SUBCOMMANDS = ("status", "fingerprint", "ids", "evidence", "report", "check-pr", "capabilities", "selftest", "radius",
                "worktree auditor", "ledger", "todo", "sign", "approve", "handcheck", "renew", "matrix", "tags")
 REQUIRED = ("status", "fingerprint", "ids", "evidence", "report", "check-pr", "capabilities", "selftest")
@@ -126,7 +140,23 @@ RUN = None  # this run, once main() has started it
 
 
 class Stopped(Exception):
-    """The run was stopped, by its time limit or a signal: it fails, and writes no record."""
+    """The run was stopped, by its time limit, a ceiling or a signal: it fails, and writes no record."""
+
+
+def positive(name, default):
+    """A number above 0 from the environment, or the default when it isn't set."""
+    try:
+        value = float(os.environ.get(name) or default)
+    except ValueError:
+        value = 0
+    if not value > 0:
+        sys.exit(f"clear: {name} is a number above 0")
+    return value
+
+
+def free_disk():
+    st = os.statvfs(str(ROOT))
+    return st.f_bavail * st.f_frsize
 
 
 def process_table():
@@ -177,9 +207,19 @@ class Run:
     """This run: its limit, and the processes it starts. Each starts in a process group of its own, with the run's
     id in its environment, and while one runs, the run notes every process under it, and its group. So when the run
     ends, however it ends, it finds them and ends them: the test runner's helpers leave the group they were started
-    in and outlive the process that started them, and macOS hides the environment of its own programs."""
+    in and outlive the process that started them, and macOS hides the environment of its own programs.
+
+    It keeps within two ceilings, read each second while a program it started runs, and gives those programs a
+    temporary folder of its own as TMPDIR. Foundation's `temporaryDirectory` ignores TMPDIR, so a test uses the folder
+    only when it reads the variable itself (CLEAR 0.8, PROC-21)."""
 
     def __init__(self, limit):
+        self.max_processes = positive("CLEAR_MAX_PROCESSES", 64)
+        self.max_disk = positive("CLEAR_MAX_DISK_GB", 4) * 1e9
+        self.free = free_disk()
+        tempfile.gettempdir()  # settled before TMPDIR changes, so this command's own temporary files stay beside it
+        self.folder = tempfile.mkdtemp(prefix="clear-")  # short, as a socket's path has at most 104 characters
+        os.environ["TMPDIR"] = self.folder + "/"
         self.id, self.limit, self.began = f"run{os.getpid()}x{random.getrandbits(32):08x}", limit, time.monotonic()
         self.since = time.time() - 2  # a process that started before the run isn't one of its own
         self.seen, self.groups = {}, {}  # pid -> start, of each process seen under this one; their groups, each with
@@ -193,6 +233,15 @@ class Run:
         signal.setitimer(signal.ITIMER_REAL, 0)
         raise Stopped(f"it ran past its {self.limit:g} s limit" if signum == signal.SIGALRM
                       else f"it was sent {signal.Signals(signum).name}")
+
+    def keep_within(self, table):
+        """Stops the run when it has passed a ceiling. The disk is the volume's, so what another program fills while
+        the run goes counts too."""
+        count, filled = len(under(os.getpid(), table)), self.free - free_disk()
+        if count > self.max_processes:
+            raise Stopped(f"it had {count} processes under it, past its ceiling of {self.max_processes:g}")
+        if filled > self.max_disk:
+            raise Stopped(f"it filled {filled / 1e9:.2g} GB of disk, past its ceiling of {self.max_disk / 1e9:g} GB")
 
     def left(self):
         return self.limit - (time.monotonic() - self.began)
@@ -265,13 +314,57 @@ def spawn(cmd, limit=None, capture=False, **kw):
                 try:
                     code = proc.wait(timeout=1)
                 except subprocess.TimeoutExpired:
-                    RUN.watch()
+                    RUN.keep_within(RUN.watch())
         finally:
             with held():
                 left = RUN.end()
                 proc.wait()
         sink.seek(0)
         return code, sink.read().decode("utf-8", errors="replace"), left
+
+
+@contextlib.contextmanager
+def checkout_lock(command):
+    """Holds this checkout's lock, one for each worktree, while a run that needs it goes: a second one waits, saying for
+    what, then refuses. A run this one starts here, such as the base's copy under check-pr, shares it. The system frees
+    the lock with the process, however that ends (CLEAR 0.8, PROC-21)."""
+    if command not in LOCKED or os.environ.get(LOCK_MARK) == str(ROOT):
+        yield
+        return
+    wait = positive("CLEAR_LOCK_WAIT", 60)
+    with open(Path(git("rev-parse", "--absolute-git-dir").strip()) / "clear.lock", "a+") as lock:
+        until, told = time.monotonic() + wait, False
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                lock.seek(0)
+                holder = lock.read().strip() or "another run"
+            if time.monotonic() >= until:
+                sys.exit(f"clear: {holder} holds this checkout's lock, and {command} waited {wait:g} s for it, so "
+                         f"nothing was run or written.\nRun it again when that has ended (CLEAR 0.8, PROC-21).")
+            if not told:
+                print(f"clear: waiting for {holder} to end", file=sys.stderr, flush=True)
+                told = True
+            time.sleep(0.2)
+        lock.seek(0)
+        lock.truncate()
+        lock.write(f"clear {command} (process {os.getpid()}, since {now()})\n")
+        lock.flush()
+        os.environ[LOCK_MARK] = str(ROOT)
+        yield
+
+
+def files_now():
+    """A hash of the files as they are: the commit, what is changed since, and the untracked files git doesn't
+    ignore."""
+    h = hashlib.sha1(git("rev-parse", "HEAD", check=False).encode())
+    h.update(subprocess.run(["git", "-C", str(ROOT), "diff", "HEAD", "--binary"], capture_output=True).stdout)
+    for f in git("ls-files", "-z", "--others", "--exclude-standard").split("\0"):
+        if f and (ROOT / f).is_file():
+            h.update(f.encode() + b"\0" + (ROOT / f).read_bytes())
+    return h.hexdigest()
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -367,7 +460,7 @@ def hazard_answers(text):
 
 def clauses_in(text):
     """id -> {'text', 'tombstone', 'lines'}; also returns duplicate IDs. A clause's text takes in its wrapped lines,
-    its Must not, Example and Budget lines (each counted in `lines`) and its Decided line."""
+    its Must not, Example and Budget lines (each counted in `lines`), and its Decided and Definition lines."""
     result, duplicates, current = {}, [], None
     for line in text.splitlines():
         m = CLAUSE.match(line)
@@ -380,7 +473,7 @@ def clauses_in(text):
         elif current and re.match(r"^\s{2,}- (Must not|Example|Budget):", line):
             result[current]["lines"] += 1
             result[current]["text"] += "\n" + line.strip()
-        elif current and re.match(r"^\s{2,}- Decided:", line):
+        elif current and re.match(r"^\s{2,}- (Decided|Definition):", line):
             result[current]["text"] += "\n" + line.strip()
         elif current and line.strip() and line.startswith("  ") and not line.lstrip().startswith("- "):
             result[current]["text"] += " " + line.strip()  # a wrapped line
@@ -1203,6 +1296,63 @@ def cmd_status(a):
                 print(f"  {cid:8} " + (f"checked by hand by {h['by']} on {h['at'][:10]}{made_on(h)}"
                                        if h.get("result") == "pass" else
                                        f"waits for a person: {why_unchecked(spec, cid, checked, latest)}"))
+    print("\n" + "\n".join(context_lines(a.spec)))
+
+
+TOKEN = 4  # characters to a token: an estimate, and the same ruler each time
+
+
+def context_sizes():
+    """(unit -> tokens, [(tokens, file, unit)]) (CLEAR 0.8, PROC-21). A unit is what changing it takes in one pass: its
+    specs' clauses, its contract and its evidence. A file is what regenerating it takes: the file, the clauses it
+    implements, its unit's contract and the evidence files that cite those clauses."""
+    def size(paths):
+        return sum(len((ROOT / f).read_text(errors="replace")) for f in paths)
+
+    specs = {name: load_spec(name) for name in spec_dirs()}
+    units, files = {}, []
+    for unit in sorted({u for s in specs.values() for u in s["units"]}):
+        reqs = [(s["folder"] / "requirements.md").relative_to(ROOT).as_posix()
+                for s in specs.values() if unit in s["units"]]
+        contract = size(files_under(f"units/{unit}/contract"))
+        evidence = files_under(f"units/{unit}/tests/audit")
+        units[unit] = (size(reqs) + contract + size(evidence)) // TOKEN
+        cites = {f: {ref for kind, value, _ in tags_in(f) if kind == "clause" for ref in REF.findall(value)}
+                 for f in evidence if Path(f).suffix in SOURCE_EXT}
+        for f in files_under(f"units/{unit}/src"):
+            if Path(f).suffix in SOURCE_EXT:
+                refs = {ref for kind, value, _ in tags_in(f) if kind == "implements" for ref in REF.findall(value)}
+                clauses = sum(len(specs[s]["clauses"][cid]["text"]) for s, cid in refs
+                              if s in specs and cid in specs[s]["clauses"])
+                files.append(((size([f]) + clauses + contract + size(g for g, c in cites.items() if c & refs)) // TOKEN,
+                              f, unit))
+    return units, sorted(files, reverse=True)
+
+
+def context_lines(spec=None):
+    """What `status` says of the context budgets in clear/models.yaml: the units over the unit budget, to be split, and
+    the files over the regeneration budget, to be patched; for one spec, each of its units and its files over."""
+    path = ROOT / "clear/models.yaml"
+    budgets = dict(re.findall(r'^(unit|regen)_budget:\s*"?(\d+)', path.read_text() if path.is_file() else "", re.M))
+    if len(budgets) < 2:
+        return ["Context budgets: clear/models.yaml sets no unit_budget and regen_budget"]
+    unit_budget, regen_budget = int(budgets["unit"]), int(budgets["regen"])
+    units, files = context_sizes()
+    if spec:
+        units = {u: n for u, n in units.items() if u in load_spec(spec)["units"]}
+        files = [f for f in files if f[2] in units]
+    over = sorted(((n, u) for u, n in units.items() if n > unit_budget), reverse=True)
+    lines = [f"Context, in tokens of {TOKEN} characters:",
+             f"  {len(over)} of {len(units)} units over the unit budget of {unit_budget:,}"
+             + (", to be split" if over else "")]
+    lines += [f"    {u} {n:,}" for n, u in (sorted(((n, u) for u, n in units.items()), reverse=True) if spec else over)]
+    big = [f for f in files if f[0] > regen_budget]
+    lines.append(f"  {len(big)} of {len(files)} files over the regeneration budget of {regen_budget:,}"
+                 + (", to be patched" if big else ""))
+    lines += [f"    {f} {n:,}" for n, f, _ in (big if spec else big[:3])]
+    if big[3:] and not spec:
+        lines.append(f"    … {len(big) - 3} more, which `clear status <spec>` names")
+    return lines
 
 
 def check_ids(base, changed=()):
@@ -1312,12 +1462,18 @@ def cmd_report(a):
         print("clear: note: the working tree has uncommitted changes; the report fingerprints the files as they are")
     seed = random.getrandbits(48)
     provides = runner_provides(needs_of(specs))
+    before = {spec: fingerprints(spec) for spec in specs}
     run = run_audit_targets(seed, audit_modules(specs), provides)
     if not run["built"]:  # it judged nothing, so it records nothing
         print("The evidence did not build, so no report was written:\n" + build_errors(run["build"]))
         return 1
     run_id = f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{seed}"
     made = [make_report(spec, seed, run, provides, run_id) for spec in specs]
+    moved = [spec for spec, (_, _, _, _, fp) in zip(specs, made) if fp != before[spec]]
+    if moved:  # what ran isn't what is there now (CLEAR 0.8, PROC-21)
+        print(f"No report was written: files of {', '.join(moved)} changed while the evidence ran. Run it again once "
+              f"nothing is changing them.")
+        return 1
     commits = write_records([(path, text, message) for path, text, message, _, _ in made])  # all or none (PROC-13)
     failed = 0
     for spec, (path, _, _, rows, fp), commit in zip(specs, made, commits):
@@ -1866,7 +2022,7 @@ def cmd_capabilities(a):
 
 
 def check_interface(command, cwd):
-    """clear/interface: the command in `command` has every subcommand CLEAR 0.5 requires, each subcommand its
+    """clear/interface: the command in `command` has every subcommand CLEAR requires, each subcommand its
     `capabilities` lists runs, and each one that runs is listed. It is asked only for `capabilities` and `--help`,
     and as a copy, so it starts nothing more."""
     env = dict(os.environ, **{COPY_MARK: "interface"})
@@ -1884,7 +2040,7 @@ def check_interface(command, cwd):
                 for key, want in (("format", 1), ("clear", versions.get("clear")), ("command", versions.get("command")))
                 if caps.get(key) != want]
     listed = [str(s) for s in caps.get("subcommands") or []]
-    problems += [f"{name}: CLEAR 0.5 requires it, and `capabilities` doesn't list it"
+    problems += [f"{name}: CLEAR {CLEAR_VERSION} requires it, and `capabilities` doesn't list it"
                  for name in REQUIRED if name not in listed]
     code, out = ask("--help")
     m = re.search(r"\{([\w,-]+)\}", out)  # argparse's usage line: {status,fingerprint,…}
@@ -1986,6 +2142,9 @@ def selftest_trials(agent):
         ("a clause renumbered", [by("drafter", (req, sub(line, "- [1.99] ")))], {"clear/ids": "fail"}),
         ("a clause changed with no delta", [by("drafter", (req, sub(rf"({line}\S+)", r"\1 trial")))],
          {"clear/deltas": "fail", "clear/ids": "fail"}),
+        ("a clause's definition changed with no delta",
+         [by("drafter", (req, sub(rf"({line}.*)$", r"\1\n  - Definition: a selftest trial.")))],
+         {"clear/deltas": "fail", "clear/ids": "fail"}),
         ("a clause clarified, with its delta",
          [by("drafter", (req, sub(rf"({line}\S+)", r"\1 trial")),
              (f"{deltas}/SELF-7-clarify.md", delta("SELF-7", "clarify", [live])))],
@@ -2043,7 +2202,8 @@ def cmd_selftest(a):
     check passing a good change and rejecting a bad one, as check-pr runs it; the interface; and runs past their time
     limit, and against a copy of the command, which must end everything they started (CLEAR 0.5)."""
     began, results = time.monotonic(), []
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k not in ("CLEAR_RUN_LIMIT", COPY_MARK)}
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith("GIT_") and k not in ("CLEAR_RUN_LIMIT", COPY_MARK, LOCK_MARK)}
     agent = {role: min(((t, m) for t, m, r in approved_tools() if r == role), default=("none", "none"))
              for role in ROLES}
     head = git("rev-parse", "HEAD").strip()
@@ -2248,6 +2408,37 @@ def cmd_selftest(a):
         (clone / contract).write_text("// A selftest trial.\n")
         code, out, _ = clear(*approve)
         note(code == 0, "Gate 1 is recorded once it is", out[-300:])
+
+        # One run to a folder, its ceilings, and its own temporary folder (CLEAR 0.8, PROC-21).
+        cited, wrote_to = f"{SELFTEST_SPEC}#{live_clauses(SELFTEST_SPEC)[0]}", Path(folder) / "wrote"
+        writes = (f'import Foundation\nimport Testing\n\n// clear-clause: {cited}\n@Test("{cited}: a selftest trial")\n'
+                  'func selftestTrial() throws {\n'
+                  '    let folder = try #require(ProcessInfo.processInfo.environment["TMPDIR"])\n'
+                  '    let file = URL(filePath: folder).appending(path: "selftest-trial")\n'
+                  '    try "x".write(to: file, atomically: true, encoding: .utf8)\n'
+                  f'    try file.path.write(toFile: "{wrote_to}", atomically: true, encoding: .utf8)\n}}\n')
+        trial = f"units/{SELFTEST_SPEC}/tests/audit/{SELFTEST_SPEC}/SelftestTrial.swift"
+        start([by("auditor", (trial, lambda t: writes))])
+        code, out, _ = clear("evidence", SELFTEST_SPEC)
+        wrote = wrote_to.read_text() if wrote_to.is_file() else ""
+        note(code == 0 and "/clear-" in wrote and not Path(wrote).parent.exists(), "a test is given its run's own "
+             "temporary folder, which goes with the run", f"        exit {code}, wrote {wrote!r}: {out.strip()[-300:]}")
+        with open(Path(g("rev-parse", "--absolute-git-dir")) / "clear.lock", "a+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            lock.truncate(0)
+            lock.write("clear selftest's trial")
+            lock.flush()
+            code, out, _ = clear("evidence", SELFTEST_SPEC, CLEAR_LOCK_WAIT="1")
+            note(code == 1 and "clear selftest's trial holds this checkout's lock" in out and "PASS" not in out,
+                 "a second run in a checkout waits, then refuses and names the one that holds its lock", out[-300:])
+            code, out, _ = clear("fingerprint", SELFTEST_SPEC)
+            note(code == 0, "a run that only reads goes beside it", out[-300:])
+        for name, value, words in (("CLEAR_MAX_PROCESSES", "2", "past its ceiling of 2"),
+                                   ("CLEAR_MAX_DISK_GB", "0.001", "past its ceiling of 0.001 GB")):
+            shutil.rmtree(clone / "units/.build", ignore_errors=True)  # so that the build starts and writes a lot
+            code, out, left = clear("evidence", SELFTEST_SPEC, **{name: value})
+            note(code == 1 and words in out and not left, f"evidence, past the ceiling {name} sets, stops, says which "
+                 "and leaves nothing running", f"        exit {code}, {left} left running: {out.strip()[-300:]}")
 
         # Runs past their limit: a test that sleeps for five minutes holds the run in the test runner's helper.
         start([by("auditor", slow_test)])
@@ -2884,6 +3075,7 @@ def cmd_check_pr(a):
     if a.own and base_command(a.base) is not None:
         print(f"--own: this change's copy of clear/bin/clear runs the checks, to try them. {a.base}'s copy is the one")
         print("that judges the change.\n")
+    files_before = files_now()
     changed, what = changed_files(a.base)
     added = added_files(a.base)
     print(f"clear check-pr: {what}, {len(changed)} files\n")
@@ -2914,6 +3106,9 @@ def cmd_check_pr(a):
         evidence += new_backlog(spec, rows, added)
     if run and not run["built"]:
         evidence.append("the evidence did not build:\n" + build_errors(run["build"]))
+    if files_now() != files_before:  # what was judged isn't what is there now (CLEAR 0.8, PROC-21)
+        evidence.append("files changed while check-pr ran, so what it judged isn't what is there now: run it again "
+                        "once nothing is changing them")
     status["clear/evidence"] = evidence
     status["clear/process"] = check_process(changed)
     status["clear/interface"] = check_interface(ROOT / "clear/bin/clear", ROOT)
@@ -3001,16 +3196,12 @@ def main():
                "approve": cmd_approve, "handcheck": cmd_handcheck, "renew": cmd_renew, "worktree": cmd_worktree,
                "check-pr": cmd_check_pr, "todo": cmd_todo, "sign": cmd_sign, "capabilities": cmd_capabilities,
                "selftest": cmd_selftest, "matrix": cmd_matrix}[a.command]
-    try:
-        limit = float(os.environ.get("CLEAR_RUN_LIMIT") or (LONG_LIMIT if a.command in LONG_RUNS else SHORT_LIMIT))
-    except ValueError:
-        limit = 0
-    if not limit > 0:
-        sys.exit("clear: CLEAR_RUN_LIMIT is a number of seconds")
+    limit = positive("CLEAR_RUN_LIMIT", LONG_LIMIT if a.command in LONG_RUNS else SHORT_LIMIT)
     global RUN
     RUN, code = Run(limit), 1
     try:
-        code = handler(a) or 0
+        with checkout_lock(a.command):
+            code = handler(a) or 0
     except Stopped as why:
         print(f"clear {a.command}: stopped, as {why}. A stopped run fails, and writes no record.", file=sys.stderr,
               flush=True)
@@ -3018,6 +3209,7 @@ def main():
         with held():
             signal.setitimer(signal.ITIMER_REAL, 0)
             left = RUN.end()
+            shutil.rmtree(RUN.folder, ignore_errors=True)
         if left:
             print(f"clear: ended {left} process{'' if left == 1 else 'es'} the run had left running", file=sys.stderr)
     sys.exit(code)

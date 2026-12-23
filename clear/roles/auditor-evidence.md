@@ -58,6 +58,9 @@ would enshrine either reading.
   app. A runner that lacks a need gives the test NOT RUN, with the reason, instead of a pass or a fail.
 - Every test finishes within its spec's `time_limit` (seconds in the front matter; 60 when it sets none). Waits
   poll with a deadline and fail with a message naming the clause and what never happened; nothing waits forever.
+- A test that writes files or settings writes them in the folder the `TMPDIR` environment variable names, which the run
+  removes. `FileManager.default.temporaryDirectory` ignores it, so read the variable, and fall back to that folder when it
+  isn't set. Remove what you wrote when the test ends (CLEAR 0.8, PROC-21).
 - A test that measures (pixels, colours, sizes, timing) first measures a known reference in the same run and
   fails as an instrument fault if the reference reads wrong.
 - Keep shared fixtures small: a change to one that many specs share makes all their reports stale. A helper only

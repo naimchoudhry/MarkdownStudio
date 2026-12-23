@@ -62,3 +62,13 @@ of a clause. A person changes this file through a process delta. Each fact says 
   one form.
 - The volume is APFS and ignores case in file names: writing `z.swift` into a folder that holds `Z.swift` wrote to
   `Z.swift`, and the folder listed that one file.
+
+## Menus (observed 16 December 2026 on macOS 27.0.1, for MS-4)
+
+- macOS keeps ⌘? (⇧⌘/) for its own Show Help menu shortcut. An item of the Help menu that has it loses it when the menu
+  is first opened, and stays without. ⌥⌘/ stayed. A test that reads the menu before it is opened doesn't see this.
+
+## Temporary folders (observed 23 December 2026 on macOS 27.3 with a probe program and a test, for PROC-21)
+
+- `FileManager.default.temporaryDirectory` and `NSTemporaryDirectory()` ignore the `TMPDIR` variable and give the user's
+  own temporary folder. A program that wants the folder `TMPDIR` names reads the variable.

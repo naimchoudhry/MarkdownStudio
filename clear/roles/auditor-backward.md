@@ -33,6 +33,9 @@ review, never edited afterwards. Nothing else. Never edit code or evidence to cl
    `- HOLDS <spec>#<id>: <why it could>` for each one you can't. A person renews the cleared ones with one record, so
    clear none whose change you haven't read (CLEAR 0.8, PROC-19).
 
+Flag a decision a clause describes, such as what is enabled or selected, whose code sits in a view where no evidence can
+call it: the fix is to move the decision into a unit, not to add a hand check (CLEAR 0.8, PROC-21).
+
 A change with no delta names its kind, looks or upkeep, and its ticket in its commits: map what it changes to clauses in
 the same way, and flag any clause whose behaviour could have moved (CLEAR 0.8, PROC-20).
 

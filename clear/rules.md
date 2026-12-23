@@ -1,6 +1,6 @@
 # CLEAR rules for Markdown Studio
 
-Markdown Studio follows CLEAR 0.5 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
+Markdown Studio follows CLEAR 0.8 (Clause-anchored contracts, Ledgered change, Explicit local units, Audited
 independently, Regenerable not repaired). Every agent except the auditor follows this file. The auditor follows
 only its role file in `clear/roles/`, plus the platform facts in `clear/environment.md`, which every role may read.
 
@@ -53,12 +53,15 @@ units/<unit>/
   - Must not: <what must never happen>
   - Example: <concrete input> → <concrete result>
   - Decided: 2026-12-01. <why>
+  - Definition: <what a term in it means>
 ```
 
 - IDs are written out and permanent once cited. Never renumber, reuse or insert; append the next free ID.
 - A removed clause stays as a tombstone: `- [2.1] SUPERSEDED by 2.4 on <date> (delta <ticket>)`, `RETIRED`, or
   `MOVED to <spec>#<id>`.
 - Every Tier 0, 1 and 2 clause has at least one Example. Tier 3 clauses should.
+- A Definition says what a term means, under the first clause to use it. It holds no SHALL, and changing it changes the
+  clause (CLEAR 0.6, PROC-21).
 - Cross-spec references carry the spec: `find-replace#3.2`.
 - Quote IDs in YAML: `"2.10"`.
 - Split a spec before it grows past about 40 live clauses, along a line a user would recognise, such as one window
@@ -284,7 +287,7 @@ or signs a process delta, in Terminal or in CLEARView: those steps are the perso
 
 ## The command
 
-`clear/bin/clear` keeps what CLEAR 0.5 asks of a clear command. It calls no model and needs no network: the same
+`clear/bin/clear` keeps what CLEAR 0.8 asks of a clear command. It calls no model and needs no network: the same
 files, seed and environment give the same verdict. It works the fingerprints out again from the files in front of it
 at every run. Agents and the person run the same subcommands and get the same lines. A failed check exits non-zero
 and names the clause, file or commit at fault. A name that isn't a spec, an argument it doesn't know or a `--base`
@@ -302,9 +305,20 @@ runner's helpers included, and a stopped run fails and writes no record: a repor
 them or none. A run killed outright (`kill -9`) can't end anything, as nothing can catch that signal
 (CLEAR 0.5, PROC-13).
 
+Every run also keeps within two ceilings, read once a second while a program it started runs: 64 processes under it at
+once, and 4 GB of disk filled, or `CLEAR_MAX_PROCESSES` and `CLEAR_MAX_DISK_GB`. A cold build of the units reaches 20
+processes and 0.8 GB. A run that passes one is stopped like one past its time limit, and says which.
+
+A run that writes a record, or builds and runs the evidence, takes its checkout's lock: `evidence`, `report`, `check-pr`,
+`selftest`, `approve`, `handcheck`, `renew`, `sign` and `worktree`. A second one in the same worktree waits a minute
+(`CLEAR_LOCK_WAIT`), saying for what, then refuses and names the run that holds it. The other subcommands run beside it,
+and the runs a run starts itself share its lock. `report` writes nothing, and `check-pr` fails `clear/evidence`, when the
+files they judge change while they run. Each run gives what it starts a temporary folder of its own as `TMPDIR`, and
+removes it when it ends; a run killed outright leaves it behind (CLEAR 0.8, PROC-21).
+
 `clear/bin/clear capabilities` prints, as JSON, the CLEAR version and the command's, its subcommands, by the names CLEAR
 gives them, and its checks, with those that only report named again apart, so that a tool outside the repository, such
-as CLEARView, can ask it before it relies on a subcommand. `clear/interface` holds the command to CLEAR 0.5's interface:
+as CLEARView, can ask it before it relies on a subcommand. `clear/interface` holds the command to CLEAR's interface:
 every subcommand it requires is there, every one `capabilities` lists runs, and every one that runs is listed.
 `clear/bin/clear selftest`, in a clone with a copy of the records, shows each check passing a good change and rejecting
 a bad one, as `check-pr` runs it, and runs `evidence`, `report` and `check-pr` past their limit, and `check-pr` against
@@ -325,12 +339,12 @@ Every change to the command is the toolsmith's, with a process delta that says w
 command run on the same inputs, in a copy of the repository, so that the trial writes no real record. A change that
 could alter a verdict takes a new command version, which makes every report stale.
 
-## Where this project departs from CLEAR 0.5
+## Where this project departs from CLEAR 0.8
 
 - There is no CI. `check-pr` runs locally before every merge and `report` after it, and `approve`, `handcheck`,
   `renew` and `sign` write a person's records. Nothing signs a report or a commit, so `clear/provenance` reads the
   trailers as they are written. `todo` writes `clear/todo.json` for CLEARView's Tasks section (PROC-11, PROC-12).
-- Of the twelve checks CLEAR 0.5 requires, `check-pr` runs `clear/ids`, `clear/deltas`, `clear/roles`,
+- Of the twelve checks CLEAR requires, `check-pr` runs `clear/ids`, `clear/deltas`, `clear/roles`,
   `clear/evidence`, `clear/docs`, `clear/hygiene` and `clear/interface` under those names, and each fails it.
   `clear/approvals` is in two parts. The process owner's approval of a process change is `clear/process`, which
   fails it. The spec gates are `clear/approvals`, a report only, as 0.5 lets a check start: at Tier 2 and 3 a
@@ -341,7 +355,7 @@ could alter a verdict takes a new command version, which makes every report stal
   `clear radius` prints a spec's, but nothing compares them yet. `clear/budgets` has nothing to check, as no clause
   sets a budget. This project adds `clear/tags`, which fails it, and `clear/size`, a report only of the specs past
   40 live clauses.
-- Of CLEAR 0.5's subcommands, `examples` and `qualify` are left out (the owner's decision of 10 December 2026).
+- Of CLEAR's named subcommands, `examples` and `qualify` are left out (the owner's decision of 10 December 2026).
   `examples` needs each Example written so that a program can run it, and the spec's oracles callable from the
   command; until then the person checks each Example against the other clauses before Gate 1 (Gates). `qualify`
   runs candidate auditor models against a qualification set, but the command calls no model and there is no such
@@ -350,7 +364,25 @@ could alter a verdict takes a new command version, which makes every report stal
 - Checks the auditor observes on the built product are left out for now (the owner's brief of 10 December 2026). A
   person makes every check on the built product, as before, and `clear status` counts them (Tests). Nothing here
   keeps an `observed/` folder, an observation's key or the Tier 2 sample yet.
-- The process deltas PROC-12 to PROC-16 say what else departs, each where it began (PROC-16 lists them all).
+- The command is a script in `clear/bin/` with the project's facts in it, not one installed and pinned (PROC-21).
+- `check-pr` and `report` build and run in the checkout they are started in, not in a copy made for the run, which would
+  build the units from nothing each time. A run whose files change doesn't count instead (The command) (PROC-21).
+- The disk ceiling counts the volume's free space, so another program that fills it counts too (PROC-21).
+- `clear/deltas` doesn't check how a new clause is worded (EARS). The drafter follows it, and Gate 1 reads it (PROC-21).
+- Nothing drives the built app yet, so its checks are made by hand (Deltas) (PROC-20).
+- The evidence written so far makes its files under `FileManager.default.temporaryDirectory`, which ignores `TMPDIR`, so
+  they go in the person's own temporary folder, each under a name of its own, and each test removes them. The auditor uses
+  the run's folder in what it next writes (`clear/roles/auditor-evidence.md`) (PROC-21).
+- The context budgets are counted by `status`, and nothing fails on them (PROC-21).
+- The process deltas PROC-12 to PROC-21 say what else departs, each where it began.
+
+## Context budgets
+
+`clear/models.yaml` sets two, in tokens of four characters (CLEAR 0.8, PROC-21). The unit budget is what changing a unit
+takes in one pass: its specs' clauses, its contract and its evidence. The regeneration budget is what regenerating a file
+takes: the file, the clauses it implements, its contract and the evidence that cites them. `clear/bin/clear status` names
+the units over the first, which are to be split, and counts the files over the second, which are patched and never
+regenerated; `status <spec>` names each of the spec's files over it.
 
 ## Auditing without CI
 

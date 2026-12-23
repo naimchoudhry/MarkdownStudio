@@ -1,5 +1,11 @@
 pin: exact
 qualify: { set: clear/qualification/, min: "45/50" }   # qualification set not built yet: see clear/deltas/PROC-1-adopt.md
+# Context budgets, in tokens of 4 characters (CLEAR 0.8, PROC-21); `clear status` counts against them. unit_budget is what
+# changing a unit takes in one pass: its specs' clauses, contract and evidence. regen_budget is what regenerating a file
+# takes: the file, the clauses it implements, its contract and the evidence that cites them. Lower regen_budget if
+# regenerated files stop passing their evidence at the first attempt.
+unit_budget: "100000"
+regen_budget: "40000"
 approved:
   - tool: "Claude Code (desktop app)"   # claude-opus-5-6: PROC-17
     models: ["claude-opus-5-5", "claude-opus-5-6", "claude-fable-5-2"]
