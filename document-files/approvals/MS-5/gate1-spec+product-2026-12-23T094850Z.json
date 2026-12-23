@@ -1,0 +1,17 @@
+{
+  "ticket": "MS-5",
+  "spec": "document-files",
+  "tier": 2,
+  "gate": 1,
+  "role": "spec+product",
+  "roles": [
+    "spec",
+    "product"
+  ],
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T09:48:50Z",
+  "intent": "561ee1baa1be-2ed56eed8b94",
+  "evidence": "760181fe7f6f",
+  "head": "0b6263d729a4178f58a3605991ef6dfa2100c684",
+  "note": ""
+}
