@@ -1,0 +1,15 @@
+{
+  "spec": "document-files",
+  "clause": "4.8",
+  "result": "pass",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T10:16:13Z",
+  "note": "Checked by hand in the running app",
+  "key": "clause-36eff144af0c",
+  "build": "2.1.4 (13)",
+  "files": [
+    "app/DocumentWindowView.swift",
+    "units/document-files/src/DocumentFilesUnit.swift"
+  ],
+  "head": "0b6263d729a4178f58a3605991ef6dfa2100c684"
+}
