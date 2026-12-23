@@ -27,6 +27,11 @@ review, never edited afterwards. Nothing else. Never edit code or evidence to cl
    - **FLAG, tombstone**: a test or tag citing a superseded or retired clause.
 4. Don't re-judge whether the clauses are right; that's the people's job at Gate 1. Ambiguities go under
    **Open**.
+5. Where `clear/bin/clear todo` lists hand checks that lapsed only because a file with no clause tag, or the project's
+   settings, changed, read that change and say for each clause whether its behaviour could have moved. Under **Lapsed
+   hand checks**, write `- CLEARS <spec>#<id>: <why it couldn't>` for each one you clear and
+   `- HOLDS <spec>#<id>: <why it could>` for each one you can't. A person renews the cleared ones with one record, so
+   clear none whose change you haven't read (CLEAR 0.8, PROC-19).
 
 ## Format
 
@@ -40,6 +45,10 @@ Auditor: <model> in <tool>, fresh session
 
 ## Flags
 - FLAG (no clause) `path:line`: <behaviour>. Suggest: add a clause, or remove the behaviour.
+
+## Lapsed hand checks
+- CLEARS `<spec>#<id>`: <why its behaviour couldn't have moved>
+- HOLDS `<spec>#<id>`: <why it could have>
 
 ## Open
 - <question>

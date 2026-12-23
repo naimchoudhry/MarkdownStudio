@@ -15,7 +15,7 @@ instead of re-reading source.
 | Evidence | `units/*/tests/audit/`, `specs/*/findings/` | Auditor only | The auditor, from the spec and contracts alone |
 | Derived | `units/*/src/`, `units/*/tests/unit/`, `units/Package.swift`, `app/`, `Support/`, `MarkdownStudio.xcodeproj/`, `install.sh`, `Design/`, `specs/*/design.md`, `specs/*/tasks.md`, and the user docs (`README.md`, `docs/`) | Builder or a person | Anything that passes the evidence |
 | Process | `clear/`, `.githooks/`, `.gitignore`, `AGENTS.md`, `CLAUDE.md` | The toolsmith (`clear/roles/toolsmith.md`), or a person | A delta in `clear/deltas/` that the process owner approves with a record (`clear/bin/clear sign`) |
-| Records | the `clear-records` branch | `clear/bin/clear report`, `approve`, `handcheck` and `sign` only; `approve`, `handcheck` and `sign` are a person's, never an agent's | Never rewritten |
+| Records | the `clear-records` branch | `clear/bin/clear report`, `approve`, `handcheck`, `renew` and `sign` only; all but `report` are a person's, never an agent's | Never rewritten |
 
 The builder can read and run evidence, never edit it. A failing audit test means the code is wrong, or the
 clause is: raise it, don't change the test.
@@ -117,7 +117,20 @@ call. `clear/deltas` fails a spec delta the change adds without the line (CLEAR 
   `clear-implements` with that clause changes, when a file with no tag changes in the spec's units or in the app
   shell (`app/`, `Support/`, the Xcode project), or when the Xcode project's settings change apart from its two
   version numbers. A contract change counts through the tagged source that changes with it. So tag every source
-  file, and keep each file to few clauses: a file tagged with many clauses lapses them all.
+  file, and keep each file to few clauses: a file tagged with many clauses lapses them all. A check's record holds
+  the hash of everything it covers, so `clear status <spec>` and `clear todo` say which of these changed and name the
+  files (CLEAR 0.8, PROC-19).
+- At Tier 2 and 3 a hand check that lapsed only through a file with no tag, or the project's settings, can be renewed
+  instead of made again (CLEAR 0.8, PROC-19). The backward check of the change says, for each such clause, whether its
+  behaviour could have moved: `- CLEARS <spec>#<id>: <why not>` for one it clears, `- HOLDS <spec>#<id>: <why>` for one
+  it can't. The person renews the cleared ones with one record, `clear/bin/clear renew <spec> --finding <file>`, and
+  makes the others again. A renewed check is still carried from the build it was made on. The command refuses a finding
+  that the auditor didn't commit, and a check whose clause or tagged files changed too.
+- A hand check's note says, in the person's own words, what they did and saw: `handcheck` refuses a blank note and the
+  placeholder `todo` shows. A tool that shows a check gives `--shown` and `--answered`, the times in UTC when the
+  clause was put in front of the person and when they answered. `clear status` counts the hand checks and approvals
+  that repeat an earlier one, and on the current build the checks answered within 5 seconds of being shown or recorded
+  within 5 seconds of the one before (CLEAR 0.8, PROC-19).
 - A hand check records the build it was made on. One that hasn't lapsed is carried into the next release, and
   `clear status` and the reports say so, with that build. It is done again once 5 releases of later versions than
   that build have been tagged. Sign one clause at a time, on the build that will ship: dozens signed in one minute
@@ -209,10 +222,10 @@ were approved with an `approved_by` line, before an approval was a record: each 
 `clear/process-baseline.json` holds it, and an edit to one needs a record like any other (CLEAR 0.5, PROC-12).
 
 Only reports written by `clear/bin/clear report` to `clear-records` count, and only approvals and hand checks
-written there by a person running `clear/bin/clear approve` or `handcheck`. An approval in a chat is not a gate.
-Each report run adds its own record, filed under the spec's five fingerprints and the run, so no run writes over
-another. A spec is current when the latest report for its fingerprints is PASS and no run on the same fingerprints
-failed a test: a failure can't be re-run until it passes, only fixed in the code or the evidence.
+written there by a person running `clear/bin/clear approve`, `handcheck` or `renew`. An approval in a chat is not a
+gate. Each report run adds its own record, filed under the spec's five fingerprints and the run, so no run writes
+over another. A spec is current when the latest report for its fingerprints is PASS and no run on the same
+fingerprints failed a test: a failure can't be re-run until it passes, only fixed in the code or the evidence.
 
 `clear/bin/clear todo` lists what remains to be done before a release, worked out as `status` and `check-pr` work
 it out, against `main` unless `--base` names another: the person's tasks (approvals, hand checks, process deltas to
@@ -223,21 +236,22 @@ section. Run it again after a change; the app says when the list may be out of d
 and the hash of the delta and of each file its `files:` line names. It edits no file, and a delta carries no
 `approved_by` line (CLEAR 0.5, PROC-12).
 
-CLEARView runs `clear/bin/clear` for the person, only in a project they allow: `todo`, to bring the list up to
-date, and a task's action once they have confirmed its command. An agent never approves, records a hand check or
-signs a process delta, in Terminal or in CLEARView: those steps are the person's.
+CLEARView runs `clear/bin/clear` for the person, only in a project they allow: `todo`, to bring the list up to date,
+and a task's action once they have confirmed its command. An agent never approves, records or renews a hand check,
+or signs a process delta, in Terminal or in CLEARView: those steps are the person's.
 
 ## The command
 
-`clear/bin/clear` keeps what CLEAR 0.5 asks of a clear command. It calls no model and needs no network: the same files,
-seed and environment give the same verdict. It works the fingerprints out again from the files in front of it at every
-run. Agents and the person run the same subcommands and get the same lines. A failed check exits non-zero and names the
-clause, file or commit at fault. A name that isn't a spec, an argument it doesn't know or a `--base` that names no
-commit stops it before anything is built or written. Only `report`, `approve`, `handcheck` and `sign` add to the
-records, and they only ever add; only `worktree` and `todo` (`clear/todo.json`) write files; `selftest` and `matrix`
-work in a clone or a worktree of their own, in a temporary folder, which they remove; and every other subcommand only
-reads. Reports and approvals have a fixed shape, each spec is judged on its own units' evidence, and it needs only git,
-Python's standard library and the Swift toolchain. Its version is pinned in `clear/VERSION`.
+`clear/bin/clear` keeps what CLEAR 0.5 asks of a clear command. It calls no model and needs no network: the same
+files, seed and environment give the same verdict. It works the fingerprints out again from the files in front of it
+at every run. Agents and the person run the same subcommands and get the same lines. A failed check exits non-zero
+and names the clause, file or commit at fault. A name that isn't a spec, an argument it doesn't know or a `--base`
+that names no commit stops it before anything is built or written. Only `report`, `approve`, `handcheck`, `renew`
+and `sign` add to the records, and they only ever add; only `worktree` and `todo` (`clear/todo.json`) write files;
+`selftest` and `matrix` work in a clone or a worktree of their own, in a temporary folder, which they remove; and
+every other subcommand only reads. Reports and approvals have a fixed shape, each spec is judged on its own units'
+evidence, and it needs only git, Python's standard library and the Swift toolchain. Its version is pinned in
+`clear/VERSION`.
 
 Every run has a time limit: `CLEAR_RUN_LIMIT` seconds when that is set, otherwise an hour for `evidence`, `report`,
 `check-pr` and `selftest` and ten minutes for the rest, with 30 minutes for the build and 15 for each audit target
@@ -271,9 +285,9 @@ could alter a verdict takes a new command version, which makes every report stal
 
 ## Where this project departs from CLEAR 0.5
 
-- There is no CI. `check-pr` runs locally before every merge and `report` after it, and `approve`, `handcheck` and
-  `sign` write a person's records. Nothing signs a report or a commit, so `clear/provenance` reads the trailers as
-  they are written. `todo` writes `clear/todo.json` for CLEARView's Tasks section (PROC-11, PROC-12).
+- There is no CI. `check-pr` runs locally before every merge and `report` after it, and `approve`, `handcheck`,
+  `renew` and `sign` write a person's records. Nothing signs a report or a commit, so `clear/provenance` reads the
+  trailers as they are written. `todo` writes `clear/todo.json` for CLEARView's Tasks section (PROC-11, PROC-12).
 - Of the twelve checks CLEAR 0.5 requires, `check-pr` runs `clear/ids`, `clear/deltas`, `clear/roles`,
   `clear/evidence`, `clear/docs`, `clear/hygiene` and `clear/interface` under those names, and each fails it.
   `clear/approvals` is in two parts. The process owner's approval of a process change is `clear/process`, which
