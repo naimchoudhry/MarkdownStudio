@@ -1,0 +1,13 @@
+{
+  "ticket": "PROC-17",
+  "delta": "clear/deltas/PROC-17-clarify.md",
+  "role": "process owner",
+  "by": "Naim Choudhry",
+  "at": "2026-12-23T08:55:07Z",
+  "delta_blob": "b295d771ee88ac52f88706e1f2bd938d25030fc1",
+  "files": {
+    "clear/models.yaml": "a2185fa7a07bf71b71470d9545148332b3121abd"
+  },
+  "fingerprint": "f7e2573ea700",
+  "head": "4d676abe9a0b92d13e4b5b58321b9355bc0386ca"
+}
