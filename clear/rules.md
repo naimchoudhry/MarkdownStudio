@@ -69,20 +69,59 @@ units/<unit>/
 
 ## Deltas
 
-Every change to clauses is a file `specs/<spec>/deltas/<ticket>-<kind>.md`, kind one of add, supersede,
-clarify, retire, move. A live clause's text changes only with a clarify delta in the same change that names it
-(`clear/ids`, PROC-14). One ticket that changes two specs has a delta file in each, under the same key. Ticket keys
-are `MS-<n>` (no tracker); each spec's first delta, `adopt.md`, is from before deltas were named by ticket. A bug
-fix is an Add whose regression test cites the new clause and the violated one. A change with no delta (a refactor)
-must pass the existing evidence unchanged. A revert is a new delta: undo a merged change with a delta that
-supersedes or retires its clauses, so the earlier wording returns under the next free ID and the ledger shows the
-change and its undoing. New third-party dependencies need a delta. A delta whose change users can see says
-`visible: true`, and the user docs change with it (`clear/docs`).
+Every change to clauses is a file `specs/<spec>/deltas/<ticket>-<kind>.md`, kind one of add, supersede, clarify,
+retire, move, fix. A live clause's text changes only with a clarify delta in the same change that names it
+(`clear/ids`, PROC-14). One ticket that changes two specs has a delta file in each, under the same key. Ticket
+keys are `MS-<n>` (no tracker); each spec's first delta, `adopt.md`, is from before deltas were named by ticket.
+A bug that shows a rule was missing is an Add, whose regression test cites the new clause and the violated one.
+A bug in code that breaks a clause as it is written is a Fix. A change with no delta (a refactor) must pass the
+existing evidence unchanged. A revert is a new delta: undo a merged change with a delta that supersedes or
+retires its clauses, so the earlier wording returns under the next free ID and the ledger shows the change and
+its undoing. New third-party dependencies need a delta. A delta whose change users can see says `visible: true`,
+and the user docs change with it (`clear/docs`).
 
 Each spec delta, from PROC-14 on, has a `**Product checks:**` line: the clauses it expects to be checked on the built
 product, each with why no test can reach it, or `none`. Gate 1 sees there what the change will cost a person at each
 release, and a clause that only a hand can check often means the contract lacks an entry point the evidence could
 call. `clear/deltas` fails a spec delta the change adds without the line (CLEAR 0.5, PROC-14).
+
+A Fix (CLEAR 0.6, PROC-20) names the clauses it fixes and nothing else, `clauses: { fix: ["2.5"] }`, and changes no
+clause's text. A `**Missed:**` line says why the evidence didn't catch the fault, and a test of the auditor's that the
+change adds or changes cites each clause and fails on the old code. `clear/deltas` checks all of it but the last, which
+the auditor shows. If saying what the clause meant takes a decision, it is an Add.
+
+From PROC-20 on, a spec delta also has (CLEAR 0.8):
+
+- A check lane for each clause on its Product checks line, straight after the clause, as in
+  `document-files#4.8 eye (needs app: …)`: `run`, when a runner that could drive the built app would settle it, or `eye`,
+  when only a person can judge it. There is no such runner yet, so a person checks both by hand. The lanes say which
+  checks a runner would take over.
+- An answer to each hazard of `clear/hazards.md`, under a `**Hazards:**` label: `- H1: <the clauses it bears on and what
+  they ask for there>`, or `- H4, H6–H8: don't apply, <why>`. Whether an answer is right is the approver's to judge.
+- Whatever isn't intent under a last heading, `## Notes`: an answer to a finding or to the auditor's question, what was
+  tried, a correction to a reason. No approval covers the Notes, so adding one costs none. An answer that changes what a
+  clause means goes in the clause.
+- Its contract change written before Gate 1: `approve` refuses Gate 1 while a file that the delta's `**Contract:**`
+  paragraph names isn't there.
+
+Gate 1's task in `clear todo` counts the lanes and names the hazards left unanswered. `clear/approvals` reports both, and
+blocks nothing.
+
+At Tier 2 and 3 a change that changes no clause's behaviour needs no delta when each of its commits names one of two
+kinds, with a `Kind:` and a `Ticket:` line in its message (CLEAR 0.8, PROC-20):
+
+- `Kind: looks`: how something appears where no clause describes it, such as a colour, a spacing or a font. The owner
+  looks at a build before it merges.
+- `Kind: upkeep`: version numbers, build settings, manifests.
+
+`clear/deltas` fails such a commit when it changes a spec, a contract or evidence, or a file tagged with a Tier 0 or 1
+clause. Reports it makes stale are run again. Where it changes a file tagged with a clause, the backward check
+(`findings/<ticket>.md`) confirms that no clause's behaviour moved, and `clear/approvals` reports one without it. A look
+that is changed back, argued over or broken later has shown that it matters: its next change writes the clause.
+
+A fault found late, after the evidence passed or in a release, is a missing clause until shown otherwise. Decide first:
+a Fix where a live clause already asks for the right behaviour, or a new clause or Example where none does. One that
+fits no hazard adds a line to `clear/hazards.md`, with a process delta (CLEAR 0.8, PROC-20).
 
 ## Tags
 
@@ -155,6 +194,9 @@ call. `clear/deltas` fails a spec delta the change adds without the line (CLEAR 
   each capacity, and at Tier 2 and 3 one approval may name several (`--as spec,product`); the record lists each.
   Before Gate 1, check each Example against the other clauses: an Example that another clause contradicts goes
   back to the drafter.
+- Before Gate 2 the builder's session or a person uses the built app as a user would, around the change and not only on
+  it: other sizes, other orders, a second window, the largest text. It follows no script. What it finds is a late fault
+  (Deltas) (CLEAR 0.7, PROC-20).
 - Gate 2 checks the evidence at Tier 2, on a sample of the delta's clauses: `--as evidence --gate 2`. Tier 3 has
   no Gate 2.
 - An approval covers what was approved. Gate 1 records the intent (the spec's and its contracts' fingerprints) and

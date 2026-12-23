@@ -310,6 +310,61 @@ def delta_clauses(text):
     return {k: re.findall(r'"([^"]+)"', v) for k, v in re.findall(r"(\w+):\s*\[([^\]]*)\]", m.group(1))}
 
 
+def paragraph(label, text):
+    """The paragraph of a delta that starts with a label, `**Label:**` or `Label:`, without the label; None when it has
+    none."""
+    m = re.search(rf"^\**{label}:\**(.*(?:\n(?![ \t]*$).+)*)", text, re.M)
+    return m and m.group(1).strip()
+
+
+NOTES = re.compile(r"^(?:##+ Notes|\**Notes:\**)[ \t]*$", re.M)
+
+
+def without_notes(text):
+    """A delta's text up to its Notes heading, which ends it: what Gate 1 approves (CLEAR 0.8, PROC-20). A delta with
+    no Notes heading is as it is."""
+    m = NOTES.search(text)
+    return text[:m.start()].rstrip("\n") + "\n" if m else text
+
+
+# The check lane of a clause that a delta expects to be checked on the built product, given after the clause on its
+# Product checks line (CLEAR 0.8, PROC-20): evidence that a runner of the built product could give, or a person's eye.
+# CLEAR's third, the auditor's observation, isn't used here (PROC-16).
+LANES = ("run", "eye")
+
+
+def check_lanes(spec, text):
+    """clause of spec on a delta's Product checks line -> its check lane, or "" when the line gives none."""
+    refs = re.findall(r"\b([a-z0-9-]+)#(\d+(?:\.\d+)+[a-z]?)\b(?:\s+(\w+))?", paragraph("Product checks", text) or "")
+    lanes = {}
+    for name, cid, word in refs:
+        if name == spec and not lanes.get(cid):
+            lanes[cid] = word if word in LANES else ""
+    return lanes
+
+
+HAZARDS_FILE = "clear/hazards.md"
+
+
+def hazards():
+    """The IDs of the hazards clear/hazards.md lists, which every spec delta answers (CLEAR 0.8, PROC-20)."""
+    try:
+        return re.findall(r"^- (H\d+):", (ROOT / HAZARDS_FILE).read_text(), re.M)
+    except OSError:
+        return []
+
+
+def hazard_answers(text):
+    """The hazards a delta answers: those named, each with some words, by the lines `- H1: …`, or `- H2, H4–H6: …` for
+    several at once, under its `Hazards:` label."""
+    m = re.search(r"^\**Hazards:\**[ \t]*$(.*?)(?=^\*\*|^#|\Z)", text, re.M | re.S)
+    answered = set()
+    for named in re.findall(r"^\s*- (H\d+(?:\s*(?:,|-|–|and)\s*H\d+)*):[ \t]*\S", m.group(1) if m else "", re.M):
+        for a, b in re.findall(r"H(\d+)(?:\s*[-–]\s*H(\d+))?", named):
+            answered |= {f"H{n}" for n in range(int(a), int(b or a) + 1)}
+    return answered
+
+
 def clauses_in(text):
     """id -> {'text', 'tombstone', 'lines'}; also returns duplicate IDs. A clause's text takes in its wrapped lines,
     its Must not, Example and Budget lines (each counted in `lines`) and its Decided line."""
@@ -409,11 +464,17 @@ def files_under(rel, exclude=()):
     return out
 
 
-def fingerprint_of(paths):
+def fingerprint_of(paths, intent=False):
+    """A hash of the files' paths and contents. With intent, a delta's Notes are left out (PROC-20)."""
     if not paths:
         return "empty"
     hashes = subprocess.run(["git", "-C", str(ROOT), "hash-object", "--stdin-paths"], input="\n".join(paths),
                             capture_output=True, text=True, check=True).stdout.split()
+    for i, path in enumerate(paths if intent else ()):
+        text = (ROOT / path).read_text() if re.match(r"^specs/.+/deltas/[^/]+\.md$", path) else ""
+        if NOTES.search(text):
+            data = without_notes(text).encode()
+            hashes[i] = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()  # as git hashes a file
     listing = "\n".join(f"{h} {p}" for p, h in sorted(zip(paths, hashes)))
     return hashlib.sha1(listing.encode()).hexdigest()[:12]
 
@@ -446,7 +507,7 @@ def fingerprints(spec):
                   if d.is_dir() and d.name not in (spec, "oracles", "fixtures")] if (ROOT / audit).exists() else []
         evidence += files_under(audit, exclude=others)
         units += files_under(f"units/{u}", exclude=(f"units/{u}/tests/", f"units/{u}/contract/"))
-    return {"spec": fingerprint_of(spec_files), "contract": fingerprint_of(contract),
+    return {"spec": fingerprint_of(spec_files, intent=True), "contract": fingerprint_of(contract),
             "evidence": fingerprint_of(evidence), "units": fingerprint_of(units), "environment": environment()}
 
 
@@ -1288,10 +1349,23 @@ def intent_fingerprint(spec):
     return f"{fp['spec']}-{fp['contract']}"
 
 
+def unwritten_contracts(spec, ticket):
+    """The files that a delta's Contract paragraph names in backticks, each a path, that aren't there and never were: a
+    contract file the change takes away has a commit that holds it."""
+    paragraphs = [paragraph("Contract", without_notes(d.read_text())) or "" for d in delta_files(spec, ticket)]
+    named = {name for text in paragraphs for name in re.findall(r"`([\w.-]+/[^`\s]+\.\w+)`", text)}
+    return sorted(n for n in named if not (ROOT / n).is_file()
+                  and not git("log", "-1", "--format=%h", "--", n, check=False).strip())
+
+
 def cmd_approve(a):
     s = load_spec(a.spec)
     if not list((s["folder"] / "deltas").glob(f"{a.ticket}-*.md")):
         sys.exit(f"clear: {a.spec} has no delta for {a.ticket}")
+    missing = unwritten_contracts(a.spec, a.ticket) if a.gate == 1 else []
+    if missing:
+        sys.exit(f"clear: the delta's Contract paragraph names {', '.join(missing)}, not there yet: write the contract "
+                 f"change before Gate 1, so that the approval covers it (CLEAR 0.8, PROC-20)")
     roles = GATE1_ROLES[s["tier"]] if a.gate == 1 else ["evidence"]
     if a.gate == 2 and s["tier"] > 2:
         sys.exit("clear: Gate 2 is for Tiers 0 to 2")
@@ -1335,10 +1409,40 @@ def approval_tier(spec, base):
         return s["tier"]
 
 
+def delta_files(spec, ticket):
+    return sorted((spec_dirs()[spec] / "deltas").glob(f"{ticket}-*.md"))
+
+
+def delta_measure(spec, ticket):
+    """(clause -> check lane, the hazards left unanswered) for a delta: what Gate 1 shows of it (CLEAR 0.8, PROC-20)."""
+    text = "\n\n".join(without_notes(d.read_text()) for d in delta_files(spec, ticket))
+    answered = hazard_answers(text)
+    return check_lanes(spec, text), [h for h in hazards() if h not in answered]
+
+
+def check_lane_changes(base):
+    """Report only (PROC-20): a looks or upkeep change that touches a file tagged with a clause and has no backward
+    check, the findings file named for its ticket."""
+    notes, tagged = set(), {f for files in implemented_in()[0].values() for f in files}
+    for sha in commits(base):
+        kind, ticket, files = commit_kind(sha)
+        touched = [f for f in files if f in tagged] if kind in NO_CLAUSE_KINDS and ticket else []
+        if touched and not any((folder / "findings" / f"{ticket}.md").is_file() for folder in spec_dirs().values()):
+            notes.add(f"{ticket} ({kind}): changes {touched[0]}{' and more' if len(touched) > 1 else ''}, tagged "
+                      f"with a clause, and has no backward check, findings/{ticket}.md")
+    return sorted(notes)
+
+
 def check_approvals(deltas, base):
     """Report-only for now: what each changed delta still needs."""
-    notes = []
+    notes = check_lane_changes(base)
     for spec, ticket in sorted(deltas):
+        lanes, unanswered = delta_measure(spec, ticket)
+        if unanswered:
+            notes.append(f"{ticket} {spec}: no answer to {', '.join(unanswered)} of {HAZARDS_FILE}")
+        if "" in lanes.values():
+            notes.append(f"{ticket} {spec}: no check lane, {' or '.join(LANES)}, on its Product checks line for "
+                         f"{', '.join(cid for cid, lane in lanes.items() if not lane)}")
         tier = approval_tier(spec, base)
         given = approvals_for(spec, ticket)
         intent, evidence = intent_fingerprint(spec), fingerprints(spec)["evidence"]
@@ -1582,6 +1686,12 @@ def todo_tasks(base):
                 continue
             why = f"The spec or a contract changed since the Gate 1 approval as {role}" if mine \
                 else f"No Gate 1 approval as {role}"
+            lanes, unanswered = delta_measure(spec, ticket)
+            if lanes:
+                counts = [(lane or "no lane given", list(lanes.values()).count(lane)) for lane in (*LANES, "")]
+                why += f". Checks on the built product: {', '.join(f'{lane} {n}' for lane, n in counts if n)}"
+            if unanswered:
+                why += f". No answer to {', '.join(unanswered)} of {HAZARDS_FILE}"
             gate1.append(todo_task("person", "gate1", f"gate1 {ticket} {spec} {role}",
                                    f"Gate 1 for {ticket} ({spec}), as {role}", f"{ticket} ({spec}), as {role}", why,
                                    spec=spec, ticket=ticket,
@@ -1794,7 +1904,8 @@ SELFTEST_FINDINGS = f"specs/{SELFTEST_SPEC}/findings"
 
 
 def selftest_trials(agent):
-    """(what, commits, expected) for each trial. A commit is (role, (tool, model), edits, a delta to sign after it),
+    """(what, commits, expected) for each trial. A commit is (role, (tool, model), edits, a delta to sign after it,
+    more lines for its message),
     an edit is (path, a function from the file's text, '' when there is none, to its new text), and expected maps a
     check to what check-pr should say of it: pass, fail or report. A trial that needs a clause the spec already has
     takes its first live one, as any clause may be superseded (PROC-18)."""
@@ -1837,8 +1948,8 @@ def selftest_trials(agent):
                           f'@Test("{clause}: a selftest trial, checked in the running app")\n'
                           f'func selftestTrial() {{\n    // Look: open the Help menu; it shows a selftest trial.\n}}\n')
 
-    def by(role, *edits, sign=None, tool=None):
-        return role, tool or agent[role], list(edits), sign
+    def by(role, *edits, sign=None, tool=None, lines=""):
+        return role, tool or agent[role], list(edits), sign, lines
 
     def process(ticket, *edits, files):
         path = f"clear/deltas/{ticket}-clarify.md"
@@ -1846,6 +1957,9 @@ def selftest_trials(agent):
 
     readme = ("README.md", append("\nA selftest trial.\n"))
     environment = ("clear/environment.md", append("\nA selftest trial.\n"))
+    fix = (f"{deltas}/SELF-9-fix.md", lambda t: delta("SELF-9", "fix", [live])(t) + "\n**Missed:** a selftest trial.\n")
+    looks = "Kind: looks\nTicket: SELF-10"
+    source = min(f for files in implemented_in()[0].values() for f in files if f.endswith(".swift"))
     new_clause = [(req, clauses(1)), (f"{deltas}/SELF-2-add.md", delta("SELF-2", "add", ["9.1"]))]
     visible = [(req, clauses(1)), (f"{deltas}/SELF-3-add.md", delta("SELF-3", "add", ["9.1"], visible=True))]
     return [
@@ -1876,6 +1990,17 @@ def selftest_trials(agent):
          [by("drafter", (req, sub(rf"({line}\S+)", r"\1 trial")),
              (f"{deltas}/SELF-7-clarify.md", delta("SELF-7", "clarify", [live])))],
          {"clear/ids": "pass", "clear/deltas": "pass", "clear/evidence": "pass"}),
+        ("a Fix, with its regression test", [by("drafter", fix), by("auditor", (test, evidence(f"{spec}#{live}")))],
+         {"clear/ids": "pass", "clear/deltas": "pass", "clear/tags": "pass", "clear/evidence": "pass"}),
+        ("a Fix with no regression test", [by("drafter", fix)], {"clear/deltas": "fail"}),
+        ("a Fix that rewords its clause",
+         [by("drafter", fix, (req, sub(rf"({line}\S+)", r"\1 trial"))),
+          by("auditor", (test, evidence(f"{spec}#{live}")))], {"clear/deltas": "fail"}),
+        ("a looks change to a tagged file, with no backward check",
+         [by("builder", (source, append("\n// A selftest trial.\n")), lines=looks)],
+         {"clear/deltas": "pass", "clear/roles": "pass", "clear/approvals": "report"}),
+        ("a looks change that changes evidence", [by("auditor", (test, evidence(f"{spec}#{live}")), lines=looks)],
+         {"clear/deltas": "fail"}),
         ("a builder's change to the process zone", [by("builder", environment)], {"clear/roles": "fail"}),
         ("a visible delta without the user docs", [by("drafter", *visible)], {"clear/docs": "fail"}),
         ("a visible delta with the user docs",
@@ -1944,7 +2069,7 @@ def cmd_selftest(a):
             add(commits)
 
         def add(commits):
-            for role, (tool, model), edits, sign in commits:
+            for role, (tool, model), edits, sign, lines in commits:
                 for path, edit in edits:
                     target = clone / path
                     text = edit(target.read_text() if target.is_file() else "")
@@ -1953,7 +2078,7 @@ def cmd_selftest(a):
                 g("add", "-A")
                 g("add", "-f", "--", *sorted({path for path, _ in edits}))
                 g("-c", f"clear.role={role}", "-c", f"clear.tool={tool}", "-c", f"clear.model={model}", "commit",
-                  "--quiet", "-m", f"selftest trial, as the {role}")
+                  "--quiet", "-m", f"selftest trial, as the {role}", *(["-m", lines] if lines else []))
                 if sign:
                     code, out, _ = clear("sign", sign)
                     if code != 0:
@@ -2094,6 +2219,35 @@ def cmd_selftest(a):
         else:
             print(f"  (no clause of {SELFTEST_SPEC} is checked by hand and implemented in app/, so renew isn't tried)",
                   flush=True)
+
+        # What Gate 1 covers and shows (CLEAR 0.8, PROC-20): a delta's Notes cost no approval; its task names the lanes
+        # and the hazards left unanswered; and a contract file it names has to be there.
+        folder_, contract = f"specs/{SELFTEST_SPEC}/deltas", f"units/{SELFTEST_SPEC}/contract/SelftestTrial.swift"
+        path, spec_print = f"{folder_}/SELF-11-add.md", lambda: clear("fingerprint", SELFTEST_SPEC)[1]
+        text = (f"---\nkind: add\nticket: SELF-11\nclauses: {{}}\n---\n**Contract:** `{contract}` is new.\n\n"
+                f"**Product checks:** {SELFTEST_SPEC}#1.2 eye, {SELFTEST_SPEC}#1.3 (needs app).\n\n"
+                f"**Hazards:**\n- H1, H3–H4: a selftest trial.\n")
+        start([by("drafter", (path, lambda t: text))])
+        before = spec_print()
+        (clone / path).write_text(text + "\n## Notes\n\nA selftest trial.\n")
+        noted = spec_print()
+        (clone / path).write_text(text + "\nA selftest trial.\n")
+        note(before == noted != spec_print(), "a delta's Notes leave the spec's fingerprint as it was, and other text "
+             "changes it", f"        {before}{noted}{spec_print()}")
+        code, out, _ = clear("todo", "--base", base)
+        why = next((l for l in out.splitlines() if "Gate 1 for SELF-11" in l), "")
+        left_out = [h for h in re.findall(r"^- (H\d+):", (clone / HAZARDS_FILE).read_text(), re.M)
+                    if h not in ("H1", "H3", "H4")] if (clone / HAZARDS_FILE).is_file() else []
+        note("eye 1, no lane given 1" in why and all(f" {h}" in why for h in left_out)
+             and not re.search(r"\bH(1|3|4)\b", why), "Gate 1's task counts the check lanes and names the hazards left "
+             "unanswered", why or out[-300:])
+        approve = ("approve", "SELF-11", "--spec", SELFTEST_SPEC, "--as", "spec", "--gate", "1")
+        code, out, _ = clear(*approve)
+        note(code != 0 and contract in out, "Gate 1 is refused while a contract file the delta names isn't there",
+             out[-300:])
+        (clone / contract).write_text("// A selftest trial.\n")
+        code, out, _ = clear(*approve)
+        note(code == 0, "Gate 1 is recorded once it is", out[-300:])
 
         # Runs past their limit: a test that sleeps for five minutes holds the run in the test runner's helper.
         start([by("auditor", slow_test)])
@@ -2355,7 +2509,10 @@ JUNK = re.compile(r"(^|/)(\.DS_Store|xcuserdata/|DerivedData/|\.build/|\.swiftpm
                   r"|\.xcuserstate$|\.env$")
 BINARY_PATHS = re.compile(r"^(docs/(images|videos)/|app/Assets\.xcassets/|Design/)")
 USER_DOCS = ("README.md", "units/help/src/VersionHistory.swift")
-DELTA_NAME = re.compile(r"[A-Z]+-\d+-(add|supersede|clarify|retire|move)")
+DELTA_NAME = re.compile(r"[A-Z]+-\d+-(add|supersede|clarify|retire|move|fix)")
+# A Tier 2 or 3 change that changes no clause's behaviour has no delta: its commits name one of these in a `Kind:`
+# line, and its ticket in a `Ticket:` line (CLEAR 0.8, PROC-20).
+NO_CLAUSE_KINDS = ("looks", "upkeep")
 
 
 def changed_files(base):
@@ -2466,8 +2623,66 @@ def added_files(base):
     return {f for f in git("diff", "-z", "--name-only", "--diff-filter=A", f"{base}...HEAD").split("\0") if f}
 
 
-def check_deltas(changed, added=()):
-    problems = []
+def commit_kind(sha):
+    """(kind, ticket, files): what a commit's `Kind:` and `Ticket:` lines say, "" where it has none, and what it
+    changed."""
+    body = git("show", "-s", "--format=%B", sha)
+    kind, ticket = (re.search(rf"^{label}:[ \t]*(\S+)", body, re.M) for label in ("Kind", "Ticket"))
+    return (kind.group(1).lower() if kind else "", ticket.group(1) if ticket else "",
+            [f for f in git("show", "--name-only", "--format=", sha).splitlines() if f] if kind else [])
+
+
+def check_kinds(base):
+    """What the change's commits that name a kind do that only a delta may (CLEAR 0.8, PROC-20)."""
+    problems, tagged = [], implemented_in()[0]
+    critical = {f for (spec, _), files in tagged.items() if spec in spec_dirs() and load_spec(spec)["tier"] <= 1
+                for f in files}
+    for sha in commits(base):
+        kind, ticket, files = commit_kind(sha)
+        if kind and kind not in NO_CLAUSE_KINDS:
+            problems.append(f"{sha[:9]}: Kind {kind}: a change with no clause is {' or '.join(NO_CLAUSE_KINDS)}")
+        elif kind and not ticket:
+            problems.append(f"{sha[:9]}: Kind {kind}, and no Ticket line")
+        for f in files:
+            if f.startswith("specs/") and "/findings/" not in f or re.match(r"^units/[^/]+/(contract|tests/audit)/", f):
+                problems.append(f"{sha[:9]} ({kind}) changed {f}: a change to a spec, a contract or evidence takes a "
+                                f"delta")
+            elif f in critical:
+                problems.append(f"{sha[:9]} ({kind}) changed {f}, tagged with a Tier 0 or 1 clause: every change there "
+                                f"takes a delta")
+    return problems
+
+
+def check_fix(spec, drel, text, changed, base):
+    """What a Fix delta that the change adds lacks (CLEAR 0.6, PROC-20): the clauses it fixes and no others, each live
+    and worded as at the base; why the evidence missed the fault; and a test of the auditor's that the change adds or
+    changes, citing each one."""
+    problems, kinds = [], delta_clauses(text)
+    if set(kinds) != {"fix"} or not kinds["fix"]:
+        problems.append(f'{drel}: a Fix names the clauses it fixes, and nothing else: clauses: {{ fix: ["1.1"] }}')
+    if not paragraph("Missed", text):
+        problems.append(f"{drel}: no Missed line, saying why the evidence didn't catch the fault")
+    s = load_spec(spec)
+    rel = (s["folder"] / "requirements.md").relative_to(ROOT).as_posix()
+    before = clauses_in(git("show", f"{base}:{rel}", check=False))[0] if resolves(base) else {}
+    cited = {ref for f in changed if re.match(r"^units/[^/]+/tests/audit/", f)
+             for kind, value, _ in tags_in(f) if kind == "clause" for ref in REF.findall(value)}
+    for cid in kinds.get("fix", []):
+        clause = s["clauses"].get(cid)
+        if not clause:
+            continue  # named below, as a clause the spec doesn't have
+        if clause["tombstone"]:
+            problems.append(f"{drel}: fixes {spec}#{cid}, which isn't a live clause")
+        elif cid not in before or before[cid]["text"] != clause["text"]:
+            problems.append(f"{drel}: {spec}#{cid} is new or changed: a Fix changes no clause. A new rule is an Add")
+        if (spec, cid) not in cited:
+            problems.append(f"{drel}: no test the change adds or changes cites {spec}#{cid}: a Fix brings its "
+                            f"regression test")
+    return problems
+
+
+def check_deltas(changed, added=(), base=None):
+    problems = check_kinds(base) if base else []
     for name, folder in spec_dirs().items():
         rel = folder.relative_to(ROOT).as_posix()
         if f"{rel}/requirements.md" in changed and not any(c.startswith(f"{rel}/deltas/") for c in changed):
@@ -2486,6 +2701,8 @@ def check_deltas(changed, added=()):
                 problems.append(f"{drel}: name it <ticket>-<kind>.md")
             elif str(meta.get("ticket", "")) and not d.stem.startswith(f"{meta.get('ticket')}-"):
                 problems.append(f"{drel}: its ticket field doesn't match its name")
+            if drel in added and d.stem.endswith("-fix"):
+                problems += check_fix(name, drel, text, changed, base)
             if drel in added and not re.search(r"^\**Product checks:", text, re.M):
                 problems.append(f"{drel}: no Product checks line, naming the clauses to be checked on the built "
                                 f"product, each with why no test can reach it, or none (PROC-14)")
@@ -2672,7 +2889,7 @@ def cmd_check_pr(a):
     print(f"clear check-pr: {what}, {len(changed)} files\n")
     if resolves("HEAD") and git("status", "--porcelain").strip():
         print("Note: uncommitted changes aren't part of the change, but the checks read the files as they are.\n")
-    status = {"clear/ids": check_ids(a.base, changed), "clear/deltas": check_deltas(changed, added),
+    status = {"clear/ids": check_ids(a.base, changed), "clear/deltas": check_deltas(changed, added, a.base),
               "clear/tags": check_tags(), "clear/roles": check_roles(a.base), "clear/docs": check_docs(changed),
               "clear/hygiene": check_hygiene(changed)}
     touched = sorted({c.split("/")[1] for c in changed if c.startswith("units/") and c.count("/") > 1})

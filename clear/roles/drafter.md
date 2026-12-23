@@ -15,7 +15,10 @@ adopting existing behaviour, the existing source.
   ticket. Say `visible: true` in its front matter when users can see the change. Give it a `**Product checks:**`
   line: the clauses you expect to be checked on the built product, each with why no test can reach it, or `none`
   (CLEAR 0.5, PROC-14). A clause that only a hand can check often means the contract lacks an entry point the
-  evidence could call: add one now, as Gate 1 is the cheapest place to.
+  evidence could call: add one now, as Gate 1 is the cheapest place to. Follow each clause on the line with its check
+  lane, `run` or `eye` (PROC-20).
+- For a bug in code that breaks a clause as it is written, a Fix: `clauses: { fix: ["<id>"] }`, no clause changed, and a
+  `**Missed:**` line that says why the evidence didn't catch it. A bug that shows a rule was missing is an Add (PROC-20).
 - `units/<unit>/contract/`: types, protocols and the entry point the evidence calls, plus anything stored or
   sent (file formats, user-defaults keys, JavaScript functions the Swift side calls, message names).
 
@@ -61,8 +64,18 @@ A spec's `clear:` line moves to the version the project follows with the spec's 
 - A small change (five clauses or fewer, no contract change) may be approved at Gate 1 and Gate 2 in one sitting
   at the end; say in the delta when a change isn't small.
 
+## Hazards and Notes
+
+- Answer every line of `clear/hazards.md` under a `**Hazards:**` label in the delta: `- H1: <which clauses it bears on and
+  what they ask for there>`, or `- H4, H6–H8: don't apply, <why>`. Where one bears on the change and no clause covers it,
+  add the clause, an Example or a Must not line, before anything is built (CLEAR 0.8, PROC-20).
+- Put answers to findings and to the auditor's questions, what was tried, and corrections to a reason under `## Notes`,
+  last in the delta. No approval covers them. Never put intent there: an answer that changes what a clause means goes in
+  the clause.
+
 ## Contracts
 
+- Write the contract change before asking for Gate 1, so that the approval covers it (PROC-20).
 - Keep them narrow: every consumer of a changed contract is in the blast radius.
 - Make invalid states impossible: enums over strings, wrapper types that validate at construction.
 - Name the entry point the evidence calls, so the auditor never has to read `src/`.
